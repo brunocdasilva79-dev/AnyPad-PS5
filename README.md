@@ -62,7 +62,7 @@ AnyPad; e **relatório de diagnóstico** com os endereços Bluetooth escondidos.
 
 > As fotos foram tiradas no PC: a página veio de dentro do ELF 1.0 e os controles são simulados.
 
-## O que melhorou desde o fix6
+## O que melhorou desde o anypad 0.5.5
 
 - **Mais controles funcionando:** genéricos e controle de PS4, que o PS5 agora sempre reconhece.
 - **Menos atraso** do controle até o PS5, principalmente na mira.
@@ -80,13 +80,13 @@ O AnyPad é um payload ELF que roda no PS5. Ele assume o chip Bluetooth USB do c
 como um controle comum. Um servidor web pequeno, dentro do próprio ELF, serve o painel e a API
 (`/api/state`, `/api/precision`, `/api/btsys`…) na porta 8095.
 
-Esta versão é feita **em cima do binário do AnyPad fix6**, sem reconstruir o código original
+Esta versão é feita **em cima do binário do AnyPad 0.5.5**, sem reconstruir o código original
 inteiro:
 
 1. `fonte/work/src/inject.c` tem todo o código novo, em C, compilado sem biblioteca padrão.
 2. `link.ld` coloca esse código em espaços livres do ELF, e `build.sh` diz ao linker onde estão
-   as funções e variáveis do fix6 que ele usa.
-3. `assemble.py` junta tudo: grava o código novo, troca algumas chamadas do fix6 por saltos para
+   as funções e variáveis da 0.5.5 que ele usa.
+3. `assemble.py` junta tudo: grava o código novo, troca algumas chamadas do 0.5.5 por saltos para
    ele e embute a página `index.html` comprimida (gzip).
 
 O ELF em `fonte/base/` é a base binária exigida pelo montador.
