@@ -757,8 +757,10 @@ static int g_shared;                /* Marvell 1286:2059, HCI 0 shared with PS5 
 static long g_listen_end;           /* saved pads can request a connection until then */
 static long g_last_command;
 #define LISTEN_MS 20000L
-#define DUALSENSE_MS 15000L
-#define EARLY_MS     12000L
+#define DUALSENSE_MS 30000L             /* 1.0.1: the page's window (1.0: 15 s) */
+#define RETRY_MS     45000L             /* an L2CAP set-up seen: the DualSense tries again ~30-45 s later */
+#define EARLY_MS     20000L             /* a channel closed (1.0: 12 s) */
+#define SEEN_MS      10000L             /* the PS5 added the DualSense: the window ends this much later */
 #define AUTO_GAP_MS   8000L
 #define RESUME_GRACE_MS 1200L
 
@@ -1308,9 +1310,15 @@ void fx_pump_sleep(void)
  *    always goes at once, so no press is lost. 3: every report as it comes (fix18).
  * 2. The classic Bluetooth link of each pad (not LE): 200 ms after it is up, one HCI
  *    command every 50 ms: Write Link Policy (role switch only: no sniff, hold or park),
- *    Role Discovery, Exit Sniff (if it dozes), QoS Setup (guaranteed, 2.5 ms latency;
- *    best effort if refused). If the link dozes again later, Exit Sniff again (at
- *    most every 0.5 s). /data/anypad/btlink = 1 turns this off.
+ *    Role Discovery, Exit Sniff (if it dozes), QoS Setup (2.5 ms latency). If the link
+ *    dozes again later, Exit Sniff again (at most every 0.5 s). /data/anypad/btlink:
+ *    0 (default) QoS best effort, 1 no tuning at all, 2 QoS guaranteed (fix19..1.0).
+ *    1.0.1: up to 1.0 the QoS was always "guaranteed": the chip reserves a poll of the
+ *    pad every 2.5 ms, about half of the radio's time, for AnyPad's link. The PS5's own
+ *    DualSense shares that radio (page scan to be found, its own link), and while that
+ *    reservation stood it did not come back. Best effort keeps the 2.5 ms request as a
+ *    hint and reserves nothing. With 2 the reservation stays until the first DualSense
+ *    window of the session; from then on every link is set to best effort.
  * 3. What happened goes to /api/precision: reports that came in bunches, replaced,
  *    the time a report spends inside AnyPad and in scePadVirtualDeviceInsertData, and
  *    the link's mode, role and QoS as the chip answered (HCI events 0x0D 0x0E 0x0F
@@ -1332,10 +1340,12 @@ void fx_pump_sleep(void)
 #define OP_WRITE_LP   0x080D
 
 /* 4: low delay. 5: low delay + a memoryless response curve for the right stick.
- * Leave all older settings, including the default mode, unchanged. */
+ * The default (no /data/anypad/send) stays 0, one state every 4 ms; read_num's limit
+ * is FINE so that a saved 4 or 5 is kept when the payload starts again. */
 enum { QUICK = 4, FINE = 5 };
 static const int k_send_gap[] = { 4000, 8000, 16000, 0, 2000, 2000 };
 static int g_send, g_send_known, g_btl, g_btl_known;
+static int g_coexist;                   /* 1.0.1: a DualSense window was opened: no QoS reservation */
 
 typedef struct {
     union { pad_state ps; uint8_t raw[0x40]; } c;   /* the state waiting to go */
@@ -1486,6 +1496,19 @@ static int link_slot(uint8_t *h, int handle, const uint8_t *addr)
     return -1;
 }
 
+static void memcpy_small(void *d, const void *s, size_t n);
+
+/* QoS Setup's parameters after the handle (p[0], p[1]): flags, service type,
+ * token rate 32000 B/s, no peak, latency 2500 us, any delay variation */
+static void qos_params(uint8_t *p, int guaranteed)
+{
+    static const uint8_t q[16] = { 0x00, 0x7d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                   0xc4, 0x09, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff };
+    p[2] = 0;
+    p[3] = guaranteed ? 0x02 : 0x01;
+    memcpy_small(p + 4, q, 16);
+}
+
 static void tune_cmd(uint8_t *h, int s, unsigned op, const uint8_t *p, int len, long t)
 {
     fx6_send_cmd(h, op, p, len);
@@ -1496,7 +1519,7 @@ static void tune_tick(uint8_t *h, long t)
 {
     int s;
 
-    if (!g_btl_known) { g_btl = read_num(BTL_FILE, 1); g_btl_known = 1; }
+    if (!g_btl_known) { g_btl = read_num(BTL_FILE, 2); g_btl_known = 1; }
     for (s = 0; s < PREC_SLOTS; s++) {
         tune_slot *u = &g_tune[s];
         uint8_t *L = link_at(h, s), p[20];
@@ -1514,7 +1537,7 @@ static void tune_tick(uint8_t *h, long t)
             u->mode = u->role = u->lp = u->es = u->qos = -1;
             continue;
         }
-        if (g_btl || t - u->next < 0) continue;
+        if (g_btl == 1 || t - u->next < 0) continue;
         p[0] = (uint8_t)hd;
         p[1] = (uint8_t)(hd >> 8);
         switch (u->step) {
@@ -1536,21 +1559,14 @@ static void tune_tick(uint8_t *h, long t)
                 tune_cmd(h, s, OP_EXIT_SNIFF, p, 2, t);
             }
             break;
-        case 4: {                                   /* QoS Setup: 20 bytes */
-            static const uint8_t q[16] = { 0x00, 0x7d, 0x00, 0x00,     /* token rate 32000 B/s */
-                                           0x00, 0x00, 0x00, 0x00,     /* peak: not given */
-                                           0xc4, 0x09, 0x00, 0x00,     /* latency 2500 us */
-                                           0xff, 0xff, 0xff, 0xff };   /* delay variation: any */
-            int i;
-            p[2] = 0;                               /* flags */
-            p[3] = u->qos_try ? 0x01 : 0x02;        /* best effort / guaranteed */
-            for (i = 0; i < 16; i++) p[4 + i] = q[i];
+        case 4:                                     /* QoS Setup: 20 bytes */
+            if (g_btl != 2 || g_coexist) u->qos_try = 1;   /* best effort (1.0.1 default) */
+            qos_params(p, !u->qos_try);
             g_qos_slot = s + 1;
             u->qos = -1;
             tune_cmd(h, s, OP_QOS_SETUP, p, 20, t);
             u->step = 5;
             break;
-        }
         default:
             if (u->qos > 0 && !u->qos_try) {        /* refused: once more, best effort */
                 u->qos_try = 1;
@@ -1754,6 +1770,11 @@ static uint8_t g_gone[4 * 6];           /* Disconnection Complete events made fo
 static int g_gone_n;
 static unsigned g_ask_hd[4];            /* links asked about at the end of a pause */
 static long g_ask_t[4];
+static long g_dw_until;                 /* 1.0.1 system log watch: 0 none, -1 while the window lasts, else ms */
+static uint64_t g_dw_dev;               /* the controller the PS5 added during the watch (0: none) */
+static void dw_start(void);
+static void dw_after(long t);
+static void dw_tick(long t);
 
 #define OP_READ_RSSI 0x1405
 int fx_op_cmd(void *ctx, unsigned op, const void *p, int len);
@@ -2066,7 +2087,10 @@ static void yield_end(uint8_t *c, const char *why)
     int n, was_guard = g_guard;
 
     if (!g_y_until) return;
-    if (was_guard == GUARD_FULL) g_auto_after = now_ms() + AUTO_GAP_MS;
+    if (was_guard == GUARD_FULL) {
+        g_auto_after = now_ms() + AUTO_GAP_MS;
+        dw_after(now_ms());
+    }
     g_wait_report = 0;
     g_y_until = g_stop_check = g_resume_until = 0;
     g_guard = GUARD_OFF;
@@ -2227,6 +2251,7 @@ int fx_op_next_event(void *ctx, uint8_t *out, int max)
 enum { WINDOW_NONE, WINDOW_SETUP, WINDOW_CLOSE, WINDOW_PAGE };
 static int g_ds_reason;
 static unsigned g_ds_n;
+static long g_ds_ms;                    /* length of the current window */
 static unsigned g_rep_basic, g_rep_full, g_rep_gap;
 
 static int reserve_for_dualsense(int reason);
@@ -2341,10 +2366,32 @@ static void neutralize(int slot)
     fx6_vpad_update(slot, &center.state);
 }
 
+/* 1.0.1: before the DualSense's window, no link of AnyPad's keeps a reserved share of
+ * the radio (only btlink = 2 reserves it). A guaranteed request that was sent and not
+ * refused is undone, also when its answer went to the PS5 (the DS4 guard was already
+ * on). The command goes straight to the USB op: through fx_op_cmd it would end the
+ * DS4 guard; its reply goes to the PS5. */
+static void qos_relax(uint8_t *c)
+{
+    g_coexist = 1;
+    for (int s = 0; s < PREC_SLOTS; s++) {
+        tune_slot *u = &g_tune[s];
+        uint8_t p[20];
+        if (!u->handle || u->qos_try || u->step < 5 || u->qos > 0) continue;   /* none asked, or refused */
+        p[0] = (uint8_t)u->handle;
+        p[1] = (uint8_t)(u->handle >> 8);
+        qos_params(p, 0);
+        u->qos_try = 1;
+        u->qos = -1;
+        log_line("bt: 1.0.1 handle %#05x: QoS back to best effort for the DualSense (%d)", u->handle,
+                 fx6_op_cmd(c, OP_QOS_SETUP, p, 20));
+    }
+}
+
 /* The user can always request a fresh window while DS4 input is active. */
 static int reserve_for_dualsense(int reason)
 {
-    long ms = reason == WINDOW_CLOSE ? EARLY_MS : DUALSENSE_MS;
+    long ms = reason == WINDOW_CLOSE ? EARLY_MS : reason == WINDOW_SETUP ? RETRY_MS : DUALSENSE_MS;
     uint8_t *h = fx6_g_host;
     if (!h || g_guard != GUARD_DS4 || own_state(h) != 1) return 0;
     uint8_t *c = *(uint8_t **)(h + H_CTX);
@@ -2353,6 +2400,7 @@ static int reserve_for_dualsense(int reason)
     if (n <= 0 || n > 20) return 0;
     for (int s = 0; s < PREC_SLOTS; s++)
         if (*(int *)link_at(h,s)) neutralize(s);
+    qos_relax(c);
     memset(g_rep_last, 0, sizeof g_rep_last);   /* the reports of the window go to the system */
     g_guard = GUARD_FULL;
     g_wait_report = 0;
@@ -2364,8 +2412,10 @@ static int reserve_for_dualsense(int reason)
     g_y_until = now_ms() + ms;
     g_stop_retries = 2;
     g_stop_check = now_ms() + 250;
+    g_ds_ms = ms;
     log_line("bt: 1.0 DualSense window %u (%s): data and events released for %ld s", g_ds_n,
              reason == WINDOW_CLOSE ? "early" : reason == WINDOW_SETUP ? "retry" : "page", ms / 1000);
+    dw_start();
     return 1;
 }
 
@@ -2428,6 +2478,7 @@ static void shared_tick(uint8_t *h, uint8_t *c, long t, long us)
         g_auto_after = t + AUTO_GAP_MS;
         g_wait_report = 1;
         log_line("bt: 1.0 DualSense window %u over, DS4 data resumed", g_ds_n);
+        dw_after(t);
     }
     if (g_listen_end < 0)
         g_listen_end = *(int *)(h + 0x5d8) && ds4_only(h) ? t + LISTEN_MS : 0;
@@ -2481,6 +2532,7 @@ static void sys_tick(uint8_t *h, long us)
         yld_known();
         if (!g_yld) shared_tick(h, c, t, us);
     }
+    dw_tick(t);
     if (g_guard) {
         *(long *)(h + H_LAST_RX) = t;
     } else if (g_y_until) {
@@ -2539,7 +2591,7 @@ static int api_link(int slot, char *out, int size)
     const tune_slot *u = &g_tune[slot];
 
     send_gap();
-    if (!g_btl_known) { g_btl = read_num(BTL_FILE, 1); g_btl_known = 1; }
+    if (!g_btl_known) { g_btl = read_num(BTL_FILE, 2); g_btl_known = 1; }
     return snprintf(out, (size_t)size,
                     ",\"sm\":%d,\"btl\":%d,\"bp\":%d,\"bm\":%d,\"rp\":%d,\"ns\":%d,\"da\":%d,\"dm\":%d,\"ca\":%d,"
                     "\"cm\":%d,\"lk\":%d,\"lm\":%d,\"li\":%d,\"sn\":%d,\"ro\":%d,\"lp\":%d,\"qs\":%d,\"ql\":%u,\"ts\":%d",
@@ -2831,7 +2883,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         return;
     }
     if ((get && strcmp(path, "/api/btlink") == 0) || (post && strncmp(path, "/api/btlink?v=", 14) == 0)) {
-        set_num(client, ctype, path[11] ? path + 14 : 0, 1, BTL_FILE, "btlink", &g_btl, &g_btl_known);
+        set_num(client, ctype, path[11] ? path + 14 : 0, 2, BTL_FILE, "btlink", &g_btl, &g_btl_known);
         return;
     }
     if ((get && strcmp(path, "/api/btyield") == 0) || (post && strncmp(path, "/api/btyield?v=", 15) == 0)) {
@@ -2886,10 +2938,11 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
             uint8_t *c = fx6_g_host ? *(uint8_t **)(fx6_g_host + H_CTX) : 0;
             long listen = !g_yld && t < g_listen_end ? (g_listen_end - t + 999) / 1000 : 0;
             snprintf(extra, sizeof extra,
-                     ",\"shared\":1,\"guard\":%d,\"listen\":%ld,\"pending\":%d,\"stopping\":%d,\"auto\":%d,\"windows\":%u,\"early\":%d",
+                     ",\"shared\":1,\"guard\":%d,\"listen\":%ld,\"pending\":%d,\"stopping\":%d,\"auto\":%d,\"windows\":%u,\"early\":%d,"
+                     "\"total\":%ld,\"seen\":%d",
                      g_guard, listen, c ? pending_reads(c, N_EVENT_RD) : -1,
                      c ? pending_reads(c + N_EVENT_RD, g_y_nacl) : -1, g_guard == GUARD_FULL && g_ds_reason != WINDOW_PAGE,
-                     g_ds_n, g_guard == GUARD_FULL && g_ds_reason == WINDOW_CLOSE);
+                     g_ds_n, g_guard == GUARD_FULL && g_ds_reason == WINDOW_CLOSE, g_ds_ms / 1000, g_dw_dev != 0);
         }
         n = snprintf(buf, sizeof buf, "{\"btyield\":%d,\"pauses\":%u,\"left\":%ld,\"sys_ev\":%u,\"sys_acl\":%u,"
                      "\"own_ev\":%u,\"own_acl\":%u,\"func\":%d,\"nfunc\":%d%s}", g_yld, g_y_n,
@@ -2994,6 +3047,7 @@ static char g_kl_anchor[KL_ANCHOR];             /* the buffer's last bytes, last
 static size_t g_kl_anchor_len;
 
 static const char g_kl_name[4][10] = { "/dev/klog", "3232", "9081", "msgbuf" };   /* no pointers in .fxro */
+static void dw_line(char *line, size_t n);
 
 static void memcpy_small(void *d, const void *s, size_t n)
 {
@@ -3172,6 +3226,7 @@ static void kl_msgbuf_scan(void)
         line[n + 1] = '\0';
         g_kl_mb_lines++;
         fx_kl_seen(fx_kl_virtual_device(line), 3);
+        if (g_dw_until) dw_line(line, n);
     }
     n = last < KL_ANCHOR ? last : KL_ANCHOR;
     memcpy_small(g_kl_anchor, g_kl_mb + last - n, n);
@@ -3209,6 +3264,79 @@ static int kl_msgbuf_open(void)
         g_kl_mbcap = len;
     }
     return 1;
+}
+
+/* ---- 1.0.1: what the PS5 says about its controllers during a DualSense window -----
+ *
+ * While a window lasts AnyPad reads nothing from the chip, so up to 1.0 the log could
+ * not tell whether the DualSense even tried. Now the kernel's message buffer (as
+ * above: a copy, nothing is taken) is looked at every 250 ms from the window's start
+ * until 30 s after its end. Lines about devices (mbus, DUALSENSE, disconnect) go to
+ * AnyPad's log as "ps5: ...", at most 80 per window. A device the PS5 adds that is not
+ * one of AnyPad's virtual pads (those end in 030d) is taken as the DualSense: the
+ * window then ends 10 s later, so the DS4 comes back sooner. */
+#define DW_MS       250L
+#define DW_AFTER_MS 30000L
+#define DW_LINES    80
+
+static long g_dw_t;
+static int g_dw_lines;
+static void dw_start(void)
+{
+    g_dw_until = 0;
+    if (!g_kl_mb_on) g_kl_mb_on = kl_msgbuf_open();
+    if (!g_kl_open) {                           /* not identifying a pad: lines from now on */
+        g_kl_anchor_len = 0;
+        kl_msgbuf_scan();
+    }
+    g_dw_t = now_ms();
+    g_dw_lines = 0;
+    g_dw_dev = 0;
+    if (!g_kl_mb_on) {
+        log_line("bt: 1.0.1 the system log is not readable (%d): no watch", g_kl_mb_err);
+        return;
+    }
+    g_dw_until = -1;
+}
+
+/* the window is over: watch 30 s more (a DualSense dropped after it shows here) */
+static void dw_after(long t)
+{
+    if (g_dw_until) g_dw_until = t + DW_AFTER_MS;
+}
+
+static void dw_tick(long t)
+{
+    if (!g_dw_until || t - g_dw_t < DW_MS) return;
+    g_dw_t = t;
+    if (g_dw_until > 0 && t >= g_dw_until) {
+        g_dw_until = 0;
+        log_line("bt: 1.0.1 system log watch over: %d line(s), %s", g_dw_lines,
+                 g_dw_dev ? "the PS5 added a controller" : "no controller added");
+        return;
+    }
+    if (!g_kl_open) kl_msgbuf_scan();           /* while a pad is identified, fx_log_read scans */
+}
+
+static void dw_line(char *line, size_t n)
+{
+    uint64_t dev;
+    long t = now_ms();
+
+    if (!g_dw_dev && got_strstr(line, "SCE_MBUS_EVENT_DEVICE_ADDED") &&
+        fx_kl_number(line, "DeviceId", 16, &dev) && dev && (dev & 0xfff) != 0x30d) {
+        g_dw_dev = dev;
+        if (g_guard == GUARD_FULL && g_y_until - t > SEEN_MS) g_y_until = t + SEEN_MS;
+        log_line("bt: 1.0.1 the PS5 added controller %#llx during DualSense window %u",
+                 (unsigned long long)dev, g_ds_n);
+    }
+    if (g_dw_lines >= DW_LINES) return;
+    if (!got_strstr(line, "MBUS") && !got_strstr(line, "Mbus") && !got_strstr(line, "mbus") &&
+        !got_strstr(line, "DUALSENSE") && !got_strstr(line, "isconnect")) return;
+    g_dw_lines++;
+    line[n] = '\0';
+    log_line("ps5: %s", line);
+    line[n] = '\n';
 }
 
 static int kl_connect(int port)

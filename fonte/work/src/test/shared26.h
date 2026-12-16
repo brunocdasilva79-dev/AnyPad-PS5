@@ -104,9 +104,9 @@ static int fix26(void)
     queue_acl(close);
     state_st(0, 0x4000, 226, 5, 248, 8);
     step(host, 0);
-    CHECK(window_count() == w0 + 1 && strstr(g_body, "\"early\":1") && strstr(g_body, "\"left\":12,") &&
-          strstr(g_body, "\"auto\":1,") && strstr(g_body, "\"guard\":3,"),
-          "Fix25 trace: a valid channel close response opens a 12 s early window");
+    CHECK(window_count() == w0 + 1 && strstr(g_body, "\"early\":1") && strstr(g_body, "\"left\":20,") &&
+          strstr(g_body, "\"auto\":1,") && strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"total\":20,"),
+          "Fix25 trace: a valid channel close response opens a 20 s early window (1.0: 12 s)");
     CHECK(!g_sent && g_sticks[0] == 128 && g_sticks[1] == 128 && g_sticks[2] == 128 && g_sticks[3] == 128,
           "held buttons released and both sticks centred");
     CHECK(stop_data == sd + 20 && stop_ev == se + 40 && !*(int *)(ctx + CTX_NACL),
@@ -114,18 +114,18 @@ static int fix26(void)
     st0 = start_data;
     g_ms += 251; step(host, 0);
     g_ms += 3945; step(host, 0);
-    CHECK(window_count() == w0 + 1 && strstr(g_body, "\"left\":8,") &&
+    CHECK(window_count() == w0 + 1 && strstr(g_body, "\"left\":16,") &&
           strstr(g_body, "\"pending\":0,\"stopping\":0") && start_data == st0 && !n_complete,
           "at +4196 ms the two queues have no pending reads from AnyPad");
     queue_acl(setup); /* simulate a residual packet despite the stop */
     step(host, 0);
     CHECK(window_count() == w0 + 1 && start_data == st0, "a queued packet cannot extend the early window");
-    g_ms += 7803; st_now(0, 0x4000, 228); step(host, 0);
-    CHECK(start_data == st0 && !g_sent, "11999 ms: still neutral");
+    g_ms += 15803; st_now(0, 0x4000, 228); step(host, 0);
+    CHECK(start_data == st0 && !g_sent, "19999 ms: still neutral");
     g_ms++; step(host, 0);
     CHECK(start_data == st0 + 20 && !*(int *)(ctx + CTX_NEV) &&
           *(int *)(ctx + CTX_NACL) == 20 && window_count() == w0 + 1 && strstr(g_body, "\"early\":0"),
-          "12000 ms: DS4 data resumed, event reads stay off");
+          "20000 ms: DS4 data resumed, event reads stay off");
 
     g_ms += 12; st_now(0, 0x4000, 128); queue_acl(config); step(host, 0);
     CHECK(window_count() == w0 + 1 && g_sent == 0x4000 && strstr(g_logall, "1.0 DS4 input after window") &&
@@ -135,8 +135,8 @@ static int fix26(void)
     g_ms += 3865; st_now(0, 0x4000, 128); queue_acl(setup); step(host, 0);
     CHECK(window_count() == w0 + 1 && g_sent == 0x4000, "7999 ms: automatic pauses still blocked");
     g_ms++; queue_acl(setup); step(host, 0);
-    CHECK(window_count() == w0 + 2 && strstr(g_body, "\"left\":15,") && strstr(g_body, "\"early\":0"),
-          "8000 ms: setup without an early warning starts a retry window");
+    CHECK(window_count() == w0 + 2 && strstr(g_body, "\"left\":45,") && strstr(g_body, "\"early\":0"),
+          "8000 ms: setup without an early warning starts a retry window (45 s)");
     g_ms += 300; step(host, 0);
     snprintf(want, sizeof want, "/api/resume?id=%d", w0 + 1);
     req("POST", want);
@@ -159,7 +159,7 @@ static int fix26(void)
     CHECK(g_status == 200 && window_count() == w0 + 3 && strstr(g_body, "\"auto\":0,"),
           "the page can request a window during cooldown");
     g_ms += 300; step(host, 0);
-    g_ms += 14700; step(host, 0);
+    g_ms += 29700; step(host, 0);
     g_ms += 8000; state(0, 0x4000); step(host, 0);
     w0 += 3;
 
@@ -170,11 +170,11 @@ static int fix26(void)
     step(host, 0);
     req("GET", "/api/btsys");
     CHECK(stop_data == sd + 20 && !*(int *)(ctx + CTX_NACL) && !*(int *)(ctx + CTX_NEV) && !g_sent &&
-          strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"left\":15,") && strstr(g_body, "\"auto\":1,"),
-          "the system's connection request: every ACL read cancelled for 15 s, the DS4 centred");
+          strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"left\":45,") && strstr(g_body, "\"auto\":1,"),
+          "the system's connection request: every ACL read cancelled for 45 s, the DS4 centred");
     CHECK(window_count() == w0 + 1, "the window counted");
     st0 = start_data;
-    snprintf(want, sizeof want, "bt: 1.0 DualSense window %d (retry): data and events released for 15 s\n"
+    snprintf(want, sizeof want, "bt: 1.0 DualSense window %d (retry): data and events released for 45 s\n"
              "bt: 1.0 L2CAP on handle 0x001 (code 0x02)\n", w0 + 1);
     CHECK(strstr(g_logall, want) != NULL, "both lines in the log");
     printf("   %s", want);
@@ -187,15 +187,15 @@ static int fix26(void)
     CHECK(g_status == 409 && stop_data == sd + 20, "the page's button cannot stack a window on it");
     g_ms += 300; step(host, 0);
     req("GET", "/api/btsys");
-    CHECK(strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"left\":15,") && strstr(g_body, "\"pending\":0,\"stopping\":0,"),
-          "every read drained, 15 s shown (rounded up)");
-    g_ms += 14699; st_now(0, 0x4000, 250); step(host, 0);
-    CHECK(!g_sent && start_data == st0 && !*(int *)(ctx + CTX_NACL), "14.999 s: still no DS4 input, no reads");
+    CHECK(strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"left\":45,") && strstr(g_body, "\"pending\":0,\"stopping\":0,"),
+          "every read drained, 45 s shown (rounded up)");
+    g_ms += 44699; st_now(0, 0x4000, 250); step(host, 0);
+    CHECK(!g_sent && start_data == st0 && !*(int *)(ctx + CTX_NACL), "44.999 s: still no DS4 input, no reads");
     snprintf(want, sizeof want, "bt: 1.0 DualSense window %d over, DS4 data resumed\n", w0 + 1);
     CHECK(!strstr(g_logall, want), "not over yet");
     g_ms++; step(host, 0);
     CHECK(start_data == st0 + 20 && *(int *)(ctx + CTX_NACL) == 20 && !*(int *)(ctx + CTX_NEV) && strstr(g_logall, want),
-          "15 s: the 20 ACL reads come back, the event reads stay with the PS5");
+          "45 s: the 20 ACL reads come back, the event reads stay with the PS5");
     state(0, 0x4000); step(host, 0);
     req("GET", "/api/btsys");
     CHECK(g_sent == 0x4000 && strstr(g_body, "\"guard\":1,") && strstr(g_body, "\"auto\":0,"), "the DS4 plays again");
@@ -214,20 +214,57 @@ static int fix26(void)
     snprintf(want, sizeof want, "on handle 0x004 (code 0x03)\n");
     CHECK(strstr(g_logall, want) != NULL, "its line names the handle and the code");
     g_ms += 300; step(host, 0);
-    g_ms += 14700; step(host, 0);
-    CHECK(*(int *)(ctx + CTX_NACL) == 20 && window_count() == w0 + 2 && strstr(g_body, "\"guard\":1,"), "and it ends after 15 s");
+    g_ms += 44700; step(host, 0);
+    CHECK(*(int *)(ctx + CTX_NACL) == 20 && window_count() == w0 + 2 && strstr(g_body, "\"guard\":1,"), "and it ends after 45 s");
 
-    /* the page's button still works, as the page's window (15 s) */
+    /* the page's button still works, as the page's window (30 s; 1.0: 15 s) */
     state(0, 0x4000); step(host, 0);
     req("POST", "/api/dualsense");
-    CHECK(g_status == 200 && window_count() == w0 + 3 && strstr(g_body, "\"auto\":0,") && strstr(g_body, "\"left\":15,"),
-          "the page's button: a 15 s window, not marked automatic");
-    snprintf(want, sizeof want, "bt: 1.0 DualSense window %d (page): data and events released for 15 s\n", w0 + 3);
+    CHECK(g_status == 200 && window_count() == w0 + 3 && strstr(g_body, "\"auto\":0,") && strstr(g_body, "\"left\":30,") &&
+          strstr(g_body, "\"total\":30,"), "the page's button: a 30 s window, not marked automatic");
+    snprintf(want, sizeof want, "bt: 1.0 DualSense window %d (page): data and events released for 30 s\n", w0 + 3);
     CHECK(strstr(g_logall, want) != NULL, "its line says page");
     g_ms += 300; step(host, 0);
-    g_ms += 14700; step(host, 0);
-    CHECK(*(int *)(ctx + CTX_NACL) == 20, "the page's window ends after 15 s");
+    g_ms += 29700; step(host, 0);
+    CHECK(*(int *)(ctx + CTX_NACL) == 20, "the page's window ends after 30 s");
     state(0, 0x4000); step(host, 0);
+
+    /* 1.0.1: during a window the PS5's own log (kern.msgbuf) is watched: its device lines go
+     * to AnyPad's log, and a controller it adds that is not one of AnyPad's (...030d) ends
+     * the window 10 s later; the watch goes on 30 s after the window */
+    g_mb_off = 0;
+    snprintf(g_mb, sizeof g_mb, "%s", "<118>[SceShellCore] before the window\n" LINE_ADDED("0x5030d"));
+    g_ms += 500; state(0, 0x4000); step(host, 0);
+    req("POST", "/api/dualsense");
+    CHECK(g_status == 200 && window_count() == w0 + 4 && strstr(g_body, "\"left\":30,") && strstr(g_body, "\"seen\":0"),
+          "another page window: 30 s, nothing seen yet (older lines are not read)");
+    strcat(g_mb, "<118>[Umm] processMbusEvent() event=DEVICE_ADDED deviceId=0x50300 deviceType=1 userId=0x0(0)\n"
+                 LINE_ADDED("0x6030d")
+                 "<118>#LOGIN MGR# Receive Event : SCE_MBUS_EVENT_DEVICE_ADDED [DeviceId:0x50300][type:1][subType:1][capabilityBattery:1]\n"
+                 "<118>[SceShellCore] something else\n");
+    g_ms += 2000; step(host, 0);
+    CHECK(strstr(g_logall, "ps5: <118>[Umm] processMbusEvent() event=DEVICE_ADDED deviceId=0x50300 deviceType=1 userId=0x0(0)\n") &&
+          strstr(g_logall, "ps5: <118>#LOGIN MGR# Receive Event : SCE_MBUS_EVENT_DEVICE_ADDED [DeviceId:0x50300]") &&
+          !strstr(g_logall, "something else") && !strstr(g_logall, "before the window"),
+          "the PS5's device lines go to the log as \"ps5: ...\", nothing else");
+    snprintf(want, sizeof want, "bt: 1.0.1 the PS5 added controller 0x50300 during DualSense window %d\n", w0 + 4);
+    CHECK(strstr(g_logall, want) != NULL, "the controller the PS5 added is named (AnyPad's own 0x6030d is not taken for it)");
+    printf("   %s", want);
+    req("GET", "/api/btsys");
+    CHECK(strstr(g_body, "\"guard\":3,") && strstr(g_body, "\"left\":10,") && strstr(g_body, "\"seen\":1"),
+          "the window now ends 10 s later (the page says the PS5 found it)");
+    g_ms += 9999; step(host, 0);
+    CHECK(!*(int *)(ctx + CTX_NACL), "9.999 s: still the DualSense's");
+    g_ms += 1; step(host, 0);
+    CHECK(*(int *)(ctx + CTX_NACL) == 20, "10 s: the DS4's reads come back");
+    strcat(g_mb, "<118>[mbus:327] sceBtGetJackStatus failed\n");
+    for (i = 0; i < 4; i++) { g_ms += 250; state(0, 0x4000); step(host, 0); }
+    CHECK(strstr(g_logall, "ps5: <118>[mbus:327] sceBtGetJackStatus failed\n") != NULL, "still watched after the window");
+    for (i = 0; i < 30; i++) { g_ms += 1000; state(0, 0x4000); step(host, 0); }
+    CHECK(strstr(g_logall, "bt: 1.0.1 system log watch over: 4 line(s), the PS5 added a controller\n") != NULL,
+          "30 s after the window the watch ends, summed up");
+    printf("   %s\n", logline("system log watch over"));
+    w0++;
 
     /* a set-up packet during a pause that is not the DS4 guard (idle, no pad): nothing */
     *(int *)pad = 0;

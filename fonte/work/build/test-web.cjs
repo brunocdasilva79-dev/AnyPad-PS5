@@ -18,7 +18,7 @@ async function run(browser,width,height,mobile){
        Object.assign(model,{guard:1,left:0,early:0,auto:0});
      }
      if(which==='listen')Object.assign(model,{guard:0,listen:20,pending:40});
-     if(which==='dualsense')Object.assign(model,{guard:3,left:15,windows:1});
+     if(which==='dualsense')Object.assign(model,{guard:3,left:30,total:30,windows:1,seen:0});
    }
    r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(mocks[which]||{ok:1}))
  });
@@ -43,11 +43,11 @@ async function run(browser,width,height,mobile){
    assert(!await pg.isVisible('#listen'));assert(await pg.isVisible('#reserve'));assert(await pg.isEnabled('#reserve'));
    assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await pg.screenshot({path:'build/web-'+width+'.png'});
-   await pg.click('#reserve');await waitFor('Aperte PS no DualSense. O controle de PS4 volta em 15 s.');
+   await pg.click('#reserve');await waitFor('Aperte PS no DualSense. O controle de PS4 volta em 30 s.');
    assert(!await pg.isVisible('#reserve'));assert(await pg.isDisabled('#pair'));
    Object.assign(model,{guard:1,left:0});await waitFor('Eventos liberados para o PS5.');
    assert(await pg.isEnabled('#pair'));assert(await pg.isEnabled('#reserve'));
-   Object.assign(model,{guard:3,left:12,auto:1,windows:2,early:1});await waitFor('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 12 s.');
+   Object.assign(model,{guard:3,left:20,total:20,auto:1,windows:2,early:1});await waitFor('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 20 s.');
    assert(!await pg.isVisible('#reserve'));assert(await pg.isDisabled('#pair'));
    assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await pg.screenshot({path:'build/web-auto-'+width+'.png'});
@@ -55,9 +55,11 @@ async function run(browser,width,height,mobile){
    await pg.click('#resume');
    await waitFor('Eventos liberados para o PS5.');
    assert(!await pg.isVisible('#resume'));
-   Object.assign(model,{guard:3,left:15,auto:1,early:0,windows:3});
+   Object.assign(model,{guard:3,left:45,total:45,auto:1,early:0,windows:3});
    await waitFor('Se o DualSense ainda não conectou, aperte PS de novo.');
-   Object.assign(model,{guard:1,left:0,auto:0});await waitFor('Eventos liberados para o PS5.');
+   Object.assign(model,{left:10,seen:1});await waitFor('O PS5 encontrou o DualSense. O controle de PS4 volta em 10 s.');
+   await pg.screenshot({path:'build/web-seen-'+width+'.png'});
+   Object.assign(model,{guard:1,left:0,auto:0,seen:0});await waitFor('Eventos liberados para o PS5.');
    assert(await pg.isEnabled('#pair'));assert(await pg.isEnabled('#reserve'));
    assert.deepEqual(posted,['listen','dualsense','resume']);assert.deepEqual(errors,[]);
    console.log(width+'x'+height+' UI OK');

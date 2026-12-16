@@ -12,7 +12,7 @@ SECTIONS {
   .fxlo2 : {
     *(.text.fx_generic_parse .text.fxkl .text.kl_* .text.fx_kl_* .text.fx_log_* .text.memcpy_small)
     *(.text.field_in .text.get_raw .text.get_bits .text.to_byte .text.pressed)
-    *(.text.window_signal .text.reserve_for_dualsense .text.neutralize .text.verify_stopped)
+    *(.text.window_signal .text.neutralize .text.verify_stopped)
   }
   ASSERT(. <= 0x47d0, "HID reader / pad identification does not fit")
   . = 0x47d0;
@@ -24,6 +24,11 @@ SECTIONS {
   . = 0x111b0;
   .fxlo5 : { *(.text.fx_pick_fn .text.fx_use_fn .text.fx_cmd_ioctl .text.own_answer) }
   ASSERT(. <= 0x1151b, "USB interface choice does not fit")
+  /* 1.0.1: the payload SDK's own syscall stubs (ktrace .. 0x171d0, before _start) are
+   * never called (libc comes through the GOT); dup at 0x163d0 is exported, so it stays. */
+  . = 0x163e0;
+  .fxlo6 : { *(.text.fx_route) }
+  ASSERT(. <= 0x171d0, "Web routes do not fit")
   . = 0x20500;
   .fx : { *(.text .text.*) }
   ASSERT(. <= 0x24000, "Controller changes exceed the text segment")

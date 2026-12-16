@@ -54,6 +54,7 @@ def main():
         '.fxlo3': (0x47d0, 0x4d43),
         '.fxlo4': (0x14e26, 0x1504a),
         '.fxlo5': (0x111b0, 0x1151b),
+        '.fxlo6': (0x163e0, 0x171d0),
         '.fx': (0x20500, 0x24000),
     }
     sec = {s['name']:s for s in sections}
@@ -110,7 +111,7 @@ def main():
         old = b'0.7.4-controle-fix23'
         if img[pos:pos+len(old)+1] != old+b'\0':
             die("Version marker error")
-        img[pos:pos+len(old)] = b'1.0.0'.ljust(len(old), b'\0')
+        img[pos:pos+len(old)] = b'1.0.1'.ljust(len(old), b'\0')
 
     bss, ro = sec['.fxbss'], sec['.fxro']
     if (bss['type'] != 8 or bss['addr'] != 0x99a80 or

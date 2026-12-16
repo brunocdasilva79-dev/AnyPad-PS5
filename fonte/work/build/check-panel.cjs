@@ -17,7 +17,7 @@ async function fetch(path,opts){
     if(!failure){
       if(path==='/api/resume?id=2')Object.assign(model,{guard:1,left:0,early:0,auto:0});
       if(path==='/api/listen')Object.assign(model,{guard:0,listen:20,pending:40});
-      if(path==='/api/dualsense')Object.assign(model,{guard:3,left:15,windows:1});
+      if(path==='/api/dualsense')Object.assign(model,{guard:3,left:30,total:30,windows:1,seen:0});
     }
   }
   const failed=failure && path!=='/api/state';
@@ -42,25 +42,30 @@ async function refresh(text){
  await refresh('Leituras pendentes');assert($('reserve').disabled);
  model.pending=0;await refresh('Eventos liberados para o PS5.');
  assert($('reconnectRow').hidden&&!$('reserveRow').hidden&&!$('reserve').disabled);
- await $('reserve').onclick();await refresh('Aperte PS no DualSense. O controle de PS4 volta em 15 s.');
+ await $('reserve').onclick();await refresh('Aperte PS no DualSense. O controle de PS4 volta em 30 s.');
+ assert.equal($('windowFill').style.transform,'scaleX(1)');
  assert($('reserveRow').hidden&&$('pair').disabled);
  Object.assign(model,{guard:1,left:0});await refresh('Eventos liberados para o PS5.');
  assert(!$('pair').disabled&&!$('reserve').disabled);
- Object.assign(model,{guard:3,left:12,auto:1,windows:2,early:1,pending:0,stopping:3});await refresh('Leituras pendentes · 3');
+ Object.assign(model,{guard:3,left:20,total:20,auto:1,windows:2,early:1,pending:0,stopping:3});await refresh('Leituras pendentes · 3');
  assert($('resume').disabled);
- assert(!$('clock').hidden);assert.equal($('clock').textContent,'12 s');assert.equal($('windowFill').style.transform,'scaleX(1)');
- model.stopping=0;await refresh('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 12 s.');
+ assert(!$('clock').hidden);assert.equal($('clock').textContent,'20 s');assert.equal($('windowFill').style.transform,'scaleX(1)');
+ model.stopping=0;await refresh('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 20 s.');
  assert($('reserveRow').hidden&&$('pair').disabled);
  Object.assign(model,{guard:1,left:0,auto:0});await refresh('Eventos liberados para o PS5.');
  assert(!$('pair').disabled&&!$('reserve').disabled&&!$('reserveRow').hidden);
  assert($('resumeRow').hidden);
- Object.assign(model,{guard:3,left:5,auto:1,early:0,windows:2});
+ Object.assign(model,{guard:3,left:5,total:45,auto:1,early:0,windows:2});
  await refresh('Se o DualSense ainda não conectou, aperte PS de novo.');
  assert(!$('resumeRow').hidden&&!$('resume').disabled);
  assert.equal($('clock').textContent,'5 s');
  await $('resume').onclick();await refresh('Eventos liberados para o PS5.');
  assert($('resumeRow').hidden);
  assert($('clock').hidden);assert($('windowTrack').hidden);
+ Object.assign(model,{guard:3,left:9,total:30,auto:0,early:0,seen:1,windows:3});
+ await refresh('O PS5 encontrou o DualSense. O controle de PS4 volta em 9 s.');
+ assert.equal($('windowFill').style.transform,'scaleX(0.3)');
+ Object.assign(model,{guard:1,left:0,seen:0});await refresh('Eventos liberados para o PS5.');
  assert.deepEqual(posts,['/api/listen','/api/dualsense','/api/resume?id=2']);
  failure=true;await $('reserve').onclick();assert($('protectStatus').textContent.includes('A pausa não começou'));
  await refresh('indisponível');assert($('reserve').disabled);

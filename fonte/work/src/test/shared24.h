@@ -129,13 +129,13 @@ static int fix24(void)
     step(host,0);
     g_ms+=300; step(host,0);
     req("GET","/api/btsys");
-    CHECK(strstr(g_body,"\"guard\":3") && strstr(g_body,"\"left\":15") &&
+    CHECK(strstr(g_body,"\"guard\":3") && strstr(g_body,"\"left\":30") &&
           strstr(g_body,"\"pending\":0,\"stopping\":0"), "page reports all reads drained and time left");
-    g_ms+=14699; st_now(0,0x4000,250); poll_host(host,0);
-    CHECK(!g_sent && start_data==20 && start_ev==40, "no leaked input at 14.999 s");
+    g_ms+=29699; st_now(0,0x4000,250); poll_host(host,0);
+    CHECK(!g_sent && start_data==20 && start_ev==40, "no leaked input at 29.999 s");
     g_ms++; poll_host(host,0);
     CHECK(start_data==40 && start_ev==40 && *(int *)(ctx+CTX_NACL)==20 &&
-          !*(int *)(ctx+CTX_NEV), "15 s: only the data reads resume");
+          !*(int *)(ctx+CTX_NEV), "30 s (1.0: 15 s): only the data reads resume");
     state(0,0x4000); step(host,0);
     CHECK(g_sent==0x4000 && commands==cmds, "next button works without reclaiming events");
     req("POST","/api/listen");

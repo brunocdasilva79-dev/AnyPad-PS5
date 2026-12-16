@@ -697,7 +697,7 @@ SOFTWARE.
             <button id="resume" class="b p" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Retomar controle de PS4</button>
           </div>
           <div class="row" id="reserveRow" hidden>
-            <button id="reserve" class="b c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>Priorizar DualSense por 15 s</button>
+            <button id="reserve" class="b c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>Priorizar DualSense por 30 s</button>
           </div>
           <div id="windowTrack" aria-hidden="true" hidden><i id="windowFill"></i></div>
         </section>
@@ -825,7 +825,7 @@ SOFTWARE.
     <p class="hint">Para parear o controle de PS4, retire o cabo e segure <b>SHARE + PS</b> até a luz piscar. Depois, inicie a busca.</p>
     <details>
       <summary>Outros controles e reconexão</summary>
-      <p><b>DualSense</b> · Conecte-o pelo próprio PS5. Se precisar, toque em <b>Priorizar DualSense por 15 s</b> e aperte PS. Assim que conectar, toque em <b>Retomar controle de PS4</b>.</p>
+      <p><b>DualSense</b> · Conecte-o pelo próprio PS5. Se precisar, toque em <b>Priorizar DualSense por 30 s</b> e aperte PS. Quando o PS5 mostrar o DualSense, o controle de PS4 volta sozinho em 10 s, ou toque em <b>Retomar controle de PS4</b>.</p>
       <p><b>Outros modelos</b> · Ative o pareamento e selecione <b>Buscar controles</b>. Encerre a busca quando terminar, para o PS5 voltar a receber os eventos Bluetooth.</p>
     </details>
   </section>
@@ -847,8 +847,8 @@ SOFTWARE.
     <p class="hint">Rápido e Mira fina priorizam a volta ao centro da mira. Se a resposta ficar irregular, teste o padrão de 4 ms. Em <b>Precisão</b>, você pode comparar os perfis.</p>
   </section>
   <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>Ajuste do Bluetooth</h2>
-    <div class="row"><select id="btl" aria-label="Ajuste do Bluetooth"><option value="0">Ligado (padrão)</option><option value="1">Desligado</option></select><span id="btlinfo" class="hint"></span></div>
-    <p class="hint">Tenta manter o controle em modo ativo. Se desativar, reconecte o controle para conferir o efeito em <b>Precisão</b>.</p>
+    <div class="row"><select id="btl" aria-label="Ajuste do Bluetooth"><option value="0">Ligado (padrão)</option><option value="2">Máximo · atrapalha o DualSense</option><option value="1">Desligado</option></select><span id="btlinfo" class="hint"></span></div>
+    <p class="hint">Tenta manter o controle em modo ativo, sem reservar o rádio. Máximo reserva parte do rádio para o controle (como até a versão 1.0) e pode impedir o DualSense de conectar. Depois de mudar, reconecte o controle e confira em <b>Precisão</b>.</p>
   </section>
   <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>Interface Bluetooth</h2>
     <div class="row"><select id="btf" disabled aria-label="Interface Bluetooth do AnyPad"><option value="0">Automático (padrão)</option><option value="1">Função 0</option><option value="2">Função 1</option></select><span id="btfinfo" class="hint"></span></div>
@@ -1253,7 +1253,7 @@ function updateBluetooth(s){
 async function refresh(){
   const s=await api("GET","/api/state");
   if(document.hidden)return;
-  set($("ver"),"textContent",s.version==="1.0.0"?"Versão 1.0":"v"+s.version);
+  set($("ver"),"textContent",s.version==="1.0.0"?"Versão 1.0":"Versão "+s.version);
   setStatus(s.bluetooth==="trying"?"Iniciando…":s.running?"Em execução":"Sem Bluetooth",s.running?"on":"off");
   set($("btfail"),"hidden",s.bluetooth!=="failed");
   set($("btreason"),"textContent",s.reason||"");
@@ -1654,7 +1654,7 @@ function linkShow(d){
   if(!d.lk){set($("mlk"),"textContent","–");set($("mlks"),"textContent","sem link clássico (controle LE ou ainda conectando)");return}
   $("mlk").dataset.t=d.lm<0?"ativo?":linkTxt(d);badge($("mlk"),d.lm===2?["d","lento"]:d.lm===0?["a","ok"]:["b","…"]);
   set($("mlks"),"textContent","PS5 "+(d.ro===0?"comanda":d.ro===1?"não comanda":"?")+" · QoS do link "+(d.qs===0?(d.ql/1000).toFixed(1)+" ms":d.qs>0?"recusado ("+d.qs+")":"—")+
-    " · economia "+d.sn+"×"+(d.btl?" · ajuste desligado":""))}
+    " · economia "+d.sn+"×"+(d.btl==1?" · ajuste desligado":d.btl==2?" · rádio reservado":""))}
 function showRate(d){
   P.fr=(P.fr||0)+1;const now=performance.now();if(!P.ft||now-P.ft>2000){P.fps=P.ft?Math.round(P.fr*1000/(now-P.ft)):0;P.fr=0;P.ft=now}
   /* the cards' text at most 4 times a second: each change makes the browser lay the page out again */
@@ -1960,6 +1960,7 @@ function guardText(r){
   if(r.btyield) return "Liberação para o DualSense desativada.";
   if(r.pending < 0) return "Aguardando o Bluetooth do PS5.";
   if(r.guard && (r.pending || r.stopping)) return "Liberando o Bluetooth para o PS5. Leituras pendentes · "+(r.pending+(r.stopping||0));
+  if(r.guard===3 && r.seen) return "O PS5 encontrou o DualSense. O controle de PS4 volta em "+r.left+" s.";
   if(r.guard===3 && r.early) return "Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em "+r.left+" s.";
   if(r.guard===3 && r.auto) return "Se o DualSense ainda não conectou, aperte PS de novo. O controle de PS4 volta em "+r.left+" s.";
   if(r.guard===3) return "Aperte PS no DualSense. O controle de PS4 volta em "+r.left+" s.";
@@ -1982,7 +1983,7 @@ async function bluetoothStatus(s){
     $("windowTrack").hidden=$("clock").hidden=!activeWindow;
     if(activeWindow){
       set($("clock"),"textContent",r.left+" s");
-      $("windowFill").style.transform="scaleX("+Math.min(1,r.left/(r.early?12:15))+")";
+      $("windowFill").style.transform="scaleX("+Math.min(1,r.left/(r.total||(r.early?20:r.auto?45:30)))+")";
     }
     $("resumeRow").hidden=!activeWindow;
     $("resume").disabled=!activeWindow || resuming || !!r.pending || !!r.stopping;
@@ -1992,7 +1993,7 @@ async function bluetoothStatus(s){
       $("btf").value="1";
       set($("btfinfo"),"textContent","Marvell 1286:2059 · interface 0");
       set($("fnHelp"),"textContent","Neste chip o AnyPad usa sempre a interface 0. A preferência anterior continua salva.");
-      set($("guardHelp"),"textContent","Com o controle de PS4 ativo, o AnyPad pode pausá-lo por 12 s ao detectar o fechamento de um canal Bluetooth ou por 15 s ao detectar uma tentativa de conexão. Há pelo menos 8 s entre pausas automáticas. Outros aparelhos também podem acionar a pausa.");
+      set($("guardHelp"),"textContent","Com o controle de PS4 ativo, o AnyPad pode pausá-lo por 20 s ao detectar o fechamento de um canal Bluetooth ou por 45 s ao detectar uma tentativa de conexão. A pausa termina 10 s depois que o PS5 mostrar o DualSense. Há pelo menos 8 s entre pausas automáticas. Outros aparelhos também podem acionar a pausa.");
       set($("btyinfo"),"textContent",r.pending>=0?"Leituras de eventos pendentes no AnyPad · "+r.pending:"");
       set($("protectStatus"),"textContent",s.pairing>0?"Busca em andamento. Aguarde para reconectar o DualSense.":guardText(r));
       $("reconnectRow").hidden=!s.running || s.pairing>0 || (s.pads||[]).length>0 || !(s.paired||[]).length || !!r.btyield || r.pending<0;
@@ -2106,7 +2107,7 @@ async function dgReport(){
       L.push("pareados: "+((s.paired||[]).map(x=>(x.vid||"")+":"+(x.pid||"")+" "+x.addr+(x.le?" LE":"")+(x.connected?" (conectado)":"")).join(" | ")||"nenhum"))}
     else L.push("estado: o AnyPad não respondeu");
     L.push("ajustes: quem usa "+(b?b.mode:"?")+" · touchpad "+(tp?tp.tp:"?")+" · PS4 a cada "+(d4?(d4.ds4||4)+" ms":"?")+" · analógicos "+["E","D"].map((n,i)=>n+" zona morta "+actualSt[i*3]+"% anti "+actualSt[i*3+1]+"% alcance "+actualSt[i*3+2]+"%").join(" / ")+(P.hz?" · taxa medida na Precisão "+Math.round(P.hz)+" Hz":""));
-    L.push("envio ao PS5: "+(sd?["padrão (4 ms)","até 125/s","até 60/s","todas","rápido (2 ms)","mira fina (2 ms)"][sd.send]:"?")+" · ajuste do Bluetooth: "+(bl?(bl.btlink?"desligado":"ligado"):"?"));
+    L.push("envio ao PS5: "+(sd?["padrão (4 ms)","até 125/s","até 60/s","todas","rápido (2 ms)","mira fina (2 ms)"][sd.send]:"?")+" · ajuste do Bluetooth: "+(bl?(["ligado","desligado","máximo"][bl.btlink]||"?"):"?"));
     L.push("Bluetooth do PS5 visto pelo AnyPad: "+(by?"liberar para o DualSense "+(by.btyield?"não":"sim")+" · pausas "+by.pauses+" · janelas do DualSense "+(by.windows||0)+(by.left?" (agora, mais "+by.left+" s)":"")+" · do PS5 "+by.sys_ev+" eventos, "+by.sys_acl+" dados · do AnyPad "+by.own_ev+" eventos, "+by.own_acl+" dados":"?")+
       " · função salva: "+(bf?["automático","0","1"][bf.btfunc]:"?")+", em uso "+(by&&by.func>=0?by.func+" de "+by.nfunc:"nenhuma"));
     if(by&&by.shared)L.push("Marvell 1286:2059 · "+guardText(by)+" Leituras de eventos pendentes · "+by.pending);

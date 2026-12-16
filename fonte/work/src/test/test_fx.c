@@ -449,7 +449,9 @@ int main(void)
       req("GET", "/api/precision?slot=3&since=0");
       CHECK(strstr(g_resp_body, "\"lk\":0,\"lm\":-1,") != NULL && g_resp_body[strlen(g_resp_body) - 1] == '}');
       req("GET", "/api/btlink"); CHECK(strcmp(g_resp_body, "{\"btlink\":0}") == 0);
-      req("POST", "/api/btlink?v=2"); CHECK(g_resp_status == 400);
+      req("POST", "/api/btlink?v=3"); CHECK(g_resp_status == 400);
+      req("POST", "/api/btlink?v=2"); CHECK(g_resp_status == 200 && strcmp(g_resp_body, "{\"btlink\":2}") == 0);   /* 1.0.1: Máximo */
+      req("POST", "/api/btlink?v=0"); CHECK(g_resp_status == 200 && strcmp(g_resp_body, "{\"btlink\":0}") == 0);
       /* events: too short, unknown codes, no host: nothing breaks */
       { void fx_hci_event(const uint8_t *ev, int n, uint8_t *h); extern unsigned char g_host_mem[];
         static const uint8_t e1[] = { 0x14, 0x06, 0, 0x41, 0, 2, 0x12, 0 }, e2[] = { 0x0e, 0x10, 1 }, e3[] = { 0x0f, 0x04, 0, 1, 7, 8 };

@@ -467,24 +467,21 @@ static int fix19(const char *dir)
     CHECK(g_ncmd == 3 && g_cmd_op == 0x0804 && g_cmd_p[0] == 0x41, "the link dozes (sniff): Exit Sniff");
     ev("0f 04 00 01 04 08"); ev("14 06 00 41 00 00 00 00");
     g_ms += 50; ((pump_t)(BASE + fxp))(host,4);
-    CHECK(g_ncmd == 4 && g_cmd_op == 0x0807 && g_cmd_len == 20 && g_cmd_p[3] == 2 && g_cmd_p[12] == 0xc4 && g_cmd_p[13] == 0x09,
-          "QoS Setup: guaranteed, 2.5 ms latency");
-    ev("0d 15 2a 41 00 00 02 00 7d 00 00 00 00 00 00 c4 09 00 00 ff ff ff ff");
-    g_ms += 50; ((pump_t)(BASE + fxp))(host,4); g_ms += 50; ((pump_t)(BASE + fxp))(host,4);
-    CHECK(g_ncmd == 5 && g_cmd_op == 0x0807 && g_cmd_p[3] == 1, "refused (0x2a): once more, best effort");
+    CHECK(g_ncmd == 4 && g_cmd_op == 0x0807 && g_cmd_len == 20 && g_cmd_p[3] == 1 && g_cmd_p[12] == 0xc4 && g_cmd_p[13] == 0x09,
+          "QoS Setup: best effort (1.0.1 default, nothing reserved), 2.5 ms asked");
     ev("0d 15 00 41 00 00 01 00 7d 00 00 00 00 00 00 c4 09 00 00 ff ff ff ff"); ev("12 08 00 11 22 33 44 55 66 00");
     g_ms += 50; ((pump_t)(BASE + fxp))(host,4);
     g_ms += 1000; ((pump_t)(BASE + fxp))(host,4);
-    CHECK(g_ncmd == 5, "then nothing more while the link stays awake");
+    CHECK(g_ncmd == 4, "then nothing more while the link stays awake");
     req("GET", "/api/precision?slot=1&since=0");
     CHECK(NULL != strstr(g_body, "\"lk\":1,\"lm\":0,\"li\":0,\"sn\":1,\"ro\":0,\"lp\":0,\"qs\":0,\"ql\":2500,\"ts\":5}"),
           "precision: awake, slept once, PS5 central, policy ok, QoS 2.5 ms");
     printf("   %s\n", strstr(g_body, "\"lk\":"));
     ev("14 06 00 41 00 02 20 03");
     g_ms += 10; ((pump_t)(BASE + fxp))(host,4);
-    CHECK(g_ncmd == 6 && g_cmd_op == 0x0804, "dozes again: Exit Sniff again");
-    g_ms += 100; ((pump_t)(BASE + fxp))(host,4); CHECK(g_ncmd == 6, "not again within 0.5 s");
-    g_ms += 500; ((pump_t)(BASE + fxp))(host,4); CHECK(g_ncmd == 7, "still dozing after 0.5 s: once more");
+    CHECK(g_ncmd == 5 && g_cmd_op == 0x0804, "dozes again: Exit Sniff again");
+    g_ms += 100; ((pump_t)(BASE + fxp))(host,4); CHECK(g_ncmd == 5, "not again within 0.5 s");
+    g_ms += 500; ((pump_t)(BASE + fxp))(host,4); CHECK(g_ncmd == 6, "still dozing after 0.5 s: once more");
     printf("   log: %s\n", g_log);
     /* a new link while btlink=1: nothing; an LE link: nothing */
     req("POST", "/api/btlink?v=1"); CHECK(strcmp(g_body, "{\"btlink\":1}") == 0, "POST /api/btlink?v=1: leave the links as they are");
@@ -497,7 +494,21 @@ static int fix19(const char *dir)
     CHECK(g_ncmd == 0, "an LE link gets none either (fix17 handles LE)");
     *(int *)(L + 0x11f0) = 0;
     for (i = 0; i < 10; i++) { g_ms += 100; ((pump_t)(BASE + fxp))(host,4); }
-    CHECK(g_ncmd == 3, "btlink=0 and a classic link: its 3 commands (awake: no Exit Sniff)");
+    CHECK(g_ncmd == 3 && g_cmd_op == 0x0807 && g_cmd_p[3] == 1,
+          "btlink=0 and a classic link: its 3 commands (awake: no Exit Sniff), QoS best effort");
+    ev("0d 15 2a 43 00 00 01 00 7d 00 00 00 00 00 00 c4 09 00 00 ff ff ff ff");
+    for (i = 0; i < 4; i++) { g_ms += 50; ((pump_t)(BASE + fxp))(host,4); }
+    CHECK(g_ncmd == 3, "best effort refused (0x2a): not asked again");
+    /* 1.0.1: 2 = the guaranteed QoS of fix19..1.0 (the radio reserved for the pad) */
+    req("POST", "/api/btlink?v=2"); CHECK(g_status == 200 && strcmp(g_body, "{\"btlink\":2}") == 0, "POST /api/btlink?v=2: Máximo");
+    req("POST", "/api/btlink?v=3"); CHECK(g_status == 400, "v=3 refused");
+    *(int *)(L + 0x10) = 0x44; g_ncmd = 0;
+    for (i = 0; i < 10; i++) { g_ms += 100; ((pump_t)(BASE + fxp))(host,4); }
+    CHECK(g_ncmd == 3 && g_cmd_op == 0x0807 && g_cmd_p[3] == 2 && g_cmd_p[0] == 0x44, "btlink=2: QoS guaranteed, as up to 1.0");
+    ev("0d 15 2a 44 00 00 02 00 7d 00 00 00 00 00 00 c4 09 00 00 ff ff ff ff");
+    for (i = 0; i < 4; i++) { g_ms += 50; ((pump_t)(BASE + fxp))(host,4); }
+    CHECK(g_ncmd == 4 && g_cmd_op == 0x0807 && g_cmd_p[3] == 1, "refused (0x2a): once more, best effort");
+    req("POST", "/api/btlink?v=0"); CHECK(strcmp(g_body, "{\"btlink\":0}") == 0, "back to 0");
     ev("01"); ev("0e 02 01"); ev("14 03 00 41 00");
     ((pump_t)(BASE + fxp))(host,4); CHECK(g_evh == g_evt, "short events are read and left alone");
     return fail;

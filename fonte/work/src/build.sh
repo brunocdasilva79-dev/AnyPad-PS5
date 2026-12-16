@@ -24,4 +24,4 @@ ld -static -T link.ld -e fx_generic_setup -o ../build/controller.elf ../build/co
   --defsym=fx6_db_find=0x5490 --defsym=fx6_addr_str=0x4d50 --defsym=got_ioctl=0x2bcc0 --defsym=fx6_xfer_start=0x13400 \
   --defsym=fx6_g_ctx=0x646f0 --defsym=fx6_op_diag=0x12980
 
-python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-1.0.elf
+python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-1.0.1.elf
