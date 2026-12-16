@@ -1,0 +1,141 @@
+/* Exercise the exact scripts extracted from the build without a network, browser
+ * or controller. The fixture only models DOM operations used by the app.
+ * It checks state transitions and timers, not browser layout or device timings. */
+const fs=require("node:fs"),vm=require("node:vm"),z=require("node:zlib"),a=require("node:assert/strict");
+const bytes=fs.readFileSync("build/web.bin");
+const html=z.gunzipSync(bytes.subarray(bytes.indexOf("\r\n\r\n")+4)).toString("utf8");
+const code=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/gi),x=>x[1]);
+class N{
+ constructor(tag){
+   this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.className=this.id=this.value="";
+   this.style={setProperty(k,v){this[k]=v}};this.hidden=this.disabled=false;this.offsetWidth=100;this.offsetLeft=5;
+   const classes=()=>this.className.split(/\s+/).filter(Boolean);
+   this.classList={contains:x=>classes().includes(x),add:x=>{if(!this.classList.contains(x))this.className=classes().concat(x).join(" ")},
+     remove:x=>{this.className=classes().filter(c=>c!==x).join(" ")},toggle:(x,b)=>{if(b)this.classList.add(x);else this.classList.remove(x)}};
+ }
+ setAttribute(k,v){this.attrs[k]=String(v);if(k.startsWith("data-"))this.dataset[k.slice(5)]=String(v);if(k==="class")this.className=String(v);if(/^(id|min|max|value)$/.test(k))this[k]=String(v);if(/^hidden|disabled$/.test(k))this[k]=true}
+ getAttribute(k){return this.attrs[k]||null}
+ removeAttribute(k){delete this.attrs[k]}
+ get options(){return this.children.filter(n=>n.tag==="option")}
+ get firstChild(){return this.children[0]}
+ get lastChild(){return this.children.at(-1)}
+ get textContent(){return this.children.map(n=>n.textContent??n).join("")}
+ set textContent(s){this.children=s?[String(s)]:[]}
+ set innerHTML(s){this.replaceChildren();parse(this,s)}
+ append(...ns){ns.forEach(n=>this.appendChild(n))}
+ appendChild(n){
+   if(typeof n==="object"){
+     if(n.parentNode)n.parentNode.children=n.parentNode.children.filter(e=>e!==n);
+     n.parentNode=this;
+     if(this.tag==="select"&&this.options.length===0)this.value=n.value;
+   }
+   this.children.push(n);return n
+ }
+ replaceChildren(...ns){this.children=[];if(this.tag==="select")this.value="";this.append(...ns)}
+ insertCell(){return this.appendChild(new N("td"))}
+ insertRow(){return this.appendChild(new N("tr"))}
+ matches(q){
+   if(q[0]==="#")return this.id===q.slice(1);
+   if(q[0]===".")return this.classList.contains(q.slice(1));
+   if(q[0]==="["){const [,k,v]=q.match(/^\[([\w-]+)(?:="([^"]+)")?\]$/);return k in this.attrs&&(!v||this.attrs[k]===v)}
+   if(q==="button.on")return this.tag==="button"&&this.classList.contains("on");
+   return q===this.tag
+ }
+ querySelectorAll(q){const out=[];for(const n of this.children)if(n instanceof N){if(n.matches(q))out.push(n);out.push(...n.querySelectorAll(q))}return out}
+ querySelector(q){return this.querySelectorAll(q)[0]}
+ getContext(){if(!this.cv){const calls=[];this.draws=calls;this.cv=new Proxy({},{get(t,k){return (...v)=>{a(v.every(Number.isFinite)||k==="setLineDash");calls.push(k)}}})}return this.cv}
+}
+function parse(root,s){
+ const stack=[root];
+ for(const item of s.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<\/?[\w:-]+\b[^>]*>|[^<]+/g)){
+   const p=stack.at(-1),text=item[0];
+   if(text.startsWith("</")){a.equal(stack.pop().tag,text.slice(2,-1));continue}
+   if(!text.startsWith("<")){if(text.trim())p.append(text);continue}
+   const tag=text.match(/^<([\w:-]+)/)[1],node=p.appendChild(new N(tag));
+   for(const m of text.matchAll(/\s([\w:-]+)(?:="([^"]*)")?/g))node.setAttribute(m[1],m[2]||"");
+   if(tag==="canvas")node.width=+node.attrs.width;
+   if(!text.endsWith("/>")&&!["input","meta","hr","br"].includes(tag))stack.push(node)
+ }
+ a.equal(stack.length,1);
+}
+async function run(offline){
+ const D=new N("document"),events={},ID={},db={},tasks=new Map(),calls=[],gp=[];
+ const on=(k,f)=>(events[k]??=[]).push(f), fire=k=>(events[k]||[]).forEach(f=>f());
+ D.documentElement=D.appendChild(new N("html"));D.body=D.documentElement.appendChild(new N("body"));
+ D.documentElement.appendChild(new N("meta")).setAttribute("id","tcol");
+ parse(D.body,html.slice(html.indexOf("<body>")+6,html.indexOf("</main>")+7));
+ for(const n of D.querySelectorAll("[id]")){a(!ID[n.id],n.id);ID[n.id]=n}
+ D.getElementById=id=>{a(ID[id],"missing "+id);return ID[id]};D.createElement=t=>new N(t);D.addEventListener=on;
+ const pad={slot:1,addr:"11:22:33:44:55:66",profile:"PS4",vid:"054c",pid:"09cc",lx:128,ly:128,rx:128,ry:128,l2:0,r2:0,buttons:[],battery:52};
+ const state={version:"1.0.0",running:true,bluetooth:"ok",pairing:0,pads:[pad],paired:[{...pad,connected:true}]};
+ const bt={shared:1,windows:1,guard:1,btyield:0,pending:0,stopping:0,listen:0};
+ let m=0,st=[4,0,100,0,0,100],seq=0,clock=5000,tid=0,suspend=false,release;
+ let failMode=false;
+ const timeout=(fn,ms)=>{tasks.set(++tid,{fn,ms});return tid};
+ const send=async(path,opts)=>{
+   calls.push(path);a.equal(opts.headers["X-AnyPad"],"1");
+   const route=path.slice(5).split("?")[0],val=path.split("?v=")[1];
+   if(route==="send"&&val!==undefined){if(failMode)throw Error("dropped request");m=+val}
+   if(route==="sticks"&&val!==undefined)st=val.split(",").map(Number);
+   const answers={state,btsys:bt,send:{send:m},sticks:{st},bind:{mode:"auto"},touchpad:{tp:0},btfunc:{btfunc:2},btlink:{btlink:0},ds4rate:{ds4:0},
+     testmode:{on:!path.endsWith("on=0")},precision:{seq:++seq,s:[128,128,130,127,0,195],b:0,bs:0,sm:m,live:1,st,ns:150,da:m?417:2533,dm:3000,ca:80,cm:390,bp:0,rp:0,bm:0,lk:0,hz:165,iavg:6060,imin:4120,imax:11690}};
+   if(route==="precision"&&suspend)await new Promise(r=>{release=r});
+   return {ok:true,json:async()=>JSON.parse(JSON.stringify(answers[route]||{})),text:async()=>"sample log"}
+ };
+ const sandbox={console,innerWidth:1540,innerHeight:700,navigator:{userAgent:"PlayStation 5",getGamepads:()=>gp},location:{protocol:offline?"file:":"http:",host:"local"},
+ document:D,Element:N,Option:function(text,value){const node=new N("option");node.textContent=text;node.value=value;return node},
+ localStorage:{setItem(k,v){db[k]=v},getItem:k=>db[k],removeItem(k){delete db[k]}},screen:{width:1540,height:700},
+ performance:{now:()=>clock},AbortController,confirm:()=>true,scrollTo(){},fetch:send,addEventListener:on,
+ setInterval(){},setTimeout:timeout,requestAnimationFrame:f=>timeout(f,16),clearTimeout:k=>tasks.delete(k),getComputedStyle:()=>({getPropertyValue:()=>"#fff"})};
+ sandbox.window=sandbox;
+ const ctx=vm.createContext(sandbox),exe=js=>vm.runInContext(js,ctx),settle=async()=>{await new Promise(r=>setImmediate(r))};
+ const runTask=async id=>{const t=tasks.get(id);a(t,"missing timer "+id);tasks.delete(id);clock+=t.ms;await t.fn();await settle()};
+ code.forEach(exe);await settle();
+ a.equal(exe("DG.ev.filter(e=>e.k.startsWith('erro:')).length"),0);
+ a.equal(ID.status.lastChild.textContent,offline?"Offline":"Em execução");
+ if(offline){
+  a.equal(calls.length,0);a(ID.gpads.firstChild.classList.contains("noDevice"));
+  gp.push({index:0,id:"USB Pad",mapping:"standard",axes:[0,0,0,1],buttons:[{value:1,pressed:true}],timestamp:2});
+  exe('scheduleGamepads()');a.equal(ID.pslot.value,"g0");a(ID.tstart.disabled);
+  a.equal(exe("gcards.size"),1);a.equal(exe("[...gcards.values()][0].reading.textContent"),"✕");
+  exe('show("prec")');await settle();a.equal(exe("P.gi"),0);a.equal(calls.length,0);
+  exe('show("pads")');gp.pop();exe("scheduleGamepads()");a.equal(exe("gcards.size"),0);a(ID.gpads.firstChild.classList.contains("noDevice"));
+  return;
+ }
+ a.equal(ID.pslot.value,"0");a(!ID.tstart.disabled);a.equal(ID.ver.textContent,"Versão 1.0");
+ a(!calls.includes("/api/bind"));a(!calls.includes("/api/sticks"));
+ const card=ID.pads.firstChild;a(card);a.equal(exe("cards.size"),1);
+ for(let i=0;i<25;i++){clock+=150;await ctx.refresh()}
+ a.equal(card,ID.pads.firstChild);a.equal(ctx.refreshDelay(),140);a.equal(ID.paired.children.length,1);
+ pad.buttons=["cross","l1"];pad.rx=170;await ctx.refresh();a.equal(ctx.refreshDelay(),55);a.equal(exe("[...cards.values()][0].reading.textContent"),"✕ + L1");
+ a.equal(exe("[...cards.values()][0].rs.style.transform"),"translate(3.3px,0.0px)");
+ await ID.tstart.onclick();a.equal(exe("TM.on"),1);a.equal(ctx.refreshDelay(),40);await ID.tstop.onclick();a.equal(exe("TM.on"),0);
+ ctx.show("prec");await settle();a.equal(ID.testbar.parentNode.id,"precisionTest");a.equal(ID.modes.children[0].getAttribute("aria-pressed"),"true");
+ a.equal(exe("P.st[0]"),4);clock+=2500;await runTask(exe("precTimer"));
+ a(!ID.aimLegend.hidden);
+ a.equal(ID.rawRight.textContent,"1,7%");a.equal(ID.outRight.textContent,"1,7%");
+ a.equal(exe('aimEstimate(160,128,[0,0,100,0,0,100],5).join()'),"154,128");
+ a.equal(exe('aimEstimate(96,128,[0,0,100,0,0,100],5).join()'),"102,128");
+ a.equal(exe('aimEstimate(255,128,[0,0,100,0,0,100],5).join()'),"255,128");
+ a.equal(exe('aimEstimate(130,127,[0,0,100,2,0,100],5).join()'),"128,128");
+ a.equal(ID.delayNow.textContent,"2,53 ms");a(!ID.pin.disabled);ID.pin.onclick();a.equal(ID.delayRef.textContent,"2,53 ms");
+ await ID.modes.children[2].onclick();a.equal(m,5);a.equal(ID.send.value,"5");a(ID.pin.disabled);
+ clock+=2500;await runTask(exe("precTimer"));a.equal(ID.delayNow.textContent,"0,42 ms");a.equal(ID.delayRef.textContent,"2,53 ms");
+ await ID.modes.children[1].onclick();a.equal(m,4);
+ failMode=true;await ID.modes.children[0].onclick();a.equal(m,4);a.equal(ID.send.value,"4");a(ID.modeHint.textContent.includes("Falha"));failMode=false;
+ await ID.modes.children[0].onclick();a.equal(m,0);
+ a.equal(exe("P.R.pts.length"),800);exe("for(let i=0;i<5000;i++)addStick(P.R,i%256,139)");a.equal(exe("P.R.size"),800);a.equal(exe("P.R.pts[(P.R.next+798)%800]"),4999%256);
+ exe("for(let i=0;i<450;i++)addStick(P.R,128,128);drawAll()");const count=ID.cvr.draws.length;exe("addStick(P.R,128,128);drawAll()");a.equal(ID.cvr.draws.length,count);
+ ID.tcenter.onclick();for(let i=0;i<9;i++)await runTask(exe("precTimer"));await runTask(exe("P.centerTimer"));a(!ID.aimCenter.disabled);
+ ID.aimCenter.onclick();await settle();a.deepEqual(st,[4,0,100,2,0,100]);clock+=300;await runTask(exe("precTimer"));a.equal(ID.outRight.textContent,"No centro");
+ ID.tcenter.onclick();const old=exe("P.centerTimer");ctx.show("conn");await settle();a(!tasks.has(old));a.equal(ID.protect.parentNode.id,"connProtect");a(!ID.tcenter.disabled);
+ a(calls.includes("/api/bind"));a.equal(ID.bind.value,"auto");a.equal(ID.btf.value,"1");
+ suspend=true;ctx.show("prec");await settle();a(exe("precBusy"));ctx.show("sys");ctx.show("prec");await settle();suspend=false;release();await settle();
+ a(!exe("precBusy"));a.equal([...tasks.values()].filter(t=>t.fn.name==="precTick").length,1);
+ D.hidden=true;fire("visibilitychange");await settle();a.equal([...tasks.values()].filter(t=>/^(precTick|loop|gpLoop|gpSample)$/.test(t.fn.name)).length,0);
+ D.hidden=false;fire("visibilitychange");await settle();a.equal([...tasks.values()].filter(t=>t.fn.name==="precTick").length,1);
+ ctx.show("pads");await settle();a.equal(ID.testbar.parentNode.id,"homeTest");a.equal(ID.protect.parentNode.id,"homeProtect");
+ state.pads=[];state.paired=[];await ctx.refresh();a.equal(exe("cards.size"),0);a.equal(ID.pslot.value,"-1");a(ID.tstart.disabled);a(ID.pads.firstChild.classList.contains("noDevice"));
+ a.equal(exe("DG.ev.filter(e=>e.k.startsWith('erro:')).length"),0);
+}
+(async()=>{await run(false);await run(true);console.log("UI simulation passed (active, idle, profiles, charts, centre, tab races, offline).")})().catch(e=>{console.error(e);process.exitCode=1});

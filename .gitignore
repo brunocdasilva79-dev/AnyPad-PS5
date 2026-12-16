@@ -1,0 +1,4 @@
+# saídas do build (fonte/reproduzir.sh)
+fonte/work/build/*
+!fonte/work/build/*.cjs
+fonte/work/test/

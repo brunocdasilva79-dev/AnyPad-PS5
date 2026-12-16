@@ -1,0 +1,69 @@
+const http = require("http"),fs = require("fs"),assert=require("node:assert/strict"),{chromium}=require('playwright');
+const page=fs.readFileSync('build/web.bin');
+const isPS5="Mozilla/5.0 (PlayStation; PlayStation 5/6.02) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/6.02 Safari/605.1.15";
+async function run(browser,width,height,mobile){
+ const model={btyield:0,pauses:1,left:0,sys_ev:0,sys_acl:0,own_ev:8,own_acl:4000,func:0,nfunc:2,shared:1,guard:2,listen:0,pending:0,stopping:0};
+ const posted=[],errors=[];
+ const pad={slot:1,addr:'11:22:33:44:55:66',profile:'DualShock 4',vid:'054c',pid:'09cc',buttons:[],lx:128,ly:128,rx:128,ry:128,l2:0,r2:0};
+ const state={version:'1.0.0',bluetooth:'ok',running:true,pairing:0,pair_classic:false,reason:'',pads:[],paired:[{addr:pad.addr,vid:'054c',pid:'09cc',le:false,connected:false}]};
+ const mocks={state,btsys:model,btfunc:{btfunc:2},bind:{mode:'auto'},send:{send:2},ds4rate:{ds4:8},touchpad:{tp:0},btlink:{btlink:0},sticks:{st:[0,0,100,0,0,100]}};
+ const server=http.createServer((q,r)=>{
+   if(q.url==='/')return q.socket.end(page);
+   let which=q.url.split('?')[0].split('/').at(-1);
+   if(q.method==='POST'&&which!=='note'){
+     if(q.headers['x-anypad']!=='1')errors.push('wrong header');
+     posted.push(which);
+     if(which==='resume'){
+       if(q.url!=='/api/resume?id=2')errors.push('wrong window');
+       Object.assign(model,{guard:1,left:0,early:0,auto:0});
+     }
+     if(which==='listen')Object.assign(model,{guard:0,listen:20,pending:40});
+     if(which==='dualsense')Object.assign(model,{guard:3,left:15,windows:1});
+   }
+   r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(mocks[which]||{ok:1}))
+ });
+ await new Promise(res=>server.listen(0,'127.0.0.1',res));
+ const pg=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,...(!mobile?{userAgent:isPS5}:{})});
+ pg.setDefaultTimeout(6000);
+ pg.on('pageerror',e=>errors.push(e.message));
+ pg.on('console',x=>{if(x.type()==='error')errors.push(x.text())});
+ const waitFor=async text=>{await pg.waitForFunction(t=>document.getElementById('protectStatus').textContent.includes(t),text);console.log(width,await pg.innerText('#protectStatus'))};
+ try{
+   await pg.goto('http://127.0.0.1:'+server.address().port);
+   await pg.click('nav button[data-t=conn]');
+   await waitFor('Bluetooth liberado para o PS5.');
+   assert.equal(await pg.inputValue('#btf'),'1');assert(await pg.isDisabled('#btf'));
+   assert(await pg.isVisible('#listen'));assert(!await pg.isVisible('#reserve'));
+   await pg.click('#listen');
+   await waitFor('Faltam 20 s.');
+   assert(await pg.isDisabled('#listen'));
+   state.pads=[pad];state.paired[0].connected=true;Object.assign(model,{guard:1,listen:0,pending:1});
+   await waitFor('Leituras pendentes');assert(await pg.isDisabled('#reserve'));
+   model.pending=0;await waitFor('Eventos liberados para o PS5.');
+   assert(!await pg.isVisible('#listen'));assert(await pg.isVisible('#reserve'));assert(await pg.isEnabled('#reserve'));
+   assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await pg.screenshot({path:'build/web-'+width+'.png'});
+   await pg.click('#reserve');await waitFor('Aperte PS no DualSense. O controle de PS4 volta em 15 s.');
+   assert(!await pg.isVisible('#reserve'));assert(await pg.isDisabled('#pair'));
+   Object.assign(model,{guard:1,left:0});await waitFor('Eventos liberados para o PS5.');
+   assert(await pg.isEnabled('#pair'));assert(await pg.isEnabled('#reserve'));
+   Object.assign(model,{guard:3,left:12,auto:1,windows:2,early:1});await waitFor('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 12 s.');
+   assert(!await pg.isVisible('#reserve'));assert(await pg.isDisabled('#pair'));
+   assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await pg.screenshot({path:'build/web-auto-'+width+'.png'});
+   assert(await pg.isVisible('#resume'));assert(await pg.isEnabled('#resume'));
+   await pg.click('#resume');
+   await waitFor('Eventos liberados para o PS5.');
+   assert(!await pg.isVisible('#resume'));
+   Object.assign(model,{guard:3,left:15,auto:1,early:0,windows:3});
+   await waitFor('Se o DualSense ainda não conectou, aperte PS de novo.');
+   Object.assign(model,{guard:1,left:0,auto:0});await waitFor('Eventos liberados para o PS5.');
+   assert(await pg.isEnabled('#pair'));assert(await pg.isEnabled('#reserve'));
+   assert.deepEqual(posted,['listen','dualsense','resume']);assert.deepEqual(errors,[]);
+   console.log(width+'x'+height+' UI OK');
+ }catch(e){console.error(width,errors,await pg.textContent('#protectStatus'));throw e}
+ finally{await pg.close();server.close()}
+}
+(async()=>{const exe=process.env.CHROMIUM||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);
+ const b=await chromium.launch({...(exe?{executablePath:exe}:{}),args:['--no-sandbox']});
+ try{const rs=await Promise.allSettled([run(b,360,800,true),run(b,1540,700,false)]);for(const r of rs){if(r.status==='rejected')throw r.reason}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

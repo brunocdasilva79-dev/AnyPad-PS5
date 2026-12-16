@@ -1,0 +1,2151 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" id="tcol" content="#0c0d13">
+<title>AnyPad 1.0 · PS5</title>
+<script>/* appearance before the first paint: the saved choice, else the device's (on the PS5: dark, like the console) */
+(function(){var t=null;try{t=localStorage.getItem("anypad-theme")}catch(e){}
+if(t!=="dark"&&t!=="light")t=!/PlayStation/i.test(navigator.userAgent)&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+document.documentElement.setAttribute("data-theme",t);
+/* effects: "leve" (short transitions, no live blur) is the default in the PS5 browser */
+var f=null;try{f=localStorage.getItem("anypad-fx")}catch(e){}
+if(f!=="leve"&&f!=="completo")f=/PlayStation/i.test(navigator.userAgent)?"leve":"completo";
+document.documentElement.setAttribute("data-fx",f)})();
+/* errors before the main script is up (old browser, syntax it can't read): kept for the report and
+   written to the AnyPad log, which a phone can read at /api/log when this screen shows nothing */
+(function(){var q=[];window.APERR=q;window.addEventListener("error",function(e){var m=(e.message||"erro")+" @"+(e.lineno||0)+":"+(e.colno||0);
+if(window.DGON)return;q.push({t:Date.now(),m:m});if(q.length>5||location.protocol==="file:")return;
+try{var x=new XMLHttpRequest();x.open("POST","/api/note?"+encodeURIComponent("js: "+m+" | "+navigator.userAgent).slice(0,240).replace(/%.?$/,""));x.setRequestHeader("X-AnyPad","1");x.send()}catch(_){}})})();</script>
+<style>
+@font-face{
+  font-family:AnyDisplay;
+  src:url(data:font/woff;base64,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) format("woff");
+  font-weight:700;
+  font-display:swap
+}
+:root{
+  color-scheme:dark;
+  --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  --font-r:AnyDisplay,var(--font);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#0c0d13;--bar-color:#0c0d13;--card:#161720;--card2:#1e202c;--raised:#262837;
+  --text:#f6f7ff;--dim:#a6a9be;--dim2:#989bb2;--sep:#2b2d3b;--line:#393c50;
+  --fill:#37394b;--fill2:#242633;--fill3:#212330;
+  --blue-rgb:151,128,255;--green-rgb:75,221,168;--orange-rgb:255,186,99;
+  --red-rgb:255,104,130;--teal-rgb:85,201,255;--tint:.135;--tfill-a:.75;
+  --blue:rgb(var(--blue-rgb));--green:rgb(var(--green-rgb));--orange:rgb(var(--orange-rgb));
+  --red:rgb(var(--red-rgb));--teal:rgb(var(--teal-rgb));
+  --link:#b5a6ff;--ok-t:#65e5b6;--warn-t:#ffbd74;--bad-t:#ff859b;--teal-t:#77dbff;
+  --btn:#7050de;--btn-h:#7c5ae8;--on-btn:#fff;--seg-on:#41376d;--ok-badge:#1c8a63;
+  --stage:#151622;--spot:rgba(104,83,209,.41);--dot:rgba(166,160,236,.12);--orbit:rgba(174,155,255,.13);
+  --c-grid:rgba(191,195,237,.21);--c-dot:#fff;--card-sh:0 3px 8px rgba(0,0,0,.035);
+  --thumb:#f5f5ff;--thumb-sh:0 0 0 2px var(--blue);
+  --r:20px;--r2:13px;--rf:999px;--gap:18px;--space:22px;
+  --gp-shell:#fafaff;--gp-shell2:#acb0cd;--gp-face:#303345;--gp-face2:#131522;
+  --gp-edge:#858ba6;--gp-pad:#f1f1ff;--gp-pad2:#c0c7dd;--gp-padline:#8189a6;
+  --gp-key:#323448;--gp-keyline:#1a1c2d;--gp-glyph:#e5e7f7;--gp-dish:rgba(67,70,96,.13);
+  --gp-sh:#3d4053;--gp-shtxt:#e6e9fa;--gp-well:#080913;--gp-cap1:#535871;--gp-cap2:#202338;
+  --gp-capring:#101324;--gp-capin:#5c627c;--gp-led:#555b76;--gp-spk:#111425;--gp-sheen:white;
+  --gp-symon:#121420;--tri:#56efc4;--cir:#ff8b93;--crs:#8cc6ff;--sqr:#ed9aee;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%239593ad' stroke-width='2'/%3E%3C/svg%3E");
+  --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 5L4 8 9 2' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f1f2fa;--bar-color:#f1f2fa;--card:#fff;--card2:#f3f4fa;--raised:#fff;
+  --text:#18182e;--dim:#555970;--dim2:#62667d;--sep:#e0e1ed;--line:#cfd1e2;
+  --fill:#dedfee;--fill2:#eceef7;--fill3:#f3f4fa;--seg-on:#e4defe;
+  --blue-rgb:108,72,222;--green-rgb:10,141,92;--orange-rgb:189,97,12;
+  --red-rgb:197,40,72;--teal-rgb:0,127,176;--tint:.095;
+  --link:#5735c9;--ok-t:#08724b;--warn-t:#98430b;--bad-t:#af1e42;--teal-t:#00668a;
+  --stage:#f1f0ff;--spot:rgba(147,137,250,.4);--dot:rgba(92,74,182,.14);--orbit:rgba(100,74,212,.15);
+  --c-grid:rgba(59,54,111,.2);--card-sh:0 4px 14px rgba(49,36,115,.04)
+}
+@media(prefers-contrast:more){
+  :root[data-theme]{--dim:var(--text);--dim2:var(--text);--sep:var(--text);--line:var(--text)}
+}
+*{box-sizing:border-box}
+[hidden],.off .ap{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:90px}
+body{margin:0;min-height:100vh;font:15px/1.45 var(--font);color:var(--text);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,select,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none}
+button:disabled,select:disabled{cursor:default;opacity:.51;transform:none!important}
+:focus{outline:3px solid var(--link);outline-offset:3px}
+:focus:not(:focus-visible){outline:none}
+.ico{display:inline-block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;pointer-events:none}
+header{background:var(--bg);border-bottom:1px solid var(--sep)}
+.bar-inner,main{width:100%;max-width:1440px;margin:0 auto;padding-left:calc(32px + env(safe-area-inset-left));padding-right:calc(32px + env(safe-area-inset-right))}
+.bar-inner{min-height:78px;padding-top:env(safe-area-inset-top);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px}
+.logo,.identity,.heading,.row,.actions,.ptop{display:flex;align-items:center}
+.logo{gap:12px;min-width:0}
+.appicon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:linear-gradient(140deg,#a48aff,#6942dc 80%);box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+.appicon svg{width:32px;height:32px}
+h1,h2,h3{font-family:var(--font-r);font-weight:700;line-height:1.18;letter-spacing:-.035em}
+h1{font-size:26px;margin:0;white-space:nowrap}
+h1 span{font:600 12px var(--font);letter-spacing:.02em;color:var(--dim);vertical-align:middle;margin-left:6px}
+#ver{font-size:11px;color:var(--dim2);font-variant-numeric:tabular-nums;white-space:nowrap}
+#status{justify-self:end;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--dim);white-space:nowrap}
+#status i,.dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dim2)}
+#status.on i,.dot.on{background:var(--green);box-shadow:0 0 0 4px rgba(var(--green-rgb),.12)}
+#status.off i{background:var(--red)}#status.off{color:var(--bad-t)}
+nav{display:flex;position:relative;padding:5px;background:var(--card);border:1px solid var(--sep);border-radius:16px}
+nav button{display:flex;align-items:center;justify-content:center;gap:9px;position:relative;min-width:0;flex:1 1 0;padding:11px 20px;font-size:14px;line-height:1.2;font-weight:600;color:var(--dim);border-radius:11px}
+nav button.on{color:var(--link)}
+.lens{position:absolute;top:5px;bottom:5px;left:0;width:var(--lw,0);transform:translateX(var(--lx,0));border-radius:11px;background:rgba(var(--blue-rgb),.15);pointer-events:none}
+nav.ready .lens{transition:transform .22s cubic-bezier(.2,.78,.26,1)}
+main{padding-top:24px;padding-bottom:36px}
+.tab{display:none;gap:var(--gap);grid-template-columns:minmax(0,1fr);align-items:start}
+.tab.on{display:grid}
+#t-pads{grid-template-columns:minmax(0,1fr) minmax(355px,31%)}
+#t-conn,#t-sys{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.side,.devices,.pads{display:grid;gap:var(--gap);min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+.pads:empty,.mount:empty{display:none}
+section,.pad,.m,details.guide{background:var(--card);border-radius:var(--r);box-shadow:var(--card-sh);border:1px solid var(--sep);min-width:0}
+section{padding:var(--space)}
+h2{display:flex;gap:10px;align-items:center;font-size:21px;margin:0 0 16px}
+h2 .ico{width:22px;height:22px;color:var(--link)}
+h3{margin:0 0 7px;font-size:17px}
+.heading{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.heading h2{margin:0}
+p{margin:9px 0}
+p:last-child{margin-bottom:0}
+.row,.actions{flex-wrap:wrap;gap:10px;min-width:0}
+.hint,.tip,details p{color:var(--dim);font-size:14px;line-height:1.48}
+.hint:empty{display:none}
+.hint b,.tip b,details b{color:var(--text);font-weight:600}
+button.b,select,.seg button{font-family:var(--font);font-size:14px;font-weight:600;line-height:1.26;min-height:43px;padding:10px 16px;border-radius:12px}
+button.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;background:var(--fill2);transition:transform .14s,background-color .14s}
+button.b .ico{width:18px;height:18px}
+button.b:active{transform:scale(.97)}
+button.p{color:var(--on-btn);background:var(--btn);box-shadow:inset 0 1px rgba(255,255,255,.16)}
+button.c{color:var(--link);background:rgba(var(--blue-rgb),var(--tint))}
+button.d{color:var(--bad-t);background:rgba(var(--red-rgb),var(--tint))}
+button.small{min-height:36px;font-size:13px;padding:8px 11px;border-radius:10px}
+button.small .ico{width:16px;height:16px}
+@media(hover:hover){
+  nav button:hover{color:var(--text)}
+  button.b:hover:enabled{background:var(--fill)}
+  button.p:hover:enabled{background:var(--btn-h)}
+  button.c:hover:enabled{background:rgba(var(--blue-rgb),.23)}
+  button.d:hover:enabled{background:rgba(var(--red-rgb),.22)}
+  summary:hover{color:var(--link)}
+}
+select{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;font-weight:500;padding-right:38px;border:1px solid var(--line);background:var(--card2) var(--chev) no-repeat right 14px center;background-size:13px 8px;text-overflow:ellipsis}
+select option{background:var(--card);color:var(--text)}
+.seg{display:inline-flex;max-width:100%;gap:3px;padding:4px;background:var(--fill3);border-radius:13px}
+.seg button{flex:1 1 auto;padding:8px 13px;min-height:36px;font-size:14px;color:var(--dim);border-radius:10px}
+.seg button[aria-pressed=true]{background:var(--seg-on);color:var(--text)}
+.fxseg{margin-top:16px}
+#testbar .row{gap:8px}
+#pslot{flex:1 1 140px;width:0}
+#tstart,#tstop{flex:1 0 auto}
+#testbar .hint,.side .hint{font-size:13px}
+#testbar.live{border-color:var(--teal)}
+#testbar.live h2{color:var(--teal-t)}
+#t-prec #testbar{display:flex;gap:12px 22px;align-items:center;flex-wrap:wrap;padding:15px var(--space)}
+#t-prec #testbar h2{margin:0}
+#t-prec #testbar .row{flex:1 1 310px;max-width:520px}
+#t-prec #testbar p{flex:1 1 320px;margin:0}
+#t-prec #testbar #tkeys{flex-basis:100%}
+.kb{display:inline-block;min-width:24px;padding:1px 6px;margin:0 2px;border-radius:6px;border:1px solid var(--line);color:var(--text);font-weight:700;text-align:center}
+#protect{position:relative;overflow:hidden}
+#protect.window{border-color:var(--blue)}
+#protectStatus{font-size:14px;color:var(--dim);margin:0}
+#protect .row{margin-top:12px}
+#protect .row .b{width:100%}
+#protect .row .hint{margin:0;font-size:13px}
+#windowTrack{height:4px;background:var(--fill2);position:absolute;left:0;right:0;bottom:0}
+#windowFill{display:block;height:100%;background:var(--blue);transform-origin:left;transition:transform .42s linear}
+#clock{font:700 17px var(--font-r);color:var(--link);font-variant-numeric:tabular-nums}
+#paired{width:100%;border-collapse:collapse;table-layout:fixed}
+#paired tr{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--sep);flex-wrap:wrap}
+#paired tr:first-child{border-top:0;padding-top:3px}
+#paired tr:last-child{padding-bottom:0}
+#paired td{padding:0;min-width:0}
+#paired .identity{gap:12px;flex:1 1 145px;padding-left:4px}
+.identity strong,.identity span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.identity strong{font-size:14px;font-weight:600}.identity span{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:2px}
+.identity div{min-width:0}
+#paired td.r{display:flex;gap:6px;align-items:center;margin-left:auto}
+#paired button{font-size:12px;padding:9px;min-height:35px;border-radius:9px}
+#paired .empty{font-size:14px;color:var(--dim)}
+details.guide{padding:14px 20px}
+summary{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:7px;height:7px;margin:0 3px 3px auto;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg)}
+details[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+details .ico{color:var(--link)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin-top:14px}
+.tip{padding:12px 14px;background:var(--card2);border-radius:var(--r2);font-size:13px}
+.tip>b:first-child{display:block;margin-bottom:4px}
+#btfail{margin-bottom:var(--gap)}
+#btfail h2{color:var(--bad-t)}
+#connProtect:empty{display:none}
+#connProtect{display:grid}
+#connProtect>section{height:100%}
+#connProtect.empty+section,.wide{grid-column:1/-1}
+#t-conn .row select{flex:1 1 235px}
+#t-conn .hint{font-size:14px}
+#t-conn .hint:empty{display:none}
+#t-conn .settingsTitle{grid-column:1/-1;font-size:24px;margin:6px 0 0}
+#t-conn #search .b{flex:1 1 148px}
+#sys-actions{padding-top:18px;margin-top:18px;border-top:1px solid var(--sep)}
+#sys-actions .hint{flex:1 1 180px;font-size:13px}
+pre,#dgtext{width:100%;max-height:350px;overflow:auto;padding:14px;margin:13px 0 0;border-radius:var(--r2);border:1px solid var(--sep);background:var(--card2);color:var(--text);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#dgtext{height:300px;resize:vertical}
+#dgurl{overflow-wrap:anywhere}
+#t-sys .seg{display:flex}
+#t-sys p{font-size:14px}
+/* Live controller */
+.pad{overflow:hidden;min-width:0}
+.ptop{justify-content:space-between;gap:9px 14px;padding:18px 24px;flex-wrap:wrap}
+.titleblock{flex:1;min-width:100px}
+.name{margin:0;font-size:25px;overflow-wrap:anywhere}
+.meta{display:block;color:var(--dim);font-size:12.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+.slot{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;color:var(--link);background:rgba(var(--blue-rgb),.13);font:700 19px var(--font-r)}
+.slot.web{color:var(--teal-t);background:rgba(var(--teal-rgb),.15)}
+.batt{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}
+.batt .bar{position:relative;width:25px;height:13px;border-radius:4px;padding:2px;border:1px solid var(--dim)}
+.batt .bar::after{content:"";position:absolute;top:3px;right:-4px;background:var(--dim);width:2px;height:5px;border-radius:0 1px 1px 0}
+.batt .bar i{display:block;height:100%;border-radius:1px;background:var(--green);transform-origin:left}
+.batt.low .bar i{background:var(--orange)}
+.stage{display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;contain:paint;
+  background-color:var(--stage);
+  background-image:radial-gradient(ellipse 62% 80% at 50% 52%,var(--spot),transparent 88%),radial-gradient(var(--dot) .9px,transparent 1.2px);
+  background-size:100% 100%,18px 18px;background-position:center;border:solid var(--sep);border-width:1px 0;
+  height:clamp(300px,calc(100vh - 353px),458px)}
+.stage::before,.stage::after{content:"";position:absolute;border:1px solid var(--orbit);border-radius:50%;height:87%;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.stage::after{height:124%;border-style:dashed}
+.stage .gp{position:relative;z-index:1;display:block;margin:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;padding:14px 12px 12px;pointer-events:none}
+.stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.stage .baseShadow{position:absolute;bottom:1%;left:19%;right:19%;height:13%;background:radial-gradient(ellipse,rgba(10,9,36,.25),transparent 69%);pointer-events:none}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:20px 24px 16px;font-variant-numeric:tabular-nums}
+.gauge{min-width:0;background:var(--card2);padding:12px;border-radius:12px}
+.gauge>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.gauge span{font:600 12px var(--font);letter-spacing:.035em;color:var(--dim)}
+.gauge b{font:700 20px/1.15 var(--font-r)}
+.track{display:block;height:4px;margin-top:11px;border-radius:8px;overflow:hidden;background:var(--fill)}
+.track i{display:block;background:var(--blue);height:100%;transform-origin:left;transform:scaleX(0)}
+.gauge:nth-child(3) i,.gauge:nth-child(4) i{background:var(--teal)}
+.gauge:nth-child(n+5) i{background:var(--green)}
+.padFoot{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 24px;padding:1px 0 16px;color:var(--dim);font-size:13px}
+.padFoot span{overflow-wrap:anywhere}
+.padFoot .reading{font-weight:600;color:var(--link);text-align:right}
+.noDevice{padding:0;overflow:hidden;text-align:center}
+.noDevice .stage{height:clamp(196px,34vh,320px);border-top:0}
+.noDevice .gp{opacity:.65;padding:22px}
+.noDevice .intro{padding:24px}
+.noDevice h2{justify-content:center;margin-bottom:9px;font-size:24px}
+.noDevice p{max-width:430px;margin:0 auto 19px;color:var(--dim)}
+.controlsFoot{display:flex;justify-content:space-between;gap:10px;color:var(--dim);font-size:13px}
+.controlsFoot:empty{display:none}
+.gp .g-s1{stop-color:var(--gp-shell)}.gp .g-s2{stop-color:var(--gp-shell2)}.gp .g-f1{stop-color:var(--gp-face)}.gp .g-f2{stop-color:var(--gp-face2)}
+.gp .g-t1{stop-color:var(--gp-pad)}.gp .g-t2{stop-color:var(--gp-pad2)}.gp .g-c1{stop-color:var(--gp-cap1)}.gp .g-c2{stop-color:var(--gp-cap2)}
+.gp .edge{fill:none;stroke:var(--gp-edge);stroke-width:1.3}
+.gp .sheen{fill:none;stroke:var(--gp-sheen);stroke-width:1.4;stroke-linecap:round}
+.gp .dish{fill:#424660;fill-opacity:.13}
+.gp .sh{fill:var(--gp-sh);stroke:var(--gp-edge);stroke-width:1}
+.gp .key{fill:var(--gp-key);stroke:var(--gp-keyline);stroke-width:1}
+.gp .tp{stroke:var(--gp-padline);stroke-width:1}
+.gp .lb{fill:none;stroke:var(--blue);stroke-width:2.6;stroke-linecap:round}
+.gp .lbg{fill:none;stroke:rgba(var(--blue-rgb),.26);stroke-width:8;stroke-linecap:round}
+.gp .led{fill:var(--gp-led)}
+.gp[data-p="1"] .p3,.gp[data-p="2"] .p2,.gp[data-p="2"] .p4,.gp[data-p="3"] .p1,.gp[data-p="3"] .p3,.gp[data-p="3"] .p5,
+.gp[data-p="4"] .p1,.gp[data-p="4"] .p2,.gp[data-p="4"] .p4,.gp[data-p="4"] .p5{fill:#fff}
+.gp .spk{fill:none;stroke:var(--gp-spk);stroke-width:2.2;stroke-linecap:round}
+.gp .ar{fill:var(--gp-glyph);pointer-events:none}
+.gp .sym{fill:none;stroke:var(--gp-glyph);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.gp .t{fill:var(--gp-shtxt);font:700 9px var(--font);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.gp .t.lt{fill:var(--gp-glyph);font-size:7.5px;letter-spacing:.3px}
+.gp .well{fill:var(--gp-well)}
+.gp .cap{stroke:var(--gp-capring);stroke-width:1.6}
+.gp .capin{fill:none;stroke:var(--gp-capin);stroke-width:1.2}
+.gp .k{transition:fill .06s,stroke .06s}
+.gp .k.on{fill:var(--btn);stroke:var(--btn)}.gp .tp.on+g{fill:#fff;opacity:.84}
+.gp .k.on+.t,.gp .k.on+.tfill+.t,.gp .k.on+.ar{fill:var(--on-btn)}
+.gp .tri.on{fill:var(--tri);stroke:var(--tri)}.gp .cir.on{fill:var(--cir);stroke:var(--cir)}.gp .crs.on{fill:var(--crs);stroke:var(--crs)}.gp .sqr.on{fill:var(--sqr);stroke:var(--sqr)}
+.gp .k.on+.sym{stroke:var(--gp-symon)}
+.gp .cap.on+.capin{stroke:rgba(255,255,255,.45)}
+.gp .stk{transition:transform .08s linear}
+.gp .tfill{fill:rgba(var(--teal-rgb),var(--tfill-a));transform-box:fill-box;transform-origin:0 0;transition:transform .08s linear}
+.gp .tfill.r{transform-origin:100% 0}
+.gp .k.on+.tfill{fill:rgba(0,0,0,.28)}
+/* precision */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.m{background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--card-sh)}
+.m .l{font-size:13px;font-weight:600;color:var(--dim)}
+.m .v{margin:4px 0 2px;font:700 26px/1.15 var(--font-r);letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.m .v small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--dim)}
+.m .s{font-size:12.5px;line-height:1.35;color:var(--dim)}
+.g{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:var(--rf);background:var(--fill3);color:var(--dim);font:600 12px/1.5 var(--font);letter-spacing:0;vertical-align:middle}
+.g.a{background:rgba(var(--green-rgb),var(--tint));color:var(--ok-t)}.g.b{background:rgba(var(--blue-rgb),var(--tint));color:var(--link)}
+.g.c{background:rgba(var(--orange-rgb),var(--tint));color:var(--warn-t)}.g.d{background:rgba(var(--red-rgb),var(--tint));color:var(--bad-t)}
+
+.off #th::before{display:none}
+.sticks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-top:12px}
+.sc{background:var(--card2);border-radius:var(--r2);padding:12px;text-align:center}
+.sc canvas{width:100%;max-width:220px;aspect-ratio:1;display:block;margin:6px auto}
+.sc .s{font-size:13px;color:var(--dim)}
+.trig2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tbar{position:relative;height:10px;margin-top:6px;border-radius:var(--rf);background:var(--fill2);overflow:hidden}
+.tbar i{position:absolute;top:0;bottom:0;left:0;border-radius:var(--rf);background:var(--blue)}
+.tbar u{position:absolute;top:0;bottom:0;background:rgba(var(--blue-rgb),.28)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--p,0%),var(--fill) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:50%;background:var(--thumb);box-shadow:var(--thumb-sh)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--fill)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--blue)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--thumb);box-shadow:var(--thumb-sh)}
+.dzrow{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.stk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.sk{background:var(--card2);border-radius:var(--r2);padding:12px 16px 6px}
+.sk h3{margin:0 0 2px}
+.sl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:14px;color:var(--dim)}
+.sl b{color:var(--text);font:600 15px/1 var(--font-r);font-variant-numeric:tabular-nums}
+.big{min-width:64px;text-align:right;font:700 24px/1 var(--font-r);font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;gap:18px}
+.ring{width:84px;height:84px;flex:none}
+.ring .trk{stroke:var(--fill2)}
+#ringv{stroke:var(--blue)}#ringv.ga{stroke:var(--green)}#ringv.gc{stroke:var(--orange)}#ringv.gd{stroke:var(--red)}#ringv.gn{stroke:transparent}
+#ringt{fill:var(--text);font-family:var(--font-r)}
+.pgrid{display:grid;gap:16px;align-items:start}
+.pcol{display:grid;gap:16px}
+#testbar.live{box-shadow:inset 0 0 0 2px var(--teal),var(--card-sh)}
+#testbar.live h2{color:var(--teal-t)}
+#btfail h2{color:var(--bad-t)}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.ck{position:relative;min-width:46px;padding:6px 10px;border-radius:var(--rf);background:var(--fill3);color:var(--dim);font-size:14px;font-weight:600;text-align:center;transition:background-color .08s,color .08s}
+.ck.ok{background:rgba(var(--green-rgb),var(--tint));color:var(--ok-t)}
+.ck.ok::after{content:"";position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background-color:var(--ok-badge);background-image:var(--tick);background-position:center;background-repeat:no-repeat;background-size:9px 9px;box-shadow:0 0 0 2px var(--card)}
+.ck.on{background:var(--btn);color:var(--on-btn)}
+.off .ap{display:none!important}
+#connProtect.empty,.mount.empty,.off #homeProtect{display:none}
+#response .heading{gap:7px}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#modes button{border-radius:13px;color:var(--dim);border:1px solid var(--sep);background:var(--card2);padding:11px 0;font:700 16px var(--font-r);letter-spacing:-.02em;transition:background-color .16s,border-color .16s}
+#modes button small{display:block;font:500 12px var(--font);margin-top:2px;font-variant-numeric:tabular-nums}
+#modes button[aria-pressed=true]{color:var(--link);background:rgba(var(--blue-rgb),.15);border-color:var(--blue)}
+#modeCopy{min-height:2.9em}
+.compare{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-top:12px;border-top:1px solid var(--sep)}
+.compare>div{flex:1 1 auto}
+.compare span,.compare strong{display:block}
+.compare span{font-size:12px;color:var(--dim)}
+.compare strong{font:700 21px var(--font-r);font-variant-numeric:tabular-nums}
+#delayNow{color:var(--ok-t)}
+.about{margin-top:12px}
+.about summary{color:var(--link)}
+#response .hint,#response p{font-size:13px}
+#response .heading .hint{color:var(--link)}
+#response #pin{min-height:40px}
+#t-prec #tcenter{min-width:135px}
+@media(max-width:490px){
+  #response #pin{width:100%}
+  #modes button{font-size:14px}
+  #modes{gap:5px}
+}
+#aimLegend{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#aimLegend>div{flex:1 1 190px;display:flex;align-items:center;gap:6px}
+#aimLegend b{color:var(--text);margin-left:auto}
+#aimLegend i{width:10px;height:10px;background:var(--blue);border-radius:50%}
+#aimLegend>div+div i{background:none;border:2px solid var(--teal)}
+/* Keep the diagram legible over both backgrounds. */
+.gp .tri+.sym{stroke:var(--tri)}.gp .cir+.sym{stroke:var(--cir)}
+.gp .crs+.sym{stroke:var(--crs)}.gp .sqr+.sym{stroke:var(--sqr)}
+.gp .k.on+.sym{stroke:var(--gp-symon)}
+.gp .lb{stroke:#8f68ff;stroke-width:3.2}
+.gp .lbg{stroke:#5d4aba;opacity:.45}
+.gp .tp{stroke-width:1.4}
+.gp .well{stroke:#454862;stroke-width:1.3}
+.gp .gripLine{stroke:#9197b8;stroke-width:.8;fill:none}
+.gp .texture{fill:none;stroke:#b7bad0;stroke-linecap:round;stroke-width:1;stroke-dasharray:.1 3}
+.gp .k{transition:fill .055s,stroke .055s}
+.gp .stk{display:inline;transition:transform .055s linear}
+.gp .tfill{transition:transform .05s linear}
+.gp .k.on{stroke-width:1.5}
+.gp .cap.on+.capin{stroke:white}
+.pgrid,.pcol,.metrics,.sticks,.sc,.m,.sk,.score>div{min-width:0}
+.pgrid{grid-template-columns:1.14fr 1fr;gap:var(--gap)}
+.pcol{grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.metrics.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.m{border-radius:16px}
+.m .v{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:25px}
+.m .v .g{margin-left:3px}
+.g{white-space:nowrap}
+.g.lk{margin:0}
+.sticks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sc canvas{pointer-events:none;max-width:230px}
+.tbar i{width:100%;transform-origin:left;transform:scaleX(0)}
+.tbar u{left:0;width:100%;transform-origin:left;transform:scaleX(0)}
+#ringv{transition:stroke-dasharray .25s ease-out}
+.ck{border-radius:9px}
+.trig2>div{min-width:0}
+#testbar.live{box-shadow:none}
+#rate{font-size:12px;color:var(--dim2);font-variant-numeric:tabular-nums}
+#t-pads .guide .hint{font-size:13px}
+#t-pads .guide .hint:empty{display:none}
+@keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lightUp{from{opacity:.48}to{opacity:1}}
+@keyframes settle{from{opacity:.4;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
+#search{position:relative;overflow:hidden}
+#search.scanning::after{content:"";position:absolute;bottom:0;left:0;width:32%;height:3px;background:linear-gradient(90deg,transparent,var(--blue),transparent);animation:scan 1.8s ease-in-out infinite}
+#search.scanning #pairinfo{color:var(--link)}
+.tab.on{animation:arrive .2s ease-out}
+#protect.window{animation:lightUp .2s ease-out}
+[data-fx=completo] .stage .gp{animation:settle .36s cubic-bezier(.22,.61,.36,1)}
+[data-fx=completo] .track i{transition:transform .1s linear}
+[data-fx=completo] details[open]>.tips{animation:arrive .2s ease-out}
+[data-fx=leve] .tab.on{animation:lightUp .12s ease-out}
+[data-fx=leve] .gp .k,[data-fx=leve] .gp .tfill,[data-fx=leve] #ringv{transition:none}
+[data-fx=leve] #search.scanning::after{animation:none;width:100%;background:var(--blue)}
+[data-fx=leve] .gp .stk{transition:none}
+[data-fx=leve] nav.ready .lens{transition-duration:.15s}
+@media(min-width:960px){
+  header{position:sticky;top:0;z-index:10}
+  nav button{min-width:124px}
+  #pads.multi,#gpads.multi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .multi .stage{height:clamp(205px,21vw,285px)}
+  .multi .ptop{padding:14px}.multi .name{font-size:20px}
+  .multi .nums{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;gap:7px}
+  .multi .padFoot{margin:0 14px}
+}
+@media (min-width:960px) and (max-height:760px){
+  :root{--space:17px;--gap:14px}
+  .bar-inner{min-height:68px}
+  main{padding-top:18px;padding-bottom:20px}
+  .ptop{padding:16px 22px}
+  .stage{height:clamp(235px,calc(100vh - 349px),410px)}
+  .side .hint{font-size:13px}
+  .side h2{font-size:20px;margin-bottom:12px}
+  .side .heading h2{margin-bottom:0}
+  details.guide{padding:12px 17px}
+  .side .b,.side select{min-height:40px}
+  .side .small{min-height:34px}
+  .sc canvas{max-width:192px}
+}
+@media(min-width:960px) and (max-width:1180px){
+  .bar-inner,main{padding-left:22px;padding-right:22px}
+  nav button{min-width:112px;padding:11px;gap:6px}
+  .nums{padding:16px;gap:7px}.gauge{padding:9px}
+  .gauge>div{flex-direction:column;gap:2px}.gauge b{font-size:17px}
+  .multi .nums .gauge>div{flex-direction:row}
+  .pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #pads.multi,#gpads.multi{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:959px){
+  :root{--space:19px;--gap:14px}
+  html{scroll-padding-top:10px;scroll-padding-bottom:94px}
+  .bar-inner,main{padding-left:calc(18px + env(safe-area-inset-left));padding-right:calc(18px + env(safe-area-inset-right))}
+  .bar-inner{grid-template-columns:1fr auto;min-height:72px}
+  .appicon{width:38px;height:38px;border-radius:12px}
+  .appicon svg{width:29px;height:29px}
+  main{padding-top:16px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  nav{position:fixed;z-index:20;bottom:calc(10px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));max-width:490px;margin:auto;background:var(--card);box-shadow:0 5px 18px rgba(0,0,0,.18);border-color:var(--line);border-radius:20px}
+  nav button{padding:8px 1px;font-size:11px;flex-direction:column;gap:4px;border-radius:14px}
+  nav .ico{height:22px;width:22px}
+  .lens{border-radius:14px}
+  #t-pads,#t-conn,#t-sys,.pgrid{grid-template-columns:minmax(0,1fr)}
+  #t-conn .settingsTitle{font-size:22px}
+  .stage{height:clamp(225px,54vw,350px)}
+  .nums{padding:14px;gap:8px}
+  .gauge{padding:10px}
+  .padFoot{margin:0 16px;padding-bottom:14px}
+  #t-prec #testbar p{flex-basis:100%}
+  #t-prec #testbar .row{max-width:none}
+}
+@media(max-width:600px){
+  :root{--space:16px;--gap:12px;--r:17px}
+  .bar-inner,main{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+  .bar-inner{min-height:66px;gap:10px}
+  main{padding-top:12px}
+  h1{font-size:22px}
+  #status{font-size:12px;gap:8px}
+  #ver{font-size:10px}
+  h2{font-size:19px;margin-bottom:12px}
+  .logo{gap:9px}.ptop{padding:15px;gap:9px}
+  .slot{width:36px;height:36px;border-radius:11px;font-size:16px}
+  .name{font-size:19px}
+  .meta{font-size:11px}.batt{font-size:12px}
+  .stage{height:clamp(185px,60vw,298px)}
+  .stage .gp{padding:11px}
+  .nums{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:12px}
+  .gauge{padding:9px 11px;border-radius:10px}
+  .gauge b{font-size:17px}.track{height:3px;margin-top:7px}
+  .padFoot{font-size:12px;margin:0 14px}
+  .side #pslot{flex:1 1 135px}
+  .hint,.tip,details p{font-size:13px}
+  .noDevice .intro{padding:19px}.noDevice h2{font-size:20px}
+  .seg button{font-size:13px;padding:8px 9px}
+  .metrics{gap:9px}.m{padding:12px;border-radius:14px}
+  .m .v{font-size:21px}.m .s{font-size:12px}
+  .sticks{gap:7px}.sc{padding:8px 5px}.sc .s{font-size:12px}
+  .sc h3{font-size:15px}.score{gap:12px}.ring{width:68px;height:68px}
+  .score h3{font-size:16px}
+  .tbar{height:8px}
+  .chk{gap:6px}.ck{font-size:13px;min-width:40px}
+  .sk{padding:12px}
+  #t-conn .row select{flex-basis:100%;width:100%}
+  #t-conn #search .b{flex-basis:100%}
+  #t-sys .row{gap:7px}
+  #t-sys .b{flex-grow:1}
+  .sl{font-size:13px}
+}
+@media(max-width:379px){
+  .bar-inner{gap:7px}
+  .logo h1 span{display:none}
+  #status{font-size:11px}
+  .side #pslot,#t-prec #pslot{flex-basis:100%}
+  #t-pads .side .row>.b{width:100%}
+  .seg button{font-size:12px;padding:6px}
+  .ptop{padding:12px}
+  .batt .bar{display:none}
+  .m{padding:10px}.m .v{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  button.b:active{transform:none}
+}
+
+/*
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+*/
+
+/*
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+</style>
+</head>
+<body>
+<header>
+  <div class="bar-inner">
+    <div class="logo">
+      <span class="appicon" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none"><path fill="#fff" d="M2 27 13.3 8.4Q14.3 7 16 7H21L9 27ZM14 27 23 11.1 34 27h-7.2l-4-6.3-3.6 6.3Z"/><circle cx="26.5" cy="7.7" r="2.1" fill="#6dffcd"/></svg>
+      </span>
+      <div><h1>AnyPad<span>PS5</span></h1><div id="ver"></div></div>
+    </div>
+    <nav id="nav" aria-label="Seções">
+      <i class="lens" aria-hidden="true"></i>
+      <button data-t="pads" class="on" aria-current="page"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg><span>Controles</span></button>
+      <button data-t="prec"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg><span>Precisão</span></button>
+      <button data-t="conn" class="ap"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg><span>Conectar</span></button>
+      <button data-t="sys"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg><span>Sistema</span></button>
+    </nav>
+    <div id="status" role="status"><i></i><span>Conectando…</span></div>
+  </div>
+</header>
+<main>
+  <section id="btfail" class="ap" hidden>
+    <h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>Bluetooth indisponível</h2>
+    <p id="btreason" class="hint"></p>
+    <button id="retry" class="b p"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Tentar novamente</button>
+  </section>
+  <div class="tab on" id="t-pads">
+    <div class="devices">
+      <div id="pads" class="pads ap"></div>
+      <div id="gpads" class="pads"></div>
+    </div>
+    <div class="side">
+      <div class="mount empty" id="homeProtect">
+        <section id="protect" class="ap" hidden>
+          <div class="heading"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/><line x1="18" x2="21" y1="12" y2="12"/><line x1="3" x2="6" y1="12" y2="12"/></svg>DualSense</h2><span id="clock" hidden></span></div>
+          <p id="protectStatus" role="status"></p>
+          <div class="row" id="reconnectRow" hidden>
+            <button id="listen" class="b c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Reconectar controle salvo</button>
+          </div>
+          <div class="row" id="resumeRow" hidden>
+            <button id="resume" class="b p" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Retomar controle de PS4</button>
+          </div>
+          <div class="row" id="reserveRow" hidden>
+            <button id="reserve" class="b c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>Priorizar DualSense por 15 s</button>
+          </div>
+          <div id="windowTrack" aria-hidden="true" hidden><i id="windowFill"></i></div>
+        </section>
+      </div>
+      <div class="mount" id="homeTest">
+        <section id="testbar">
+          <h2 id="th"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>Modo teste</h2>
+          <div class="row">
+            <select id="pslot" aria-label="Controle a testar"></select>
+            <button id="tstart" class="b p ap" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Iniciar teste</button>
+            <button id="tstop" class="b d" hidden><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Sair do teste</button>
+          </div>
+          <p id="tinfo" class="hint ap">Teste os botões sem navegar pelo PS5. Segure PS por 2 s para sair.</p>
+          <p id="tkeys" class="hint ap" hidden><span class="kb">□</span> Medir centro · <span class="kb">△</span> Recomeçar · <span class="kb">←</span><span class="kb">→</span> Zona morta</p>
+        </section>
+      </div>
+      <section class="ap">
+        <div class="heading"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>Pareados</h2><button id="addPad" class="b small c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Conectar</button></div>
+        <table id="paired" aria-label="Controles pareados"></table>
+      </section>
+      <details class="guide">
+        <summary><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>Atalhos e ajuda</summary>
+        <p class="ap"><b>Botão PS</b> · Toque para abrir a central de controle. Segure para voltar ao início.</p>
+        <p class="ap"><b>Controles genéricos</b> · Use L3 + R3 para voltar ao início ou L3 + Triângulo para o menu rápido. No controle de PS4, essas combinações ficam livres para o jogo.</p>
+        <p id="gphint" class="hint">Para testar um controle no celular ou PC, conecte-o ao aparelho por cabo ou Bluetooth e aperte um botão. O navegador do PS5 pode reservar o controle para a navegação.</p>
+      </details>
+    </div>
+  </div>
+<div class="tab" id="t-prec">
+ <div class="mount" id="precisionTest"></div>
+ <div class="pgrid">
+  <div class="pcol">
+<section id="response" class="ap">
+  <div class="heading"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>Resposta da mira</h2><span id="modeHint" class="hint" role="status">Lendo o perfil…</span></div>
+  <div id="modes" role="group" aria-label="Perfil dos controles do AnyPad">
+    <button data-mode="0" disabled>Padrão<small>4 ms</small></button>
+    <button data-mode="4" disabled>Rápido<small>2 ms</small></button>
+    <button data-mode="5" disabled>Mira fina<small>2 ms</small></button>
+  </div>
+  <p id="modeCopy" class="hint">O intervalo de envio vale para os controles do AnyPad. O DualSense conectado direto ao PS5 mantém os ajustes dele.</p>
+  <div class="compare">
+    <div><span>Atraso no AnyPad</span><strong id="delayNow">—</strong></div>
+    <div><span id="refTitle">Referência</span><strong id="delayRef">—</strong></div>
+    <button class="b c small" id="pin" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Marcar leitura</button>
+  </div>
+  <details class="about"><summary>Como comparar os perfis</summary>
+    <p>Mexa o analógico por alguns segundos em <b>Padrão</b> e marque a leitura. Repita o movimento em <b>Rápido</b> ou <b>Mira fina</b>. Se a resposta ficar instável, volte ao padrão.</p>
+    <p>Os tempos dos botões indicam o intervalo de envio configurado. O atraso no AnyPad mede o tempo da chegada do comando até a entrega ao PS5. A tela e o jogo acrescentam tempo. No modo teste, o PS5 recebe o controle em repouso. A prévia mostra o movimento estimado para o jogo. O intervalo entre leituras e o valor de QoS do Bluetooth são medidas diferentes.</p>
+    <p>Os perfis afetam todos os controles do AnyPad. O DualSense conectado pelo próprio PS5 mantém os ajustes dele. Para corrigir movimento com o controle parado, meça o centro e confira a zona morta direita.</p>
+  </details>
+</section>
+  <section><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2Z"/><path d="M6 15v-2"/><path d="M12 15V9"/><circle cx="12" cy="6" r="3"/></svg>Analógicos</h2>
+    <div class="row"><button id="tcenter" class="b c">Medir centro (3 s)</button><button id="treset" class="b">Recomeçar testes</button>
+      <span id="tmsg" class="hint">Solte os analógicos e toque em “Medir centro”.</span></div>
+    <div class="sticks">
+      <div class="sc"><h3>Esquerdo</h3><canvas id="cvl" width="240" height="240" role="img" aria-label="Posições do analógico esquerdo, contorno da borda e zona morta"></canvas><div class="s" id="sl">–</div></div>
+      <div class="sc"><h3>Direito</h3><canvas id="cvr" width="240" height="240" role="img" aria-label="Posições do analógico direito, contorno da borda e zona morta"></canvas><div class="s" id="sr">–</div></div>
+    </div>
+    <div id="aimLegend" hidden>
+      <div><i></i>Entrada direita <b id="rawRight">—</b></div>
+      <div><i></i>Saída estimada <b id="outRight">—</b></div>
+    </div>
+  </section>
+  <section><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Gatilhos e botões</h2>
+    <div class="trig2">
+      <div><div class="row" style="justify-content:space-between"><b>L2</b><span class="hint" id="tl">–</span></div><div class="tbar"><u id="ul"></u><i id="il"></i></div></div>
+      <div><div class="row" style="justify-content:space-between"><b>R2</b><span class="hint" id="tr">–</span></div><div class="tbar"><u id="ur"></u><i id="ir"></i></div></div>
+    </div>
+    <p class="hint">Pressione cada gatilho até 255 e solte até voltar a 0.</p>
+    <div id="chk" class="chk" style="margin-top:12px"></div>
+    <p id="chks" class="hint"></p>
+  </section>
+  </div>
+  <div class="pcol">
+  <section>
+    <div class="score">
+      <svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle class="trk" cx="42" cy="42" r="36" fill="none" stroke-width="8"/>
+        <circle id="ringv" class="gn" cx="42" cy="42" r="36" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 42 42)"/>
+        <text id="ringt" x="42" y="49" text-anchor="middle" font-size="21" font-weight="700">–</text></svg>
+      <div><h3 id="sct">Nota de precisão</h3><div class="hint" id="plive"></div><div class="hint" id="scd">Mexa os analógicos sem parar (taxa), solte e meça o centro, depois gire encostando na borda.</div></div>
+    </div>
+  </section>
+  <div class="metrics two">
+    <div class="m"><div class="l">Taxa de atualização</div><div class="v" id="mhz">–</div><div class="s" id="mhzs">mexa um analógico sem parar</div></div>
+    <div class="m"><div class="l">Intervalo entre leituras</div><div class="v" id="mint">–</div><div class="s" id="mints">média · mín–máx</div></div>
+    <div class="m"><div class="l">Drift no centro</div><div class="v" id="mdr">–</div><div class="s" id="mdrs">use “Medir centro”</div></div>
+    <div class="m"><div class="l">Circularidade</div><div class="v" id="mci">–</div><div class="s" id="mcis">gire os analógicos na borda</div></div>
+    <div class="m"><div class="l">Resolução</div><div class="v" id="mre">–</div><div class="s" id="mres">níveis distintos vistos</div></div>
+    <div class="m ap"><div class="l">Leituras em rajada</div><div class="v" id="mbu">–</div><div class="s" id="mbus">quantas chegam juntas ao AnyPad</div></div>
+    <div class="m ap"><div class="l">Atraso dentro do AnyPad</div><div class="v" id="mde">–</div><div class="s" id="mdes">da chegada até entregar ao PS5</div></div>
+    <div class="m ap"><div class="l">Conexão Bluetooth</div><div class="v" id="mlk">–</div><div class="s" id="mlks">modo, quem comanda, QoS</div></div>
+  </div>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>Ajuste dos analógicos</h2>
+    <div class="stk">
+      <div class="sk"><h3>Esquerdo</h3>
+        <label class="sl" for="st0"><span>Zona morta</span><b id="sv0">0%</b></label><input type="range" id="st0" min="0" max="30" step="1" value="0">
+        <label class="sl" for="st1"><span>Anti-zona morta</span><b id="sv1">0%</b></label><input type="range" id="st1" min="0" max="30" step="1" value="0">
+        <label class="sl" for="st2"><span>Alcance</span><b id="sv2">100%</b></label><input type="range" id="st2" min="50" max="100" step="1" value="100"></div>
+      <div class="sk"><h3>Direito</h3>
+        <label class="sl" for="st3"><span>Zona morta</span><b id="sv3">0%</b></label><input type="range" id="st3" min="0" max="30" step="1" value="0">
+        <label class="sl" for="st4"><span>Anti-zona morta</span><b id="sv4">0%</b></label><input type="range" id="st4" min="0" max="30" step="1" value="0">
+        <label class="sl" for="st5"><span>Alcance</span><b id="sv5">100%</b></label><input type="range" id="st5" min="50" max="100" step="1" value="100"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="aimCenter" class="b c" title="Meça o centro antes de aplicar o ajuste" disabled>Ajustar centro direito</button><button id="stsug" class="b" disabled>Usar sugestões</button><button id="stoff" class="b">Zerar ajustes</button><span id="stinfo" class="hint"></span></div>
+    <p class="hint"><span id="dzrec"></span></p>
+    <p class="hint">A <b>zona morta</b> evita movimento em repouso. Se a mira der um salto, reduza a <b>anti-zona morta</b> direita para 0% e mantenha o <b>alcance</b> em 100%. Os ajustes valem para todos os controles do AnyPad.</p>
+  </section>
+  <section><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect width="8" height="14" x="8" y="5" rx="1"/></svg>Vibração</h2>
+    <div class="row"><button id="vs" class="b">Motor forte</button><button id="vw" class="b">Motor fraco</button><button id="vb" class="b">Os dois</button><span id="vinfo" class="hint"></span></div>
+    <p class="hint">Vibra cerca de 1 s.<span class="ap"> O teste do AnyPad funciona em controles de <b>PS4</b> e <b>Xbox</b>. Os jogos não enviam vibração por aqui.</span></p>
+  </section>
+  </div>
+ </div>
+</div>
+<div class="tab" id="t-conn">
+  <div id="connProtect" class="mount empty"></div>
+  <section id="search">
+    <h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>Novo controle</h2>
+    <div class="row">
+      <button id="pairps4" class="b p" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>Buscar controle de PS4</button>
+      <button id="pair" class="b c" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Buscar controles (60 s)</button>
+      <button id="pairstop" class="b" disabled>Parar busca</button>
+    </div>
+    <p id="pairinfo" class="hint"></p>
+    <p class="hint">Para parear o controle de PS4, retire o cabo e segure <b>SHARE + PS</b> até a luz piscar. Depois, inicie a busca.</p>
+    <details>
+      <summary>Outros controles e reconexão</summary>
+      <p><b>DualSense</b> · Conecte-o pelo próprio PS5. Se precisar, toque em <b>Priorizar DualSense por 15 s</b> e aperte PS. Assim que conectar, toque em <b>Retomar controle de PS4</b>.</p>
+      <p><b>Outros modelos</b> · Ative o pareamento e selecione <b>Buscar controles</b>. Encerre a busca quando terminar, para o PS5 voltar a receber os eventos Bluetooth.</p>
+    </details>
+  </section>
+  <h2 class="settingsTitle">Ajustes dos controles</h2>
+  <section><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Quem usa o controle</h2>
+    <div class="row"><select id="bind" aria-label="Quem usa o controle"><option value="auto">Automático (usuário principal)</option><option value="ask">PS5 pergunta (escolher perfil)</option><option value="other">Outro usuário já logado</option></select><span id="bindinfo" class="hint"></span></div>
+    <p class="hint">Se a seleção de usuário fechar sozinha, escolha <b>PS5 pergunta</b> e reconecte o controle. Use um perfil diferente do DualSense ou um convidado.</p>
+  </section>
+  <section><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>Botão do touchpad</h2>
+    <div class="row"><select id="tp" aria-label="Botão do touchpad"><option value="0">Desligado</option><option value="1">Create vira touchpad</option><option value="2">Create + Options juntos</option></select><span id="tpinfo" class="hint"></span></div>
+    <p class="hint">Use <b>Create + Options</b> para simular o clique do touchpad e manter as ações individuais dos dois botões.</p>
+  </section>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Resposta do controle de PS4</h2>
+    <div class="row"><select id="ds4" aria-label="Leituras por segundo do controle de PS4"><option value="8">125 por segundo</option><option value="0">250 por segundo (padrão)</option><option value="2">500 por segundo</option><option value="1">1000 por segundo (máximo)</option></select><span id="ds4info" class="hint"></span></div>
+    <p class="hint">O AnyPad solicita essa taxa ao controle. Alguns modelos ignoram o pedido. Confira a taxa recebida em <b>Precisão</b> e volte para 250 se o Bluetooth ficar instável.</p>
+  </section>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>Envio ao PS5</h2>
+    <div class="row"><select id="send" aria-label="Envio ao PS5"><option value="0">Padrão · 4 ms</option><option value="4">Rápido · 2 ms</option><option value="5">Mira fina · 2 ms</option><option value="1">Até 125 por segundo</option><option value="2">Até 60 por segundo</option><option value="3">Todas as leituras</option></select><span id="sendinfo" class="hint"></span></div>
+    <p class="hint">Rápido e Mira fina priorizam a volta ao centro da mira. Se a resposta ficar irregular, teste o padrão de 4 ms. Em <b>Precisão</b>, você pode comparar os perfis.</p>
+  </section>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>Ajuste do Bluetooth</h2>
+    <div class="row"><select id="btl" aria-label="Ajuste do Bluetooth"><option value="0">Ligado (padrão)</option><option value="1">Desligado</option></select><span id="btlinfo" class="hint"></span></div>
+    <p class="hint">Tenta manter o controle em modo ativo. Se desativar, reconecte o controle para conferir o efeito em <b>Precisão</b>.</p>
+  </section>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>Interface Bluetooth</h2>
+    <div class="row"><select id="btf" disabled aria-label="Interface Bluetooth do AnyPad"><option value="0">Automático (padrão)</option><option value="1">Função 0</option><option value="2">Função 1</option></select><span id="btfinfo" class="hint"></span></div>
+    <p class="hint" id="fnHelp">A escolha passa a valer na próxima vez que o AnyPad abrir o Bluetooth.</p>
+  </section>
+  <section class="ap"><h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/><line x1="18" x2="21" y1="12" y2="12"/><line x1="3" x2="6" y1="12" y2="12"/></svg>DualSense junto com o AnyPad</h2>
+    <div class="row"><select id="bty" aria-label="Liberar o Bluetooth para o DualSense"><option value="0">Liberar para o DualSense (padrão)</option><option value="1">Não liberar</option></select><span id="btyinfo" class="hint"></span></div>
+    <p class="hint" id="guardHelp">O AnyPad pausa a leitura de eventos por 30 segundos ao detectar uma tentativa de conexão do sistema.</p>
+  </section>
+</div>
+<div class="tab" id="t-sys">
+  <section>
+    <h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>Aparência</h2>
+    <div class="seg" id="theme" role="group" aria-label="Aparência">
+      <button type="button" data-v="auto">Automático</button>
+      <button type="button" data-v="dark">Escuro</button>
+      <button type="button" data-v="light">Claro</button>
+    </div>
+    <p class="hint">O modo automático usa o tema do aparelho e prefere o escuro no PS5.</p>
+    <div class="seg fxseg" id="fx" role="group" aria-label="Efeitos visuais">
+      <button type="button" data-v="leve">Efeitos leves</button>
+      <button type="button" data-v="completo">Efeitos completos</button>
+    </div>
+    <p class="hint">O modo leve usa transições curtas e é o padrão no PS5. O modo completo anima também a entrada dos controles e as barras de leitura.</p>
+  </section>
+  <section class="ap">
+    <h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>AnyPad no PS5</h2>
+    <div class="row"><button id="showlog" class="b">Ver log</button><button id="downloadlog" class="b c"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar log</button></div>
+    <pre id="log" hidden></pre>
+    <div id="sys-actions">
+      <div class="row"><button id="exit" class="b">Sair da página</button><span id="exithint" class="hint">O AnyPad continua funcionando.</span></div>
+      <div class="row" style="margin-top:14px"><button id="stop" class="b d"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Encerrar AnyPad</button><span class="hint">Desconecta os controles. Encerre antes de executar outro ELF.</span></div>
+    </div>
+  </section>
+  <section class="wide">
+    <h2><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Diagnóstico</h2>
+    <p class="hint">O relatório reúne falhas da página, conexão dos controles e desempenho<span class="ap">, além do fim do log do AnyPad</span>. Os endereços Bluetooth aparecem mascarados.<span class="ap" id="dgps5"> Para copiar pelo celular, abra <b id="dgurl">http://IP-DO-PS5:8095</b> na mesma rede e entre em Sistema.</span></p>
+    <div class="row">
+      <button id="dgmake" class="b p">Gerar relatório</button>
+      <button id="dgcopy" class="b" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Copiar</button>
+      <button id="dgsave" class="b" disabled><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar .txt</button>
+      <button id="dgclear" class="b">Limpar eventos</button>
+      <span id="dginfo" class="hint" role="status"></span>
+    </div>
+    <textarea id="dgtext" readonly hidden aria-label="Relatório de diagnóstico" spellcheck="false"></textarea>
+  </section>
+</div>
+</main>
+<script>
+"use strict";
+/* older WebKit (Safari 13 era) has no replaceChildren */
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent="";this.append.apply(this,arguments)};
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+let tab="pads",busy=0,cards=new Map(),pairedKey="",frames=0,t0=performance.now(),npads=0,lastPads=[];
+/* opened as a file (zip copy): no AnyPad, only controllers on this device */
+const OFF=location.protocol==="file:";if(OFF){document.body.classList.add("off");$("th").textContent="Controle a testar"}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function set(e,k,v){if(e[k]!==v)e[k]=v}
+async function api(m,p){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),4000),k=m+" "+p.split("?")[0],t1=performance.now();
+  if(m==="POST"&&!/[?&]on=1/.test(p))dg("ação",p);
+  try{const r=await fetch(p,{method:m,headers:{"X-AnyPad":"1"},cache:"no-store",signal:c.signal});
+    if(!r.ok)throw new Error("http "+r.status);const v=await(p==="/api/log"?r.text():r.json());dgApi(k,performance.now()-t1,null);return v}
+  catch(e){e.net=1;dgApi(k,performance.now()-t1,e);throw e}
+  finally{clearTimeout(t)}
+}
+/* ---------- diagnostics: what this page saw, for a report the user can send ----------
+   events: a ring of 300 (the same event in a row counts ×N), kept in this browser for the next visit;
+   the important ones also go to the AnyPad log (POST /api/note, 30 per visit at most) */
+const DG={ev:[],prev:[],st:{},t0:Date.now(),sent:new Set(),notes:0,sv:0,lost:0,hz:0,bt:"",pads:"",padm:new Map(),pair:0,beat:performance.now(),vis:0,maxGap:0},DG_KEY="anypad-diag";
+window.DGON=1;
+try{const o=JSON.parse(localStorage.getItem(DG_KEY)||"null");if(o&&Array.isArray(o.ev))DG.prev=o.ev.slice(-150)}catch(e){}
+function dg(kind,msg,note){
+  const k=kind+": "+String(msg).slice(0,300),e=DG.ev[DG.ev.length-1],now=Date.now();
+  if(e&&e.k===k){e.n++;e.t2=now}else{DG.ev.push({t:now,k,n:1});if(DG.ev.length>300)DG.ev.shift()}
+  if(note&&!OFF&&DG.notes<30&&!DG.sent.has(k)){DG.notes++;DG.sent.add(k);dgNote(k)}
+  if(!DG.sv)DG.sv=setTimeout(dgSave,2000);
+}
+function dgSave(){clearTimeout(DG.sv);DG.sv=0;try{localStorage.setItem(DG_KEY,JSON.stringify({t:Date.now(),ev:DG.ev.slice(-150)}))}catch(e){}}
+function dgNote(k){let q="";try{q=encodeURIComponent(k).slice(0,240).replace(/%.?$/,"")}catch(e){return}
+  try{fetch("/api/note?"+q,{method:"POST",headers:{"X-AnyPad":"1"},cache:"no-store",keepalive:true}).catch(()=>{})}catch(e){}}
+function dgApi(k,ms,err){
+  const s=DG.st[k]||(DG.st[k]={n:0,fail:0,slow:0,max:0,sum:0,last:""});
+  s.n++;s.sum+=ms;if(ms>s.max)s.max=ms;
+  if(ms>1500){s.slow++;dg("lento",k+" passou de 1,5 s")}
+  if(err){s.fail++;s.last=err.name==="AbortError"?"sem resposta em 4 s":String(err.message||err);dg("rede",k+": "+s.last)}
+}
+function dgErr(e){return e?String(e.message||e)+(e.stack?" | "+String(e.stack).split("\n").slice(0,3).join(" < "):""):"?"}
+window.addEventListener("error",e=>dg("erro",(e.message||"erro")+" @"+(e.lineno||0)+":"+(e.colno||0),1));
+window.addEventListener("unhandledrejection",e=>dg("erro","promise: "+dgErr(e.reason),1));
+for(const x of window.APERR||[])DG.ev.push({t:x.t,k:"erro: "+x.m+" (antes da página carregar)",n:1});
+window.addEventListener("gamepadconnected",e=>{const g=e.gamepad;dg("navegador","controle "+g.index+" conectou: "+g.id+" · mapping "+(g.mapping||"nenhum")+" · "+g.buttons.length+" botões, "+g.axes.length+" eixos"+(g.vibrationActuator?" · vibra":""))});
+window.addEventListener("gamepaddisconnected",e=>dg("navegador","controle "+e.gamepad.index+" desconectou: "+e.gamepad.id));
+/* a page that stops for seconds (heavy drawing, a stuck browser) shows up as a gap between beats */
+setInterval(()=>{const n=performance.now(),g=n-DG.beat;DG.beat=n;
+  if(g>3000&&!document.hidden&&n-DG.vis>g){if(g>DG.maxGap)DG.maxGap=g;dg("travou","página parada por "+(g/1000).toFixed(1)+" s",1)}},1000);
+document.addEventListener("visibilitychange",()=>{DG.beat=DG.vis=performance.now();dg("página",document.hidden?"escondida":"visível de novo");if(document.hidden)dgSave()});
+window.addEventListener("pagehide",dgSave);
+/* ---------- tabs ---------- */
+const tabBtns=[...$("nav").querySelectorAll("button")];
+for(const button of tabBtns)button.onclick=()=>show(button.dataset.t);
+$("addPad").onclick=()=>show("conn");
+function show(t){
+  if(t===tab)return;
+  tab=t;
+  for(const b of tabBtns){
+    const on=b.dataset.t===t;
+    b.classList.toggle("on",on);
+    if(on)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  }
+  for(const page of document.querySelectorAll(".tab"))page.classList.toggle("on",page.id==="t-"+t);
+  const testParent=t==="prec"?$("precisionTest"):$("homeTest");
+  if($("testbar").parentNode!==testParent)testParent.appendChild($("testbar"));
+  const protectParent=t==="conn"?$("connProtect"):$("homeProtect");
+  if($("protect").parentNode!==protectParent)protectParent.appendChild($("protect"));
+  testUI();
+  if(t==="conn"||t==="prec")loadSettings(t);
+  if(t==="prec")precStart();
+  else stopPrecision();
+  polling.btAt=0;
+  lastActivity=performance.now();
+  t0=lastActivity;
+  frames=0;
+  if(t==="pads")pairedKey=null;
+  if(t!=="pads"&&t!=="prec"&&TM.on)testOff(3,true);
+  window.scrollTo(0,0);
+  lens();
+  scheduleRefresh();
+  scheduleGamepads();
+}
+let lensFrame=0;
+function lens(){
+  if(lensFrame)return;
+  lensFrame=requestAnimationFrame(()=>{
+    lensFrame=0;
+    const n=$("nav"),b=n.querySelector("button.on");
+    if(!b||!b.offsetWidth)return;
+    const width=b.offsetWidth,left=b.offsetLeft;
+    n.style.setProperty("--lx",left+"px");
+    n.style.setProperty("--lw",width+"px");
+    if(!n.classList.contains("ready"))requestAnimationFrame(()=>n.classList.add("ready"));
+  });
+}
+window.addEventListener("resize",lens);
+if(document.fonts)document.fonts.ready.then(lens);
+/* ---------- controller drawing: a DualSense seen from the front ----------
+   data-b: button name (class "on" while pressed); data-f: L2/R2 pressure fill (scaleX);
+   data-s: stick group (moved with translate). "@" becomes a number per card, so each card has its own gradient ids. */
+const GP_BODY="M180 46H260C282 46 300 50 310 60C324 76 334 108 338 140C342 176 338 208 326 228C316 244 296 246 282 238C270 230 264 214 256 204C244 196 230 194 210 194H150C130 194 116 196 104 204C96 214 90 230 78 238C64 246 44 244 34 228C22 208 18 176 22 140C26 108 36 76 50 60C60 50 78 46 100 46Z";
+const GP='<svg class="gp" viewBox="0 0 360 250" role="img" aria-label="Desenho do controle: os botões apertados acendem">'+
+ '<defs><linearGradient id="gs@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g-s1"/><stop offset="1" class="g-s2"/></linearGradient>'+
+ '<linearGradient id="gf@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g-f1"/><stop offset="1" class="g-f2"/></linearGradient>'+
+ '<linearGradient id="gt@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g-t1"/><stop offset="1" class="g-t2"/></linearGradient>'+
+ '<radialGradient id="gc@" cx=".4" cy=".35" r=".75"><stop offset="0" class="g-c1"/><stop offset="1" class="g-c2"/></radialGradient></defs>'+
+ /* triggers (behind) and bumpers: only their tops show above the body */
+ '<path data-b="l2" d="M66 50V31C66 17 79 8 96 8H108C125 8 138 17 138 31V50Z" class="k sh"/><path data-f="l2" d="M66 50V31C66 17 79 8 96 8H108C125 8 138 17 138 31V50Z" class="tfill" style="transform:scaleX(0)"/><text x="102" y="19" class="t">L2</text>'+
+ '<path data-b="r2" d="M222 50V31C222 17 235 8 252 8H264C281 8 294 17 294 31V50Z" class="k sh"/><path data-f="r2" d="M222 50V31C222 17 235 8 252 8H264C281 8 294 17 294 31V50Z" class="tfill r" style="transform:scaleX(0)"/><text x="258" y="19" class="t">R2</text>'+
+ '<rect data-b="l1" x="56" y="29" width="92" height="30" rx="13" class="k sh"/><text x="102" y="37.5" class="t">L1</text>'+
+ '<rect data-b="r1" x="212" y="29" width="92" height="30" rx="13" class="k sh"/><text x="258" y="37.5" class="t">R1</text>'+
+ /* body: shell, black centre, outline and a light edge along the top */
+ '<path d="'+GP_BODY+'" fill="url(#gs@)"/><path d="M180 105H221C235 111 251 124 259 140C265 154 266 172 262 186C260 194 258 200 256 204C244 196 230 194 210 194H150C130 194 116 196 104 204C102 200 100 194 98 186C94 172 95 154 101 140C109 124 125 111 139 105Z" fill="url(#gf@)"/><path d="'+GP_BODY+'" class="edge"/>'+
+ '<path d="M56 58C66 51 80 48.5 100 48.5M304 58C294 51 280 48.5 260 48.5" class="sheen"/>'+
+ '<path class="gripLine" d="M36 226Q48 232 61 211T96 166M324 226Q312 232 299 211T264 166"/>'+
+ '<path class="texture" d="M36 218l11-38m-16 31 13-45m-16 35 12-42M324 218l-11-38m16 31-13-45m16 35-12-42"/>'+
+ /* light bars beside the touchpad, create/options, touchpad */
+ '<path d="M122.5 52L126.5 101M237.5 52L233.5 101" class="lbg"/><path d="M122.5 52L126.5 101M237.5 52L233.5 101" class="lb"/>'+
+ '<rect data-b="create" x="109" y="53" width="7" height="16" rx="3.5" class="k key"/><rect data-b="options" x="244" y="53" width="7" height="16" rx="3.5" class="k key"/>'+
+ '<path data-b="touchpad" d="M134 46H226C230 46 232 48 232 52L228 100C227.5 105 225 107 220 107.6C200 110.5 160 110.5 140 107.6C135 107 132.5 105 132 100L128 52C128 48 130 46 134 46Z" fill="url(#gt@)" class="k tp"/>'+
+ '<g aria-hidden="true" opacity=".49" fill="#8086a2" pointer-events="none"><path d="M166 86 176 69H182L172 86ZM176 86 184 72 194 86H188L184 80 181 86Z"/><circle cx="187" cy="69" r="1.75"/></g>'+
+ '<path d="M137 52H224" stroke="white" stroke-width="1" opacity=".48" stroke-linecap="round" pointer-events="none"/>'+
+ /* player lights under the touchpad (the pattern the PS5 uses for players 1-4) */
+ '<rect x="166.2" y="113.2" width="3.6" height="1.6" rx=".8" class="led p1"/><rect x="172.2" y="113.2" width="3.6" height="1.6" rx=".8" class="led p2"/><rect x="178.2" y="113.2" width="3.6" height="1.6" rx=".8" class="led p3"/><rect x="184.2" y="113.2" width="3.6" height="1.6" rx=".8" class="led p4"/><rect x="190.2" y="113.2" width="3.6" height="1.6" rx=".8" class="led p5"/>'+
+ /* d-pad: four arrow-shaped keys */
+ '<circle cx="86" cy="110" r="30" class="dish"/><circle cx="274" cy="110" r="31" class="dish"/>'+
+ '<path data-b="up" d="M78 100V88Q78 84 82 84H90Q94 84 94 88V100L86 107Z" class="k key"/><path d="M86 89.5L89.5 94.5H82.5Z" class="ar"/>'+
+ '<path data-b="down" d="M78 120V132Q78 136 82 136H90Q94 136 94 132V120L86 113Z" class="k key"/><path d="M86 130.5L89.5 125.5H82.5Z" class="ar"/>'+
+ '<path data-b="left" d="M76 102H64Q60 102 60 106V114Q60 118 64 118H76L83 110Z" class="k key"/><path d="M65.5 110L70.5 106.5V113.5Z" class="ar"/>'+
+ '<path data-b="right" d="M96 102H108Q112 102 112 106V114Q112 118 108 118H96L89 110Z" class="k key"/><path d="M106.5 110L101.5 106.5V113.5Z" class="ar"/>'+
+ /* face buttons: the symbols are drawn, so they do not depend on a font */
+ '<circle data-b="triangle" cx="274" cy="90" r="10.5" class="k key tri"/><path d="M274 84.6L279.2 93.4H268.8Z" class="sym"/>'+
+ '<circle data-b="circle" cx="294" cy="110" r="10.5" class="k key cir"/><path d="M289 110a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z" class="sym"/>'+
+ '<circle data-b="cross" cx="274" cy="130" r="10.5" class="k key crs"/><path d="M269.5 125.5L278.5 134.5M278.5 125.5L269.5 134.5" class="sym"/>'+
+ '<circle data-b="square" cx="254" cy="110" r="10.5" class="k key sqr"/><path d="M249.5 105.5H258.5V114.5H249.5Z" class="sym"/>'+
+ /* speaker, PS button, mute (drawn only) */
+ '<path d="M171 133h0M177 133h0M183 133h0M189 133h0M174 138h0M180 138h0M186 138h0M171 143h0M177 143h0M183 143h0M189 143h0" class="spk"/>'+
+ '<circle data-b="ps" cx="180" cy="166" r="10" class="k key"/><text x="180" y="166.3" class="t lt">PS</text>'+
+ '<rect x="172" y="183.5" width="16" height="5" rx="2.5" class="key"/>'+
+ /* sticks: the group moves; the cap lights up on L3/R3 */
+ '<circle cx="128" cy="162" r="24" class="well"/><circle cx="232" cy="162" r="24" class="well"/>'+
+ '<g data-s="l" class="stk"><circle data-b="l3" cx="128" cy="162" r="15.5" fill="url(#gc@)" class="k cap"/><circle cx="128" cy="162" r="10" class="capin"/></g>'+
+ '<g data-s="r" class="stk"><circle data-b="r3" cx="232" cy="162" r="15.5" fill="url(#gc@)" class="k cap"/><circle cx="232" cy="162" r="10" class="capin"/></g>'+
+ '</svg>';
+let gpN=0;
+let lastActivity=0;
+let lastLayout=null;
+let lastPaired=null;
+const axisNames=["LX","LY","RX","RY","L2","R2"];
+const axisFields=["lx","ly","rx","ry","l2","r2"];
+const buttonNames={cross:"✕",circle:"○",square:"□",triangle:"△",left:"←",right:"→",up:"↑",down:"↓",touchpad:"Touchpad",create:"Create",options:"Options"};
+function makeStage(player){
+  const stage=el("div","stage");
+  stage.innerHTML=GP.replace(/@/g,String(++gpN));
+  const svg=stage.firstChild;
+  svg.setAttribute("data-p",player);
+  stage.appendChild(el("i","baseShadow"));
+  return stage;
+}
+function mkCard(p){
+  const c=el("article","pad"),top=el("div","ptop"),slot=el("span","slot");
+  const name=el("h3","name"),meta=el("span","meta"),title=el("div","titleblock");
+  const lock=el("span","g a lk","Em teste");
+  lock.hidden=true;
+  title.append(name,meta);
+  const bat=el("div","batt"),bt=el("span"),bar=el("span","bar"),bf=el("i");
+  bar.setAttribute("aria-hidden","true");
+  bar.appendChild(bf);
+  bat.append(bar,bt);
+  bat.hidden=true;
+  top.append(slot,title,lock,bat);
+  const stage=makeStage(p.slot),svg=stage.firstChild,keys=Object.create(null);
+  for(const key of svg.querySelectorAll("[data-b]"))keys[key.dataset.b]=key;
+  const nums=el("div","nums"),gauges=[];
+  for(const label of axisNames){
+    const gauge=el("div","gauge"),row=el("div"),value=el("b","","–");
+    const track=el("span","track"),fill=el("i");
+    row.append(el("span","",label),value);
+    track.appendChild(fill);
+    gauge.append(row,track);
+    nums.appendChild(gauge);
+    gauges.push({value,fill,last:-1});
+  }
+  const foot=el("div","padFoot"),reading=el("span","reading");
+  foot.append(el("span","","Botões pressionados"),reading);
+  c.append(top,stage,nums,foot);
+  return {c,slot,name,meta,keys,gauges,bat,bt,bf,reading,lock,
+    ls:svg.querySelector('[data-s="l"]'),rs:svg.querySelector('[data-s="r"]'),
+    l2:svg.querySelector('[data-f="l2"]'),r2:svg.querySelector('[data-f="r2"]'),
+    previous:null,buttonKey:null,nextText:0,needsText:true};
+}
+function moveStick(stick,x,y){
+  stick.style.transform="translate("+((x-128)/12.8).toFixed(1)+"px,"+((y-128)/12.8).toFixed(1)+"px)";
+}
+function upCard(k,p){
+  const old=k.previous,now=performance.now();
+  if(!old || old.addr!==p.addr || old.profile!==p.profile || old.vid!==p.vid || old.pid!==p.pid){
+    k.slot.textContent=p.tag||"J"+p.slot;
+    k.name.textContent=p.profile||"Controle";
+    k.meta.textContent=p.tag?p.addr:"Bluetooth · "+p.addr;
+    k.c.title=p.vid==="?"?"":p.vid+":"+p.pid;
+  }
+  set(k.lock,"hidden",!(TM.on && TM.slot===p.slot-1));
+  if(!old || old.battery!==p.battery || old.charging!==p.charging){
+    k.bat.hidden=!(p.battery>=0 && p.battery<=100);
+    if(!k.bat.hidden){
+      k.bf.style.transform="scaleX("+p.battery/100+")";
+      k.bt.textContent=p.battery+"%"+(p.charging?" +":"");
+      k.bat.title=p.charging?"Carregando":"Bateria";
+      k.bat.classList.toggle("low",p.battery<=20 && !p.charging);
+    }
+  }
+  const buttons=p.buttons||[],buttonKey=buttons.join(",");
+  if(buttonKey!==k.buttonKey){
+    if(old)for(const b of old.buttons||[])if(k.keys[b]&&!buttons.includes(b))k.keys[b].classList.remove("on");
+    for(const b of buttons)if(k.keys[b])k.keys[b].classList.add("on");
+    k.reading.textContent=buttons.length?buttons.map(b=>buttonNames[b]||b.toUpperCase()).join(" + "):"—";
+    k.buttonKey=buttonKey;
+    if(!p.tag)lastActivity=now;
+  }
+  const left=!old || p.lx!==old.lx || p.ly!==old.ly;
+  const right=!old || p.rx!==old.rx || p.ry!==old.ry;
+  const lt=!old || p.l2!==old.l2,rt=!old || p.r2!==old.r2;
+  if(left)moveStick(k.ls,p.lx,p.ly);
+  if(right)moveStick(k.rs,p.rx,p.ry);
+  if(lt)k.l2.style.transform="scaleX("+p.l2/255+")";
+  if(rt)k.r2.style.transform="scaleX("+p.r2/255+")";
+  if(left||right||lt||rt){
+    k.needsText=true;
+    if(!p.tag && (!old || lt || rt || Math.abs(p.lx-128)>4 || Math.abs(p.ly-128)>4 ||
+        Math.abs(p.rx-128)>4 || Math.abs(p.ry-128)>4))lastActivity=now;
+  }
+  k.previous=p;
+  if(!k.needsText || now<k.nextText)return;
+  k.nextText=now+100;
+  k.needsText=false;
+  for(let i=0;i<axisFields.length;i++){
+    const g=k.gauges[i],v=p[axisFields[i]];
+    if(g.last===v)continue;
+    g.last=v;
+    g.value.textContent=String(v);
+    g.fill.style.transform="scaleX("+v/255+")";
+  }
+}
+function emptyPads(local){
+  const card=el("section","noDevice"),intro=el("div","intro");
+  const diagram=makeStage(0);
+  diagram.setAttribute("aria-hidden","true");
+  intro.append(el("h2","","Conecte um controle"),el("p","",local?
+    "Conecte o controle a este aparelho por cabo ou Bluetooth e aperte um botão para testar.":
+    "Aperte PS no controle já pareado ou inicie a busca para adicionar um novo."));
+  if(!local){
+    const add=el("button","b p","Conectar controle");
+    add.onclick=()=>show("conn");
+    intro.appendChild(add);
+  }
+  card.append(diagram,intro);
+  return card;
+}
+function renderPads(pads){
+  const ids=pads.map(p=>p.slot+"|"+p.addr);
+  const layout=ids.join("/");
+  if(layout!==lastLayout){
+    const box=$("pads");
+    const live=new Set(ids);
+    for(const id of cards.keys())if(!live.has(id))cards.delete(id);
+    const next=pads.map((p,i)=>{
+      if(!cards.has(ids[i]))cards.set(ids[i],mkCard(p));
+      return cards.get(ids[i]).c;
+    });
+    box.classList.toggle("multi",next.length>1);
+    if(next.length)box.replaceChildren(...next);
+    else box.replaceChildren(emptyPads(false));
+    lastLayout=layout;
+    lastActivity=performance.now();
+  }
+  for(let i=0;i<pads.length;i++)upCard(cards.get(ids[i]),pads[i]);
+}
+function pairedName(p,live){
+  if(live&&live.profile)return live.profile;
+  if(p.vid==="054c"){
+    if(p.pid==="0ce6"||p.pid==="0df2")return "DualSense · via PS5";
+    if(p.pid==="05c4"||p.pid==="09cc")return "DualShock 4";
+  }
+  return p.profile||p.name||(p.le?"Controle BLE":"Controle Bluetooth");
+}
+function renderPaired(list,pads){
+  if(lastPaired && pairedKey===lastLayout && lastPaired.length===list.length &&
+     list.every((p,i)=>{
+       const old=lastPaired[i];
+       return p.addr===old.addr && p.connected===old.connected && p.pid===old.pid &&
+         p.vid===old.vid && p.le===old.le && p.name===old.name && p.profile===old.profile;
+     }))return;
+  pairedKey=lastLayout;
+  lastPaired=list;
+  const t=$("paired");
+  t.replaceChildren();
+  if(!list.length){
+    const cell=t.insertRow().insertCell();
+    cell.className="empty";
+    cell.textContent="Nenhum controle salvo.";
+    return;
+  }
+  for(const p of list){
+    const r=t.insertRow(),a=r.insertCell(),c=r.insertCell();
+    const live=pads.find(x=>x.addr===p.addr);
+    const label=el("div"),name=pairedName(p,live);
+    a.className="identity";
+    const status=el("i",p.connected?"dot on":"dot");
+    status.setAttribute("aria-label",p.connected?"Conectado":"Desconectado");
+    label.append(el("strong","",name),el("span","",p.addr));
+    label.title=p.vid+":"+p.pid+(p.le?" · LE":"");
+    a.append(status,label);
+    c.className="r";
+    if(live){
+      const ps=el("button","b c","Pressionar PS");
+      ps.title="Segurar PS para voltar ao menu";
+      ps.onclick=()=>post("/api/ps?slot="+live.slot);
+      c.appendChild(ps);
+    }
+    const f=el("button","b d","Esquecer");
+    f.setAttribute("aria-label","Esquecer "+name+" "+p.addr);
+    f.onclick=()=>{if(confirm("Esquecer "+p.addr+"? Você precisará parear novamente."))post("/api/forget?addr="+p.addr)};
+    c.appendChild(f);
+  }
+}
+function dgState(s,pads){
+  const bt=s.bluetooth+(s.running?", em execução":", parado")+(s.reason?" ("+s.reason+")":"");
+  if(bt!==DG.bt){dg("bluetooth",bt,s.bluetooth==="failed");DG.bt=bt}
+  if((s.pairing>0)!==(DG.pair>0))dg("pareamento",s.pairing>0?"busca iniciada"+(s.pair_classic?" (PS4)":""):"busca terminou");DG.pair=s.pairing;
+  let key="";for(const p of pads)key+=p.slot+(p.profile||"")+(p.addr||"")+";";
+  if(key===DG.pads)return;DG.pads=key;
+  const seen=new Set();
+  for(const p of pads){seen.add(p.slot);const d=(p.profile||"?")+" "+(p.vid||"")+":"+(p.pid||"")+" "+(p.addr||"");
+    if(DG.padm.get(p.slot)!==d){dg("controle","J"+p.slot+" conectou: "+d);DG.padm.set(p.slot,d)}}
+  for(const [sl,d] of DG.padm)if(!seen.has(sl)){dg("controle","J"+sl+" desconectou: "+d);DG.padm.delete(sl)}
+}
+function setStatus(txt,cls){
+  const st=$("status");
+  set(st.lastChild,"textContent",txt);
+  set(st,"className",cls);
+}
+const polling={timer:0,fetching:false,wake:false,errors:0,btAt:0,btBusy:false};
+function updateBluetooth(s){
+  if(polling.btBusy)return;
+  polling.btBusy=true;
+  return bluetoothStatus(s).finally(()=>{
+    polling.btBusy=false;
+    polling.btAt=performance.now()+(activeWindow?600:1000);
+  });
+}
+async function refresh(){
+  const s=await api("GET","/api/state");
+  if(document.hidden)return;
+  set($("ver"),"textContent",s.version==="1.0.0"?"Versão 1.0":"v"+s.version);
+  setStatus(s.bluetooth==="trying"?"Iniciando…":s.running?"Em execução":"Sem Bluetooth",s.running?"on":"off");
+  set($("btfail"),"hidden",s.bluetooth!=="failed");
+  set($("btreason"),"textContent",s.reason||"");
+  const pads=s.pads||[];
+  npads=pads.length;
+  lastPads=pads;
+  dgState(s,pads);
+  if(tab==="pads"){
+    renderPads(pads);
+    renderPaired(s.paired||[],pads);
+    if(performance.now()>=polling.btAt)updateBluetooth(s);
+  }
+  if(tab==="conn"){
+    const ok=s.bluetooth==="ok",searching=s.pairing>0;
+    set($("pairinfo"),"textContent",searching?(s.pair_classic?"Buscando controle de PS4… ":"Buscando controles… ")+s.pairing+" s. Ative o pareamento.":"Inicie a busca e coloque o controle em modo de pareamento.");
+    set($("pair"),"disabled",searching||!ok||!!activeWindow);
+    set($("pairps4"),"disabled",searching||!ok||!!activeWindow);
+    set($("pairstop"),"disabled",!searching||!ok);
+    $("search").classList.toggle("scanning",searching);
+    await updateBluetooth(s);
+  }
+  syncSlots();
+  frames++;
+  const now=performance.now();
+  if(now-t0>2000){
+    DG.hz=frames*1000/(now-t0);
+    frames=0;
+    t0=now;
+  }
+}
+function refreshDelay(){
+  if(tab==="conn")return activeWindow?570:900;
+  if(tab!=="pads")return 1200;
+  if(!npads)return 800;
+  if(TM.on)return 40;
+  if(performance.now()-lastActivity>1600)return 140;
+  return fxNow()==="leve"?55:40;
+}
+function scheduleRefresh(){
+  clearTimeout(polling.timer);
+  if(document.hidden||OFF)return;
+  if(polling.fetching){polling.wake=true;return}
+  polling.timer=setTimeout(loop,0);
+}
+async function loop(){
+  if(OFF){setStatus("Offline","");set($("ver"),"textContent","Teste local");return}
+  if(document.hidden||polling.fetching)return;
+  polling.fetching=true;
+  let wait=1000;
+  try{
+    await refresh();
+    polling.errors=0;
+    wait=refreshDelay();
+    if(DG.lost){
+      dg("conexão","voltou depois de "+((Date.now()-DG.lost)/1000).toFixed(1)+" s",1);
+      DG.lost=0;
+    }
+  }catch(e){
+    if(e&&e.net){
+      if(!DG.lost){DG.lost=Date.now();dg("conexão","perdida ("+(e.name==="AbortError"?"sem resposta em 4 s":e.message)+")",1)}
+      setStatus("Sem conexão","off");
+    }else{
+      dg("erro","ao atualizar: "+dgErr(e),1);
+      setStatus("Erro na página","off");
+    }
+    polling.errors++;
+    wait=Math.min(3000,700*polling.errors);
+  }finally{
+    polling.fetching=false;
+    if(!document.hidden)polling.timer=setTimeout(loop,polling.wake?0:wait);
+    polling.wake=false;
+  }
+}
+async function post(path){
+  if(busy)return;
+  busy=1;
+  try{await api("POST",path)}
+  catch(e){setStatus("Falha no comando","off")}
+  finally{
+    busy=0;
+    pairedKey=null;
+    polling.btAt=0;
+    scheduleRefresh();
+  }
+}
+/* ---------- controllers on this device (browser Gamepad API): DualSense, Xbox… ----------
+   standard mapping: 0 ✕ 1 ○ 2 □ 3 △ 4 L1 5 R1 6 L2 7 R2 8 Create 9 Options 10 L3 11 R3
+   12-15 ↑↓←→ 16 PS 17 touchpad; axes 0-3 = LX LY RX RY (-1..1) */
+const GPB=[0x4000,0x2000,0x8000,0x1000,0x400,0x800,0x100,0x200,1,8,2,4,0x10,0x40,0x80,0x20,0x10000,0x100000];
+const GPN=["cross","circle","square","triangle","l1","r1","l2","r2","create","options","l3","r3","up","down","left","right","ps","touchpad"];
+function gpList(){try{return navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected!==false):[]}catch(e){return[]}}
+function gpGet(i){return gpList().find(g=>g.index===i)||null}
+function gpName(g){return g.id.replace(/\s*\(.*\)\s*$/,"").replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i,"").trim()||"Controle"}
+function gpIds(g){const m=/Vendor: ?([0-9a-f]{4}).*Product: ?([0-9a-f]{4})/i.exec(g.id)||/^([0-9a-f]{1,4})-([0-9a-f]{1,4})-/i.exec(g.id);
+  return m?[m[1].padStart(4,"0"),m[2].padStart(4,"0")]:["?","?"]}
+function ax(v){return Math.max(0,Math.min(255,Math.round(((+v||0)+1)*127.5)))}
+function gpState(g){const a=g.axes,B=g.buttons,tv=i=>B[i]?Math.round(B[i].value*255):0;let b=0;
+  for(let i=0;i<B.length&&i<GPB.length;i++)if(B[i].pressed)b|=GPB[i];
+  return{lx:ax(a[0]),ly:ax(a[1]),rx:ax(a[2]),ry:ax(a[3]),l2:tv(6),r2:tv(7),b}}
+const gcards=new Map();
+let localPads=[],gpTimer=0,localKey=null,slotKey=null;
+function renderGp(list,changed){
+  const box=$("gpads");
+  if(changed || (OFF&&!list.length&&!box.firstChild)){
+    const active=new Set(list.map(g=>g.index+"|"+g.id));
+    for(const key of gcards.keys())if(!active.has(key))gcards.delete(key);
+    box.classList.toggle("multi",list.length>1);
+    box.replaceChildren();
+    set($("gphint"),"hidden",list.length>0);
+    if(!list.length&&OFF)box.appendChild(emptyPads(true));
+  }
+  for(const g of list){
+    const id=g.index+"|"+g.id;
+    let k=gcards.get(id);
+    if(!k){
+      const [vid,pid]=gpIds(g);
+      const info={slot:-1,tag:"N"+(g.index+1),profile:gpName(g),vid,pid,battery:-1,
+        addr:g.mapping==="standard"?"Neste aparelho":"Neste aparelho · confira os botões"};
+      k=mkCard(info);
+      k.info=info;
+      k.slot.classList.add("web");
+      gcards.set(id,k);
+    }
+    if(changed)box.appendChild(k.c);
+    if(g.timestamp&&k.ts===g.timestamp&&!k.needsText)continue;
+    k.ts=g.timestamp;
+    const s=gpState(g);
+    const buttons=GPN.filter((name,i)=>s.b&GPB[i]);
+    upCard(k,Object.assign({},k.info,s,{buttons}));
+  }
+}
+function syncSlots(){
+  const key=lastPads.map(p=>p.slot+"|"+p.addr+"|"+p.profile).join("/")+"#"+localKey;
+  if(key===slotKey)return;
+  slotKey=key;
+  slotsOption(lastPads,localPads);
+}
+function scheduleGamepads(){
+  clearTimeout(gpTimer);
+  if(document.hidden||!(tab==="pads"||tab==="prec"))return;
+  gpLoop();
+}
+function gpLoop(){
+  if(document.hidden||!(tab==="pads"||tab==="prec"))return;
+  const list=gpList(),key=list.map(g=>g.index+"|"+g.id).join("/");
+  const changed=key!==localKey;
+  localKey=key;
+  localPads=list;
+  if(tab==="pads")renderGp(list,changed || gcards.size!==list.length ||
+      list.some(g=>!gcards.has(g.index+"|"+g.id)));
+  if(changed)syncSlots();
+  gpTimer=setTimeout(gpLoop,list.length&&tab==="pads"?33:850);
+}
+window.addEventListener("gamepadconnected",scheduleGamepads);
+window.addEventListener("gamepaddisconnected",scheduleGamepads);
+if(!navigator.getGamepads||(!window.isSecureContext&&/Firefox\//.test(navigator.userAgent)))$("gphint").textContent="Este navegador não libera controles para esta página. O Firefox só libera em página segura: use Chrome ou Edge, ou abra o arquivo Testar-controle-offline.html do zip.";
+/* ---------- precision ---------- */
+const P={src:"",slot:-1,gi:-1,seq:-1,run:0,L:null,R:null,TL:null,TR:null,center:null,st:[0,0,100,0,0,100],sug:null,dirty:1,seen:0};
+/* button checklist: green once a button worked, blue while held */
+const CHK=[["✕",0x4000],["○",0x2000],["□",0x8000],["△",0x1000],["L1",0x400],["R1",0x800],["L2",0x100],["R2",0x200],["L3",2],["R3",4],
+  ["↑",0x10],["↓",0x40],["←",0x80],["→",0x20],["Create",1],["Options",8],["PS",0x10000],["Touchpad",0x100000]];
+const chkEl=CHK.map(c=>$("chk").appendChild(el("span","ck",c[0])));
+function chk(cur,seen){
+  if(P.prevButtons===cur && ((seen|cur|P.seen)===P.seen))return;
+  P.prevButtons=cur;
+  P.seen|=seen|cur;let n=0;
+  CHK.forEach((c,i)=>{const ok=!!(P.seen&c[1]);chkEl[i].classList.toggle("on",!!(cur&c[1]));chkEl[i].classList.toggle("ok",ok);n+=ok});
+  set($("chks"),"textContent",!n?"Aperte cada botão uma vez: ele fica verde quando funciona.":n===CHK.length?"Todos os "+n+" botões funcionaram ✓":
+    n+" de "+CHK.length+" funcionaram · faltam: "+CHK.filter(c=>!(P.seen&c[1])).map(c=>c[0]).join(" "))}
+function newStick(){return{bins:new Float32Array(72),pts:new Uint8Array(800),size:0,next:0,stable:0,vx:new Set(),vy:new Set()}}
+function newTrig(){return{min:255,max:0,v:0,lv:new Set()}}
+function precReset(){
+  cancelCenter();
+  P.sourceRev=(P.sourceRev||0)+1;
+  P.prevButtons=-1;
+  $("aimLegend").hidden=true;
+  P.currentLive=false;
+  $("aimCenter").disabled=true;
+  $("tmsg").textContent="Solte os analógicos e toque em Medir centro.";
+  P.L=newStick();P.R=newStick();P.TL=newTrig();P.TR=newTrig();P.center=null;P.dirty=1;P.seen=0;chk(0,0);
+  delete P.hz;delete P.jit;delete P.drift;delete P.circ;delete P.res;for(const id of["mhz","mint"])$(id).textContent="–";
+  for(const id of["mdr","mci","mre","mbu","mde","mlk"])$(id).textContent="–";$("mdrs").textContent="use “Medir centro”";$("mcis").textContent="gire os analógicos na borda";$("dzrec").textContent="";P.sug=null;stSugShow();score()}
+precReset();
+/* Two quick profiles use the same persisted setting as the advanced selector.
+   No settings are written until the user chooses one. */
+const modes=[...$("modes").querySelectorAll("button")];
+const names=["Padrão","125/s","60/s","Todas","Rápido","Mira fina"];
+const desc=[
+  "Curva normal. O envio dos analógicos espera até o próximo intervalo de 4 ms. Vale para todos os controles do AnyPad.",
+  "Envio com intervalo de 8 ms. Altere em Conectar ou escolha um perfil acima.",
+  "Envio com intervalo de 16 ms. Altere em Conectar ou escolha um perfil acima.",
+  "Cada leitura é enviada assim que chega. Leituras em rajada podem causar acúmulo no PS5.",
+  "Mantém a sensibilidade e prioriza a volta do analógico direito ao centro. Vale para todos os controles do AnyPad.",
+  "Suaviza os movimentos pequenos do analógico direito e prioriza a volta ao centro. Mantém o alcance máximo. Vale para todos os controles do AnyPad."
+];
+const modeState={current:-1,writing:false,revision:0,after:0,snapshot:null};
+function formatMs(us){return (us/1000).toFixed(2).replace(".",",")+" ms"}
+function resetDelay(clearRef){
+  modeState.snapshot=null;
+  modeState.after=performance.now()+2150;
+  $("delayNow").textContent="—";
+  $("pin").disabled=true;
+  if(clearRef){
+    $("delayRef").textContent="—";
+    $("refTitle").textContent="Referência";
+  }
+}
+function profileUI(m){
+  if(!Number.isInteger(m)||!names[m])return;
+  if(modeState.current!==m)resetDelay(false);
+  modeState.current=m;
+  P.dirty=1;
+  $("send").value=String(m);
+  $("modeHint").textContent="Ativo · "+names[m];
+  $("modeCopy").textContent=desc[m];
+  for(const b of modes){
+    b.setAttribute("aria-pressed",String(+b.dataset.mode===m));
+    b.disabled=false;
+  }
+}
+function delayRead(d){
+  if(modeState.writing||P.slot<0||!d.live||!d.ns||!Number.isFinite(d.da)||performance.now()<modeState.after||modeState.current!==d.sm){
+    modeState.snapshot=null;
+    set($("delayNow"),"textContent","—");
+    set($("pin"),"disabled",true);
+    return;
+  }
+  modeState.snapshot={name:names[d.sm],us:d.da,at:performance.now()};
+  set($("delayNow"),"textContent",formatMs(d.da));
+  set($("pin"),"disabled",false);
+}
+$("pin").onclick=()=>{
+  const d=modeState.snapshot;
+  if(!d || performance.now()-d.at>1500)return;
+  $("refTitle").textContent="Marcado · "+d.name;
+  $("delayRef").textContent=formatMs(d.us);
+};
+async function chooseProfile(m){
+  if(OFF||modeState.writing||!Number.isInteger(m)||!names[m])return;
+  modeState.writing=true;
+  modeState.revision++;
+  $("send").disabled=true;
+  for(const b of modes)b.disabled=true;
+  $("sendinfo").textContent=$("modeHint").textContent="Aplicando…";
+  try{
+    const r=await api("POST","/api/send?v="+m);
+    if(r.send!==m)throw new Error("Perfil diferente");
+    profileUI(m);
+    $("sendinfo").textContent="Ativo · "+names[m];
+  }catch(e){
+    profileUI(modeState.current);
+    $("sendinfo").textContent=$("modeHint").textContent="Falha ao aplicar. Confira a conexão.";
+  }finally{
+    $("send").disabled=false;
+    for(const b of modes)b.disabled=false;
+    modeState.writing=false;
+    modeState.revision++;
+  }
+}
+for(const b of modes)b.onclick=()=>chooseProfile(+b.dataset.mode);
+$("send").onchange=()=>chooseProfile(+$("send").value);
+let settingsSerial=0;
+async function loadSettings(t){
+  if(OFF)return;
+  const id=++settingsSerial;
+  const reqs=t==="prec"?[["send","send"],["tp","touchpad"],["st0","sticks"]]:
+    [["send","send"],["bind","bind","mode"],["tp","touchpad"],["ds4","ds4rate"],["btl","btlink","btlink"],["btf","btfunc","btfunc"]];
+  for(const [field,route,key] of reqs){
+    if(id!==settingsSerial||tab!==t||document.hidden)return;
+    const target=$(field),prior=target.value,revision=modeState.revision,stRev=P.stRev;
+    try{
+      const data=await api("GET","/api/"+route);
+      if(id!==settingsSerial||tab!==t||document.hidden)return;
+      if(target===document.activeElement||prior!==target.value)continue;
+      if(field==="send"){
+        if(modeState.revision===revision&&!modeState.writing)profileUI(data.send);
+      }else if(field==="ds4")ds4Show(data.ds4);
+      else if(field==="st0"){
+        if(!P.stBusy&&stRev===P.stRev&&!(document.activeElement&&/^st\d$/.test(document.activeElement.id))){stShow(data.st);P.dirty=1}
+      }else if(field!=="btf"||!target.disabled||!$("btfinfo").textContent)target.value=data[key||field];
+    }catch(e){
+      if(field==="send"&&id===settingsSerial)$("modeHint").textContent="Perfil indisponível";
+    }
+  }
+}
+function slotsOption(pads,gps){
+  const sel=$("pslot"),key=slotKey;
+  if(sel.dataset.k!==key){sel.dataset.k=key;const cur=sel.value;sel.replaceChildren();
+    if(!pads.length&&!gps.length)sel.appendChild(new Option(OFF?"ligue um controle e aperte um botão":"nenhum controle conectado","-1"));
+    for(const p of pads)sel.appendChild(new Option("J"+p.slot+" · "+p.profile,String(p.slot-1)));
+    for(const g of gps)sel.appendChild(new Option(gpName(g)+" · neste aparelho","g"+g.index));
+    const want=TM.on?String(TM.slot):cur;
+    if([...sel.options].some(o=>o.value===want))sel.value=want}
+  srcSync();
+}
+/* the tested controller: an AnyPad slot ("0".."3") or a controller on this device ("g0"…) */
+function srcSync(){
+  const v=$("pslot").value||"-1",g=v[0]==="g";
+  set($("tstart"),"disabled",!(+v>=0)||!!TM.starting);
+  const item=g?localPads.find(p=>p.index===+v.slice(1)):lastPads.find(p=>p.slot===+v+1);
+  const id=item?(g?item.id:item.addr):"";
+  if(v===P.src&&id===P.device)return;
+  P.device=id;P.src=v;P.slot=g?-1:+v;P.gi=g?+v.slice(1):-1;P.seq=-1;
+  G.iv=[];G.ts=-1;G.b=G.cur=0;
+  resetDelay(true);
+  precReset();
+  set($("vinfo"),"textContent","");
+}
+$("pslot").onchange=()=>{if(TM.on&&$("pslot").value!==String(TM.slot))testOff(3,true);srcSync()};
+$("treset").onclick=precReset;
+function addStick(S,x,y){
+  const nx=(x-128)/127.5,ny=(y-128)/127.5,r=Math.hypot(nx,ny);
+  S.vx.add(x);S.vy.add(y);
+  const p=S.pts,prev=(S.next+p.length-2)%p.length;
+  S.stable=S.size&&p[prev]===x&&p[prev+1]===y?Math.min(401,S.stable+1):1;
+  if(S.stable<=400){
+    p[S.next]=x;p[S.next+1]=y;
+    S.next=(S.next+2)%p.length;
+    S.size=Math.min(S.size+2,p.length);
+    S.dirty=true;
+  }
+  if(r>0.55){const b=Math.floor((Math.atan2(ny,nx)+Math.PI)/(2*Math.PI)*72)%72;if(r>S.bins[b])S.bins[b]=r}
+}
+function addTrig(T,v){T.v=v;if(v<T.min)T.min=v;if(v>T.max)T.max=v;T.lv.add(v)}
+function circ(S){let n=0,e=0;for(const r of S.bins)if(r>0){n++;e+=Math.abs(Math.min(r,1.5)-1)}return{cov:n/72,err:n?e/n*100:NaN}}
+function grade(v,a,b,c){return v<=a?["a","ótimo"]:v<=b?["b","bom"]:v<=c?["c","regular"]:["d","ruim"]}
+function gradeHi(v,a,b,c){return v>=a?["a","ótimo"]:v>=b?["b","bom"]:v>=c?["c","regular"]:["d","baixo"]}
+/* "116 níveis" -> big 116 + small " níveis" (the text stays "116 níveis") */
+function vu(e,t){if(e.textContent===t&&!e.querySelector(".g"))return;const m=/^([\d.,]+)(.*)$/.exec(t);e.replaceChildren();if(m){e.append(m[1]);if(m[2])e.appendChild(el("small","",m[2]))}else e.append(t)}
+function badge(e,g){const t=e.dataset.t||"",l=e.lastChild;if(l&&l.className==="g "+g[0]&&e.textContent===t+g[1])return;
+  vu(e,t);e.appendChild(el("span","g "+g[0],g[1]))}
+let precTimer=0,precBusy=false,precEpoch=0;
+function cancelCenter(){
+  clearTimeout(P.centerTimer);
+  P.centerTimer=0;
+  if(P.run){
+    P.run=0;
+    $("tcenter").disabled=false;
+    $("tmsg").textContent="Medição interrompida. Solte os analógicos para tentar de novo.";
+  }
+}
+function stopPrecision(){
+  clearTimeout(precTimer);
+  precTimer=0;
+  clearTimeout(G.t);
+  G.t=0;
+  precEpoch++;
+  P.seq=-1;
+  cancelCenter();
+}
+function precStart(){
+  if(!precTimer&&!precBusy)precTick();
+}
+async function precTick(){
+  precTimer=0;
+  if(tab!=="prec"||document.hidden||precBusy)return;
+  precBusy=true;
+  const epoch=precEpoch;
+  try{
+  srcSync();
+  if(P.gi>=0){
+    if(!G.t)gpSample();
+    const d=gpRate();showRate(d);chk(d.b,d.bs);
+    if(!gpGet(P.gi))$("plive").textContent="O controle saiu. Aperte um botão nele para voltar.";
+  }else if(P.slot>=0){
+    const slot=P.slot,source=P.sourceRev,stRev=P.stRev,revision=modeState.revision;
+    try{const d=await api("GET","/api/precision?slot="+P.slot+"&since="+(P.seq<0?999999999:P.seq));
+      if(epoch!==precEpoch||source!==P.sourceRev||slot!==P.slot||tab!=="prec"||document.hidden)return;
+      if(!modeState.writing&&revision===modeState.revision&&Number.isInteger(d.sm)&&d.sm!==modeState.current)profileUI(d.sm);
+      if(P.seq<0||d.seq<P.seq){P.seq=d.seq}else{
+        const s=d.s;for(let i=0;i+5<s.length;i+=6){addStick(P.L,s[i],s[i+1]);addStick(P.R,s[i+2],s[i+3]);addTrig(P.TL,s[i+4]);addTrig(P.TR,s[i+5]);
+          if(P.run&&performance.now()>=P.centerAt)P.run.push(s[i],s[i+1],s[i+2],s[i+3])}
+        P.seq=d.seq;if(s.length)P.dirty=1}
+      if(P.currentLive!==!!d.live){P.currentLive=!!d.live;P.dirty=1}
+      showRate(d);if(stRev===P.stRev&&!P.stBusy&&!(document.activeElement&&/^st\d$/.test(document.activeElement.id))){const st=d.st||[d.dz,0,100,d.dz,0,100];if(st.join()!==P.st.join()){stShow(st);P.dirty=1}}
+      padKeys(d.b>>>0);
+      /* with "Botão do touchpad" on, Create (or Create + Options) is the touchpad */
+      let b=d.b>>>0,bs=d.bs>>>0;const m=+$("tp").value;
+      if(m===1){if(b&1)b|=0x100000;if(bs&1)bs|=0x100000}else if(m===2&&(b&9)===9)b|=0x100000;
+      chk(b,bs);
+    }catch(e){if(epoch===precEpoch&&source===P.sourceRev){P.currentLive=false;P.dirty=1;delayRead({});$("plive").textContent="Sem resposta do AnyPad"}}
+  }else $("plive").textContent=OFF?"Ligue um controle neste aparelho e aperte um botão.":"Conecte um controle para medir.";
+  if(P.dirty){P.dirty=0;drawAll()}else if(P.tp&&performance.now()-P.tt>=250)drawAll();
+  }finally{
+    precBusy=false;
+    if(tab==="prec"&&!document.hidden)precTimer=setTimeout(precTick,epoch!==precEpoch?0:fxNow()==="leve"?70:50);
+  }
+}
+/* bunches, time inside AnyPad, the Bluetooth link (AnyPad pads only) */
+const LM={"-1":"–",0:"ativo",1:"em espera",2:"economia"};
+function linkTxt(d){return LM[d.lm]+(d.lm===2&&d.li?" ("+(d.li*0.625).toFixed(1)+" ms)":"")}
+function linkShow(d){
+  if(d.sm===undefined){for(const id of["mbu","mde","mlk"])set($(id),"textContent","–");set($("mlks"),"textContent","só para controles do AnyPad");return}
+  if(d.ns>0){$("mbu").dataset.t=d.bp+"%";badge($("mbu"),grade(d.bp,5,25,60));
+    set($("mbus"),"textContent","maior rajada "+d.bm+" · "+d.rp+"% trocadas pela mais nova · "+d.ns+" entregues/s");
+    $("mde").dataset.t=formatMs(d.da);badge($("mde"),grade(d.da/1000,2,5,10));
+    set($("mdes"),"textContent","máx "+(d.dm/1000).toFixed(1)+" ms · entrega ao PS5 "+(d.ca/1000).toFixed(2)+" ms (máx "+(d.cm/1000).toFixed(1)+")")}
+  if(!d.lk){set($("mlk"),"textContent","–");set($("mlks"),"textContent","sem link clássico (controle LE ou ainda conectando)");return}
+  $("mlk").dataset.t=d.lm<0?"ativo?":linkTxt(d);badge($("mlk"),d.lm===2?["d","lento"]:d.lm===0?["a","ok"]:["b","…"]);
+  set($("mlks"),"textContent","PS5 "+(d.ro===0?"comanda":d.ro===1?"não comanda":"?")+" · QoS do link "+(d.qs===0?(d.ql/1000).toFixed(1)+" ms":d.qs>0?"recusado ("+d.qs+")":"—")+
+    " · economia "+d.sn+"×"+(d.btl?" · ajuste desligado":""))}
+function showRate(d){
+  P.fr=(P.fr||0)+1;const now=performance.now();if(!P.ft||now-P.ft>2000){P.fps=P.ft?Math.round(P.fr*1000/(now-P.ft)):0;P.fr=0;P.ft=now}
+  /* the cards' text at most 4 times a second: each change makes the browser lay the page out again */
+  if(now-(P.rt||0)<250)return;P.rt=now;
+  linkShow(d);delayRead(d);
+  set($("plive"),"textContent",(d.live?"● recebendo dados":"○ controle parado (mexa um analógico)")+(P.fps?" · página "+P.fps+"×/s":""));
+  if(d.hz>0){$("mhz").dataset.t=d.hz+" Hz";badge($("mhz"),gradeHi(d.hz,200,100,60));
+    vu($("mint"),formatMs(d.iavg));set($("mints"),"textContent","mín "+(d.imin/1000).toFixed(1)+" · máx "+(d.imax/1000).toFixed(1)+" ms · variação "+((d.imax-d.imin)/1000).toFixed(1)+" ms");
+    set($("mhzs"),"textContent",(d.hz>=200?"resposta muito rápida":d.hz>=100?"boa para jogar":"pode parecer atrasado")+(P.gi>=0?" · medido pelo navegador, que pode limitar":""));P.hz=d.hz;P.jit=(d.imax-d.imin)/1000;score()}
+}
+/* controller on this device: read every 4 ms, keep each new report (timestamp changed) */
+const G={t:0,ts:-1,iv:[],b:0,cur:0,last:0};
+function gpSample(){
+  G.t=0;if(P.gi<0||tab!=="prec"||document.hidden)return;
+  const g=gpGet(P.gi);
+  if(g&&g.timestamp!==G.ts){const now=performance.now(),s=gpState(g);
+    if(G.ts>=0){const dt=g.timestamp-G.ts;if(dt>0&&dt<100)G.iv.push(now,dt)}
+    G.ts=g.timestamp;G.last=now;G.cur=s.b;G.b|=s.b;
+    addStick(P.L,s.lx,s.ly);addStick(P.R,s.rx,s.ry);addTrig(P.TL,s.l2);addTrig(P.TR,s.r2);
+    if(P.run&&performance.now()>=P.centerAt)P.run.push(s.lx,s.ly,s.rx,s.ry);P.dirty=1}
+  G.t=setTimeout(gpSample,4);
+}
+function gpRate(){
+  const now=performance.now(),v=G.iv;let i=0;while(i<v.length&&now-v[i]>1500)i+=2;if(i)v.splice(0,i);
+  const d={hz:0,live:G.ts>=0&&now-G.last<1500,b:G.cur,bs:G.b},n=v.length/2;G.b=0;
+  if(n>=15){let s=0,mn=1e9,mx=0;for(let j=1;j<v.length;j+=2){s+=v[j];mn=Math.min(mn,v[j]);mx=Math.max(mx,v[j])}
+    d.iavg=s/n*1000;d.imin=mn*1000;d.imax=mx*1000;d.hz=Math.round(1000/(s/n))}
+  return d}
+/* canvas colours come from the theme (C is filled by thApply) */
+const C={grid:"",dot:"",blue:"",teal:"",orange:"",red:""};
+/* Visual estimate using the integer maths in fx_stick + fine_curve. The graph
+   always uses the raw measurement for centre, circularity and resolution. */
+function aimEstimate(x,y,st,mode){
+  let dx=x-128,dy=y-128;
+  const dz=st[3],anti=st[4],reach=st[5];
+  const clamp=v=>Math.max(-128,Math.min(127,v));
+  if(dz||anti||reach<100){
+    const radius=Math.floor(Math.sqrt(dx*dx+dy*dy));
+    const d=Math.floor(Math.max(dz,anti?2:0)*128/100),a=Math.floor(anti*128/100),m=Math.floor(reach*128/100);
+    if(radius<=d)return [128,128];
+    const num=a*(m-d)+(radius-d)*(128-a),den=(m-d)*radius;
+    dx=clamp(Math.trunc(dx*num/den));dy=clamp(Math.trunc(dy*num/den));
+  }
+  if(mode===5){
+    const r2=dx*dx+dy*dy;
+    if(r2<16129){
+      const q=4*16129+r2,den=5*16129;
+      const curve=v=>Math.sign(v)*Math.round(Math.abs(v)*q/den);
+      dx=curve(dx);dy=curve(dy);
+    }
+  }
+  return [dx+128,dy+128];
+}
+function aimReady(){
+  return P.slot>=0 && P.currentLive && modeState.current>=0 && P.R.size;
+}
+function aimLegend(){
+  const legend=$("aimLegend");
+  set(legend,"hidden",!aimReady());
+  if(!aimReady())return;
+  const p=P.R.pts,i=(P.R.next+p.length-2)%p.length;
+  const x=p[i],y=p[i+1],aim=aimEstimate(x,y,P.st,modeState.current);
+  const pct=(a,b)=>(Math.hypot(a-128,b-128)*100/128).toFixed(1).replace(".",",")+"%";
+  set($("rawRight"),"textContent",pct(x,y));
+  set($("outRight"),"textContent",aim[0]===128&&aim[1]===128?"No centro":pct(...aim));
+}
+function drawStick(cv,S,which){
+  const drawKey=which+P.st.join()+"|"+C.grid+"|"+modeState.current+"|"+!!P.currentLive;
+  if(!S.dirty && S.key===drawKey && S.center===P.center)return;
+  S.dirty=false;S.key=drawKey;S.center=P.center;
+  const g=cv.getContext("2d"),w=cv.width,c=w/2,R=w/2-14;
+  g.clearRect(0,0,w,w);
+  g.strokeStyle=C.grid;g.lineWidth=1;g.beginPath();g.arc(c,c,R,0,7);g.stroke();
+  g.beginPath();g.moveTo(c-R,c);g.lineTo(c+R,c);g.moveTo(c,c-R);g.lineTo(c,c+R);g.stroke();
+  const k=which==="L"?0:3,dz=Math.max(P.st[k],P.st[k+1]>0?2:0),rc=P.st[k+2];
+  if(dz>0){g.fillStyle="rgba("+C.orange+",.14)";g.strokeStyle="rgba("+C.orange+",.7)";g.beginPath();g.arc(c,c,R*dz/100,0,7);g.fill();g.stroke()}
+  if(rc<100){g.strokeStyle="rgba("+C.orange+",.8)";g.setLineDash([5,4]);g.beginPath();g.arc(c,c,R*rc/100,0,7);g.stroke();g.setLineDash([])}
+  g.strokeStyle="rgba("+C.blue+",.65)";g.lineWidth=2;g.beginPath();let first=1;
+  for(let b=0;b<72;b++){const r=S.bins[b];if(!r){first=1;continue}const a=(b+.5)/72*2*Math.PI-Math.PI,x=c+Math.cos(a)*r*R,y=c+Math.sin(a)*r*R;if(first){g.moveTo(x,y);first=0}else g.lineTo(x,y)}
+  g.stroke();
+  const p=S.pts;
+  if(S.size){
+    g.fillStyle="rgba("+C.teal+",.44)";
+    g.beginPath();
+    for(let i=0;i<S.size;i+=2){
+      if(i&&p[i]===p[i-2]&&p[i+1]===p[i-1])continue;
+      g.rect(c+(p[i]-128)/127.5*R-1,c+(p[i+1]-128)/127.5*R-1,2,2);
+    }
+    g.fill();
+    const last=(S.next+p.length-2)%p.length;
+    const x=c+(p[last]-128)/127.5*R,y=c+(p[last+1]-128)/127.5*R;
+    g.fillStyle="rgb("+C.blue+")";g.beginPath();g.arc(x,y,6,0,7);g.fill();
+    g.strokeStyle=C.dot;g.lineWidth=1.5;g.stroke();
+  }
+  if(which==="R"&&aimReady()){
+    const i=(S.next+p.length-2)%p.length;
+    const aim=aimEstimate(p[i],p[i+1],P.st,modeState.current);
+    const x=c+(aim[0]-128)/127.5*R,y=c+(aim[1]-128)/127.5*R;
+    g.strokeStyle="rgb("+C.teal+")";g.lineWidth=2.5;
+    g.beginPath();g.arc(x,y,10,0,Math.PI*2);g.stroke();
+  }
+  if(P.center){const m=P.center[which];g.strokeStyle="rgb("+C.red+")";g.lineWidth=1.5;g.beginPath();g.arc(c+m.mx/127.5*R,c+m.my/127.5*R,Math.max(3,m.max/127.5*R),0,7);g.stroke()}
+}
+function drawAll(){
+  drawStick($("cvl"),P.L,"L");drawStick($("cvr"),P.R,"R");
+  for(const[T,u,i]of[[P.TL,"ul","il"],[P.TR,"ur","ir"]]){
+    if(T.last!==T.v){$(i).style.transform="scaleX("+T.v/255+")";T.last=T.v}
+    if(T.lo!==T.min||T.hi!==T.max){
+      $(u).style.transform=T.max>=T.min?"translateX("+T.min/255*100+"%) scaleX("+(T.max-T.min)/255+")":"scaleX(0)";
+      T.lo=T.min;T.hi=T.max;
+    }
+  }
+  /* text changes make the browser lay the page out again: at most 4 times a second */
+  const now=performance.now();if(now-(P.tt||0)<250){P.tp=1;return}P.tt=now;P.tp=0;
+  aimLegend();
+  const cl=circ(P.L),cr=circ(P.R);
+  set($("sl"),"textContent",txtStick(P.L,cl,"L"));set($("sr"),"textContent",txtStick(P.R,cr,"R"));
+  const covs=[cl,cr].filter(x=>x.cov>=0.6);
+  if(covs.length){const e=Math.max(...covs.map(x=>x.err));$("mci").dataset.t=e.toFixed(1)+"%";badge($("mci"),grade(e,6,11,16));
+    set($("mcis"),"textContent","erro médio da borda (0% = círculo perfeito)");P.circ=e}
+  const moved=[[P.L,cl],[P.R,cr]].filter(x=>x[1].cov>=0.6).map(x=>Math.min(x[0].vx.size,x[0].vy.size));
+  if(covs.length)stSugShow();
+  if(moved.length){const res=Math.min(...moved);$("mre").dataset.t=res+" níveis";badge($("mre"),gradeHi(res,200,120,60));set($("mres"),"textContent","valores diferentes por eixo (máx. 256)");P.res=res}
+  for(const[T,id]of[[P.TL,"tl"],[P.TR,"tr"]])
+    set($(id),"textContent",T.max>=T.min?"faixa "+T.min+"–"+T.max+(T.min<=2&&T.max>=250?" ✓":"")+" · "+T.lv.size+(T.lv.size===1?" nível":" níveis"):"–");
+  score();
+}
+function txtStick(S,c,w){
+  let t=c.cov>0?"borda coberta "+Math.round(c.cov*100)+"%"+(c.cov>=0.6?" · erro "+c.err.toFixed(1)+"%":""):"gire encostando na borda";
+  if(P.center){const m=P.center[w];t+=" · centro ±"+(m.max/127.5*100).toFixed(1)+"%"}
+  return t;
+}
+$("tcenter").onclick=()=>centerStart();
+function centerStart(){
+  if((P.slot<0&&P.gi<0)||P.run)return;P.run=[];P.centerAt=performance.now()+250;$("tmsg").textContent="Medindo… não toque nos analógicos.";$("tcenter").disabled=true;
+  P.centerTimer=setTimeout(()=>{const s=P.run;P.run=0;$("tcenter").disabled=false;
+    if(s.length<16){$("tmsg").textContent="Poucos dados: alguns controles só enviam quando algo muda. Toque num botão durante a medição.";return}
+    const res={};
+    for(const[w,o]of[["L",0],["R",2]]){let sx=0,sy=0,n=0,mx=0;for(let i=o;i<s.length;i+=4){sx+=s[i]-128;sy+=s[i+1]-128;n++}
+      sx/=n;sy/=n;for(let i=o;i<s.length;i+=4)mx=Math.max(mx,Math.hypot(s[i]-128,s[i+1]-128));res[w]={mx:sx,my:sy,max:mx}}
+    const worst=Math.max(res.L.max,res.R.max)/127.5*100;
+    if(worst>30){$("tmsg").textContent="Um analógico se mexeu durante a medição. Solte os dois e meça de novo.";return}
+    P.center=res;P.drift=worst;
+    $("aimCenter").disabled=P.slot<0||Math.ceil(res.R.max*100/128)>30;
+    $("mdr").dataset.t=worst.toFixed(1)+"%";badge($("mdr"),grade(worst,3,6,10));
+    $("mdrs").textContent="maior distância do centro com o analógico solto";
+    P.sug=P.sug||{};for(const w of["L","R"]){const m=res[w].max/127.5*100;P.sug[w+"dz"]=m>3?Math.min(30,Math.ceil(m+2)):0}
+    stSugShow();
+    $("tmsg").textContent="Centro medido. Desvio máximo à direita de "+(res.R.max*100/128).toFixed(1).replace(".",",")+"%.";P.dirty=1;drawAll()},3000)}
+/* stick settings: dead zone, anti-dead zone, reach for each stick; slider value, label and the blue part of the track */
+const ST_DEF=[0,0,100,0,0,100];
+function stShow(st){P.st=st.slice();for(let i=0;i<6;i++){const e=$("st"+i),v=st[i],lo=+e.min,hi=+e.max;e.value=v;$("sv"+i).textContent=v+"%";e.style.setProperty("--p",((v-lo)/(hi-lo)*100).toFixed(1)+"%")}}
+for(let i=0;i<6;i++){const e=$("st"+i);e.oninput=()=>{const st=P.st.slice();st[i]=+e.value;stShow(st);P.dirty=1};e.onchange=()=>stSave(P.st)}
+async function stSave(st){
+  if(OFF)return;
+  P.stRev=(P.stRev||0)+1;
+  P.stNext=st.slice();
+  stShow(st);
+  P.dirty=1;
+  if(P.stBusy)return;
+  P.stBusy=1;
+  try{
+    while(P.stNext){
+      const value=P.stNext;
+      P.stNext=null;
+      try{
+        const r=await api("POST","/api/sticks?v="+value.join(","));
+        if(!P.stNext&&value.join()===P.st.join()){
+          stShow(r.st);
+          $("stinfo").textContent="Ajuste aplicado.";
+        }
+      }catch(e){$("stinfo").textContent="Não foi possível salvar."}
+    }
+  }finally{P.stBusy=0}
+}
+$("aimCenter").onclick=()=>{
+  if(!P.center||P.slot<0||P.stBusy||OFF)return;
+  const dz=Math.ceil(P.center.R.max*100/128);
+  if(dz>30)return;
+  if(confirm("Usar zona morta de "+dz+"%, anti-zona morta de 0% e alcance de 100% no analógico direito de todos os controles do AnyPad?"))stSave(P.st.slice(0,3).concat([dz,0,100]));
+};
+/* suggestions: dead zone from "Medir centro", reach from how far each stick went along the edge */
+function reachOf(S){const b=S.bins.filter(r=>r>0).sort((a,c)=>a-c);if(b.length<43)return null;const q=b[Math.floor(b.length/4)];return q<0.97?Math.max(50,Math.floor(q*100)):100}
+function stSugShow(){const s=P.sug||{},t=[];
+  for(const[w,n,S]of[["L","esquerdo",P.L],["R","direito",P.R]]){const r=S?reachOf(S):null;if(r!==null)s[w+"rc"]=r;const a=[];
+    if(s[w+"dz"]!==undefined)a.push(s[w+"dz"]?"zona morta "+s[w+"dz"]+"%":"sem zona morta");if(s[w+"rc"]!==undefined)a.push("alcance "+s[w+"rc"]+"%");if(a.length)t.push(n+": "+a.join(", "))}
+  P.sug=t.length?s:null;set($("dzrec"),"textContent",t.length?"Sugestão para este controle — "+t.join(" · ")+".":"");set($("stsug"),"disabled",!t.length)}
+$("stsug").onclick=()=>{const s=P.sug;if(!s)return;const st=P.st.slice();
+  [["L",0],["R",3]].forEach(([w,k])=>{if(s[w+"dz"]!==undefined)st[k]=s[w+"dz"];if(s[w+"rc"]!==undefined)st[k+2]=s[w+"rc"]});stSave(st)};
+$("stoff").onclick=()=>stSave(ST_DEF);
+/* pad commands while test mode is on (the pad cannot click the page then) */
+const B_LEFT=0x80,B_RIGHT=0x20,B_TRI=0x1000,B_SQR=0x8000;
+function padKeys(b){
+  const down=b&~(P.pb||0);P.pb=b;
+  if(!TM.on||TM.slot!==P.slot||tab!=="prec"||!down)return;
+  if(down&B_SQR)centerStart();
+  if(down&B_TRI){precReset();$("tmsg").textContent="Testes recomeçados."}
+  if(down&(B_LEFT|B_RIGHT)){const d=down&B_RIGHT?1:-1,st=P.st.slice();st[0]=Math.max(0,Math.min(30,st[0]+d));st[3]=Math.max(0,Math.min(30,st[3]+d));stSave(st)}
+}
+/* ---------- vibration test ---------- */
+let vibT=0;
+async function vib(s,w){
+  const i=$("vinfo");clearTimeout(vibT);
+  if(P.gi>=0){const g=gpGet(P.gi),a=g&&g.vibrationActuator;
+    if(!a||!a.playEffect){i.textContent="Este navegador não deixa a página vibrar este controle (no PC, Chrome e Edge costumam deixar).";return}
+    i.textContent="Vibrando…";
+    try{const r=await a.playEffect("dual-rumble",{duration:900,strongMagnitude:s/255,weakMagnitude:w/255});
+      i.textContent=r==="complete"?"O navegador mandou vibrar. Se não sentiu nada, ele não sabe vibrar este controle.":"O navegador não confirmou a vibração."}
+    catch(e){i.textContent="O navegador recusou a vibração para este controle."}
+    return}
+  if(P.slot<0){i.textContent="Escolha um controle no topo.";return}
+  const slot=P.slot;
+  try{const r=await api("POST","/api/rumble?slot="+slot+"&s="+s+"&w="+w);
+    i.textContent=r.ok?"Comando enviado (cerca de 1 s). Se não vibrou, o motor deste controle não responde por Bluetooth.":"Este controle não tem vibração pelo AnyPad (só PS4 e Xbox).";
+    if(r.ok)vibT=setTimeout(()=>api("POST","/api/rumble?slot="+slot+"&s=0&w=0").catch(()=>{}),900)}
+  catch(e){i.textContent="Sem resposta do AnyPad."}
+}
+$("vs").onclick=()=>vib(255,0);$("vw").onclick=()=>vib(0,255);$("vb").onclick=()=>vib(200,200);
+/* ---------- test mode: the PS5 ignores the tested pad ---------- */
+const TM={on:0,slot:-1,t0:0,timer:0,msg:""},TM_MAX=120000;
+const TM_WHY={1:"O modo teste terminou porque a página ficou sem responder.",2:"Você saiu do modo teste pelo controle.",3:"Modo teste desligado.",4:"O modo teste desliga sozinho depois de 2 minutos. Ligue de novo se precisar."};
+function testUI(){
+  const on=!!TM.on,bar=$("testbar");bar.classList.toggle("live",on);
+  set($("tstart"),"hidden",on);set($("tstop"),"hidden",!on);set($("tkeys"),"hidden",!(on&&tab==="prec"));
+  if(on){const left=Math.max(0,Math.ceil((TM_MAX-(Date.now()-TM.t0))/1000));
+    set($("tinfo"),"textContent","Ligado no J"+(TM.slot+1)+" · Segure PS ou L3 + R3 por 2 s para sair. Fim em "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+".")}
+  else if(TM.msg)set($("tinfo"),"textContent",TM.msg);
+}
+$("tstart").onclick=async()=>{
+  const s=+$("pslot").value;
+  if(!$("pslot").value||!Number.isInteger(s)||s<0||TM.on||TM.starting)return;
+  TM.starting=true;$("tstart").disabled=true;
+  try{const r=await api("POST","/api/testmode?slot="+s+"&on=2");
+    if(r.on){dg("teste","J"+(s+1)+" ligado");TM.on=1;TM.slot=s;TM.t0=Date.now();TM.msg="";window.scrollTo(0,0);pairedKey="";testUI();scheduleRefresh();TM.timer=setTimeout(testTick,1000);
+      if(document.hidden||$("pslot").value!==String(s))testOff(3,true)}}
+  catch(e){TM.msg="Não foi possível ligar o modo teste.";testUI()}
+  finally{TM.starting=false;srcSync()}
+};
+$("tstop").onclick=()=>testOff(3,true);
+async function testTick(){
+  clearTimeout(TM.timer);if(!TM.on)return;
+  if(Date.now()-TM.t0>=TM_MAX)return testOff(4,true);
+  try{const r=await api("POST","/api/testmode?slot="+TM.slot+"&on=1");if(!r.on)return testOff(r.why||1,false)}catch(e){}
+  if(!TM.on)return;
+  testUI();TM.timer=setTimeout(testTick,1000);
+}
+async function testOff(why,send){
+  const slot=TM.slot;if(!TM.on)return;TM.on=0;clearTimeout(TM.timer);TM.msg=TM_WHY[why]||TM_WHY[3];testUI();dg("teste","J"+(slot+1)+" desligado: "+TM.msg);
+  if(send){try{await api("POST","/api/testmode?slot="+slot+"&on=0")}catch(e){}}
+}
+window.addEventListener("pagehide",()=>{if(TM.on)try{fetch("/api/testmode?slot="+TM.slot+"&on=0",{method:"POST",headers:{"X-AnyPad":"1"},keepalive:true})}catch(e){}});
+function score(){
+  const parts=[];
+  if(P.hz)parts.push(Math.min(1,P.hz/250));
+  if(P.jit!==undefined)parts.push(Math.max(0,1-P.jit/30));
+  if(P.drift!==undefined)parts.push(Math.max(0,1-P.drift/15));
+  if(P.circ!==undefined)parts.push(Math.max(0,1-P.circ/25));
+  if(P.res)parts.push(Math.min(1,P.res/220));
+  const v=parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0,rv=$("ringv"),da=(v/100*226).toFixed(1)+" 999",
+    cl=!parts.length?"gn":v>=85?"ga":v>=70?"gb":v>=50?"gc":"gd";
+  if(rv.getAttribute("stroke-dasharray")!==da)rv.setAttribute("stroke-dasharray",da);
+  if(rv.getAttribute("class")!==cl)rv.setAttribute("class",cl);
+  set($("ringt"),"textContent",parts.length?String(v):"–");
+  set($("sct"),"textContent",parts.length?"Nota de precisão: "+(v>=85?"excelente":v>=70?"boa":v>=50?"regular":"fraca")+" ("+parts.length+"/5 testes)":"Nota de precisão");
+}
+/* ---------- appearance: automatic (follows the device), dark or light ---------- */
+const TH_KEY="anypad-theme",mqLight=window.matchMedia&&!/PlayStation/i.test(navigator.userAgent)?matchMedia("(prefers-color-scheme: light)"):null;
+let thMem="auto";
+function thPref(){let v=thMem;try{v=localStorage.getItem(TH_KEY)||thMem}catch(e){}return v==="dark"||v==="light"?v:"auto"}
+function thApply(){
+  const p=thPref(),t=p==="auto"?(mqLight&&mqLight.matches?"light":"dark"):p,de=document.documentElement;
+  de.setAttribute("data-theme",t);
+  for(const b of $("theme").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.v===p));
+  const s=getComputedStyle(de),v=n=>s.getPropertyValue(n).trim();
+  C.grid=v("--c-grid");C.dot=v("--c-dot");C.blue=v("--blue-rgb");C.teal=v("--teal-rgb");C.orange=v("--orange-rgb");C.red=v("--red-rgb");
+  $("tcol").setAttribute("content",v("--bar-color"));
+  P.dirty=1;if(tab==="prec")drawAll()}
+$("theme").onclick=e=>{const b=e.target.closest&&e.target.closest("button");if(!b||!b.dataset.v)return;
+  thMem=b.dataset.v;try{localStorage.setItem(TH_KEY,thMem)}catch(x){}thApply()};
+if(mqLight){const f=()=>{if(thPref()==="auto")thApply()};if(mqLight.addEventListener)mqLight.addEventListener("change",f);else if(mqLight.addListener)mqLight.addListener(f)}
+thApply();
+/* effects: light (the PS5 default, set before the first paint) or full */
+function fxNow(){return document.documentElement.getAttribute("data-fx")==="leve"?"leve":"completo"}
+function fxShow(){const f=fxNow();for(const b of $("fx").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.v===f))}
+$("fx").onclick=e=>{const b=e.target.closest&&e.target.closest("button");if(!b||!b.dataset.v)return;
+  try{localStorage.setItem("anypad-fx",b.dataset.v)}catch(x){}document.documentElement.setAttribute("data-fx",b.dataset.v);fxShow();lens();dg("página","efeitos "+b.dataset.v)};
+fxShow();
+/* ---------- buttons ---------- */
+$("retry").onclick=()=>post("/api/retry");
+$("pair").onclick=()=>post("/api/pair");
+$("pairps4").onclick=()=>post("/api/pair/ps4");
+$("pairstop").onclick=()=>post("/api/pair/stop");
+$("bind").onchange=async()=>{const b=$("bind");try{b.value=(await api("POST","/api/bind?mode="+b.value)).mode;$("bindinfo").textContent="Vale para o próximo controle conectado."}catch(e){$("bindinfo").textContent="Não foi possível salvar."}};
+$("tp").onchange=async()=>{const t=$("tp");try{t.value=(await api("POST","/api/touchpad?mode="+t.value)).tp;$("tpinfo").textContent="Salvo. Já vale."}catch(e){$("tpinfo").textContent="Não foi possível salvar."}};
+/* DualShock 4 report interval in ms (0: the AnyPad's default, 4 ms) */
+function ds4Show(v){const s=$("ds4");v=v===4?0:v;
+  if(![...s.options].some(o=>+o.value===v))s.appendChild(new Option(Math.round(1000/v)+" por segundo ("+v+" ms)",String(v)));s.value=String(v)}
+$("ds4").onchange=async()=>{const t=$("ds4");try{ds4Show((await api("POST","/api/ds4rate?v="+t.value)).ds4);$("ds4info").textContent="Salvo. Já vale."}catch(e){$("ds4info").textContent="Não foi possível salvar."}};
+/* how often a state goes to the PS5 (0: 4 ms, 1: 8 ms, 2: 16 ms, 3: every one), link tuning (0 on, 1 off) */
+$("btl").onchange=async()=>{const t=$("btl");try{t.value=(await api("POST","/api/btlink?v="+t.value)).btlink;$("btlinfo").textContent="Salvo. Já vale."}catch(e){$("btlinfo").textContent="Não foi possível salvar."}};
+$("bty").onchange=async()=>{const t=$("bty");try{t.value=(await api("POST","/api/btyield?v="+t.value)).btyield;$("btyinfo").textContent="Salvo. Já vale."}catch(e){$("btyinfo").textContent="Não foi possível salvar."}};
+function guardText(r){
+  if(r.btyield) return "Liberação para o DualSense desativada.";
+  if(r.pending < 0) return "Aguardando o Bluetooth do PS5.";
+  if(r.guard && (r.pending || r.stopping)) return "Liberando o Bluetooth para o PS5. Leituras pendentes · "+(r.pending+(r.stopping||0));
+  if(r.guard===3 && r.early) return "Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em "+r.left+" s.";
+  if(r.guard===3 && r.auto) return "Se o DualSense ainda não conectou, aperte PS de novo. O controle de PS4 volta em "+r.left+" s.";
+  if(r.guard===3) return "Aperte PS no DualSense. O controle de PS4 volta em "+r.left+" s.";
+  if(r.guard===1) return "Eventos liberados para o PS5. O controle de PS4 continua enviando comandos.";
+  if(r.guard===2) return "Bluetooth liberado para o PS5.";
+  if(r.left) return "Pausa para o DualSense. Faltam "+r.left+" s.";
+  if(r.listen) return "Pressione PS no controle de PS4 salvo. Faltam "+r.listen+" s.";
+  return "O AnyPad está usando os eventos Bluetooth.";
+}
+let activeWindow=0, resuming=false;
+async function bluetoothStatus(s){
+  try{
+    const r=await api("GET","/api/btsys");
+    if(!busy && document.activeElement!==$("bty"))$("bty").value=r.btyield;
+    $("protect").hidden=!r.shared;
+    activeWindow=r.shared && r.guard===3 && r.left>0 && s.running && !s.pairing ? r.windows : 0;
+    $("homeProtect").classList.toggle("empty",!r.shared);
+    $("connProtect").classList.toggle("empty",!r.shared);
+    $("protect").classList.toggle("window",!!activeWindow);
+    $("windowTrack").hidden=$("clock").hidden=!activeWindow;
+    if(activeWindow){
+      set($("clock"),"textContent",r.left+" s");
+      $("windowFill").style.transform="scaleX("+Math.min(1,r.left/(r.early?12:15))+")";
+    }
+    $("resumeRow").hidden=!activeWindow;
+    $("resume").disabled=!activeWindow || resuming || !!r.pending || !!r.stopping;
+    $("pairinfo").hidden=!!r.shared && !(s.pairing>0) && !r.btyield;
+    $("btf").disabled=!!r.shared;
+    if(r.shared){
+      $("btf").value="1";
+      set($("btfinfo"),"textContent","Marvell 1286:2059 · interface 0");
+      set($("fnHelp"),"textContent","Neste chip o AnyPad usa sempre a interface 0. A preferência anterior continua salva.");
+      set($("guardHelp"),"textContent","Com o controle de PS4 ativo, o AnyPad pode pausá-lo por 12 s ao detectar o fechamento de um canal Bluetooth ou por 15 s ao detectar uma tentativa de conexão. Há pelo menos 8 s entre pausas automáticas. Outros aparelhos também podem acionar a pausa.");
+      set($("btyinfo"),"textContent",r.pending>=0?"Leituras de eventos pendentes no AnyPad · "+r.pending:"");
+      set($("protectStatus"),"textContent",s.pairing>0?"Busca em andamento. Aguarde para reconectar o DualSense.":guardText(r));
+      $("reconnectRow").hidden=!s.running || s.pairing>0 || (s.pads||[]).length>0 || !(s.paired||[]).length || !!r.btyield || r.pending<0;
+      $("listen").disabled=!!r.listen && !r.left;
+      $("reserveRow").hidden=r.guard!==1 || !s.running || s.pairing>0;
+      $("reserve").disabled=!!r.pending;
+      $("pair").disabled=$("pairps4").disabled=r.guard===3||s.pairing>0||s.bluetooth!=="ok";
+    }else{
+      if(r.func>=0)set($("btfinfo"),"textContent","Função em uso · "+r.func);
+      set($("btyinfo"),"textContent",r.pauses+" pausas · "+r.sys_ev+" eventos do PS5 vistos");
+    }
+  }catch(e){
+    activeWindow=0;
+    $("resume").disabled=$("resumeRow").hidden=$("clock").hidden=$("windowTrack").hidden=true;
+    $("protect").classList.remove("window");
+    set($("protectStatus"),"textContent","Estado do Bluetooth indisponível.");
+    $("listen").disabled=true;
+    $("reserve").disabled=true;
+  }
+}
+$("listen").onclick=async()=>{
+  $("listen").disabled=true;
+  try{
+    await api("POST","/api/listen");
+    $("protectStatus").textContent="Pressione PS no controle de PS4 salvo nos próximos 20 segundos.";
+  }catch(e){
+    $("protectStatus").textContent="Não foi possível iniciar a reconexão.";
+    $("listen").disabled=false;
+  }finally{polling.btAt=0;scheduleRefresh()}
+};
+$("resume").onclick=async()=>{
+  if(!activeWindow || resuming || $("resume").disabled)return;
+  resuming=true;
+  $("resume").disabled=true;
+  try{
+    await api("POST","/api/resume?id="+activeWindow);
+    $("resumeRow").hidden=true;
+    $("protectStatus").textContent="Retomando o controle de PS4…";
+  }catch(e){
+    $("protectStatus").textContent="Confira a contagem. A pausa pode já ter terminado.";
+  }finally{
+    resuming=false;
+    polling.btAt=0;scheduleRefresh();
+  }
+};
+$("reserve").onclick=async()=>{
+  $("reserve").disabled=true;
+  try{
+    await api("POST","/api/dualsense");
+    $("reserveRow").hidden=true;
+    $("protectStatus").textContent="Liberando o Bluetooth para o DualSense…";
+  }catch(e){
+    $("protectStatus").textContent="A pausa não começou. Confira o estado do controle de PS4.";
+    $("reserve").disabled=false;
+  }finally{polling.btAt=0;scheduleRefresh()}
+};
+$("btf").onchange=async()=>{const t=$("btf");try{t.value=(await api("POST","/api/btfunc?v="+t.value)).btfunc;$("fnHelp").textContent="Salvo. Vale quando o AnyPad abrir o Bluetooth de novo."}catch(e){$("fnHelp").textContent="Não foi possível salvar."}};
+$("exit").onclick=()=>{try{window.close()}catch(e){}
+  setTimeout(()=>{if(history.length>1)history.back()},250);
+  setTimeout(()=>{$("exithint").textContent="Se a página continuar aberta, aperte PS para voltar ao menu do console."},800)};
+$("stop").onclick=async()=>{if(!confirm("Encerrar o AnyPad PS5? Os controles conectados por ele serão desconectados."))return;
+  try{await api("POST","/api/stop")}catch(e){}setStatus("encerrando","off")};
+$("showlog").onclick=async()=>{const pre=$("log");
+  if(!pre.hidden){pre.hidden=true;$("showlog").textContent="Ver log";return}
+  try{pre.textContent=await api("GET","/api/log")}catch(e){return}
+  pre.hidden=false;pre.scrollTop=pre.scrollHeight;$("showlog").textContent="Ocultar log"};
+$("downloadlog").onclick=async()=>{try{const x=await api("GET","/api/log"),u=URL.createObjectURL(new Blob([x],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");
+  a.href=u;a.download="anypad.log";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+  catch(e){setStatus("não foi possível baixar o log","off")}};
+document.addEventListener("visibilitychange",()=>{
+  clearTimeout(polling.timer);
+  clearTimeout(gpTimer);
+  settingsSerial++;
+  if(document.hidden){
+    stopPrecision();
+    if(TM.on)testOff(3,true);
+    return;
+  }
+  t0=performance.now();
+  frames=0;
+  polling.btAt=0;
+  scheduleRefresh();
+  scheduleGamepads();
+  if(tab==="prec")precStart();
+  if(tab==="conn"||tab==="prec")loadSettings(tab);
+  lens();
+});
+/* ---------- the report ---------- */
+function dgMask(t){return t.replace(/\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/gi,m=>"xx:xx:xx:xx:"+m.slice(-5))}
+function dgTime(t){const d=new Date(t),z=n=>String(n).padStart(2,"0");return z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds())}
+function dgLines(ev){return ev.map(e=>dgTime(e.t)+"  "+e.k+(e.n>1?"  ×"+e.n+" (até "+dgTime(e.t2)+")":""))}
+async function dgReport(){
+  const L=[],yn=b=>b?"sim":"não",d=new Date(),get=async p=>{try{return await api("GET",p)}catch(e){return null}};
+  const css=window.CSS&&CSS.supports,th=document.documentElement.getAttribute("data-theme");
+  L.push("AnyPad PS5 — relatório de diagnóstico");
+  L.push("gerado: "+d.toLocaleString("pt-BR")+" · página aberta há "+Math.round((Date.now()-DG.t0)/60000)+" min");
+  L.push("página: "+($("ver").textContent||"?")+" · "+(OFF?"arquivo offline":location.host));
+  L.push("navegador: "+navigator.userAgent);
+  L.push("efeitos: "+(fxNow()==="leve"?"leves":"completos"));
+  L.push("tela: "+screen.width+"x"+screen.height+" · janela "+innerWidth+"x"+innerHeight+" · escala "+(window.devicePixelRatio||1)+" · tema "+(th==="light"?"claro":"escuro")+" ("+{auto:"automático",dark:"escolhido escuro",light:"escolhido claro"}[thPref()]+")");
+  L.push("recursos: Gamepad API "+yn(!!navigator.getGamepads)+" · backdrop-filter "+yn(css&&(CSS.supports("backdrop-filter","blur(1px)")||CSS.supports("-webkit-backdrop-filter","blur(1px)")))+
+    " · replaceChildren nativo "+yn(!Element.prototype.replaceChildren.toString().includes("textContent"))+" · localStorage "+yn((()=>{try{localStorage.setItem("anypad-t","1");localStorage.removeItem("anypad-t");return true}catch(e){return false}})())+
+    " · página segura "+yn(window.isSecureContext)+" · área de transferência "+yn(!!(navigator.clipboard&&window.isSecureContext)));
+  if(!OFF){
+    const s=await get("/api/state"),b=await get("/api/bind"),tp=await get("/api/touchpad"),d4=await get("/api/ds4rate"),sd=await get("/api/send"),bl=await get("/api/btlink"),by=await get("/api/btsys"),bf=await get("/api/btfunc");
+    const savedSt=await get("/api/sticks"),actualSt=savedSt&&savedSt.st||P.st;
+    L.push("","== AnyPad ==");
+    if(s){L.push("estado: Bluetooth "+s.bluetooth+(s.reason?" ("+s.reason+")":"")+" · "+(s.running?"em execução":"parado")+" · pareando "+(s.pairing>0?s.pairing+" s"+(s.pair_classic?" (PS4)":""):"não"));
+      const pads=s.pads||[];L.push("controles do AnyPad: "+(pads.length?"":"nenhum"));
+      for(const p of pads)L.push("  J"+p.slot+" "+(p.profile||"?")+" "+(p.vid||"")+":"+(p.pid||"")+" "+(p.addr||"")+(p.battery!==undefined?" · bateria "+p.battery+"%"+(p.charging?" carregando":""):"")+" · botões agora: "+((p.buttons||[]).join(" ")||"nenhum"));
+      L.push("pareados: "+((s.paired||[]).map(x=>(x.vid||"")+":"+(x.pid||"")+" "+x.addr+(x.le?" LE":"")+(x.connected?" (conectado)":"")).join(" | ")||"nenhum"))}
+    else L.push("estado: o AnyPad não respondeu");
+    L.push("ajustes: quem usa "+(b?b.mode:"?")+" · touchpad "+(tp?tp.tp:"?")+" · PS4 a cada "+(d4?(d4.ds4||4)+" ms":"?")+" · analógicos "+["E","D"].map((n,i)=>n+" zona morta "+actualSt[i*3]+"% anti "+actualSt[i*3+1]+"% alcance "+actualSt[i*3+2]+"%").join(" / ")+(P.hz?" · taxa medida na Precisão "+Math.round(P.hz)+" Hz":""));
+    L.push("envio ao PS5: "+(sd?["padrão (4 ms)","até 125/s","até 60/s","todas","rápido (2 ms)","mira fina (2 ms)"][sd.send]:"?")+" · ajuste do Bluetooth: "+(bl?(bl.btlink?"desligado":"ligado"):"?"));
+    L.push("Bluetooth do PS5 visto pelo AnyPad: "+(by?"liberar para o DualSense "+(by.btyield?"não":"sim")+" · pausas "+by.pauses+" · janelas do DualSense "+(by.windows||0)+(by.left?" (agora, mais "+by.left+" s)":"")+" · do PS5 "+by.sys_ev+" eventos, "+by.sys_acl+" dados · do AnyPad "+by.own_ev+" eventos, "+by.own_acl+" dados":"?")+
+      " · função salva: "+(bf?["automático","0","1"][bf.btfunc]:"?")+", em uso "+(by&&by.func>=0?by.func+" de "+by.nfunc:"nenhuma"));
+    if(by&&by.shared)L.push("Marvell 1286:2059 · "+guardText(by)+" Leituras de eventos pendentes · "+by.pending);
+    if(s)for(const p of s.pads||[]){const q=await get("/api/precision?slot="+p.slot+"&since=999999999");
+      if(q&&q.sm!==undefined)L.push("  J"+p.slot+" "+q.hz+" leituras/s · rajadas "+q.bp+"% (maior "+q.bm+") · trocadas "+q.rp+"% · entregues "+q.ns+"/s · no AnyPad "+(q.da/1000).toFixed(1)+" ms (máx "+(q.dm/1000).toFixed(1)+
+        ") · entrega "+(q.ca/1000).toFixed(2)+" ms (máx "+(q.cm/1000).toFixed(1)+") · link "+(q.lk?linkTxt(q)+" · economia "+q.sn+"× · papel "+q.ro+" · política "+q.lp+" · QoS "+q.qs+" "+q.ql+" µs · passo "+q.ts:"não clássico"))}
+    L.push("atualização da página: "+(DG.hz?DG.hz.toFixed(0)+" vezes por segundo":"—")+(DG.maxGap?" · maior parada "+(DG.maxGap/1000).toFixed(1)+" s":"")+" · notas enviadas ao log "+DG.notes);
+    L.push("pedidos (vezes · falhas · lentos · média · máximo):");
+    for(const k of Object.keys(DG.st).sort()){const x=DG.st[k];L.push("  "+k+"  "+x.n+" · "+x.fail+" · "+x.slow+" · "+Math.round(x.sum/x.n)+" ms · "+Math.round(x.max)+" ms"+(x.last?" · último erro: "+x.last:""))}
+  }
+  const gps=gpList();L.push("","== Controles neste aparelho (navegador) ==");
+  if(!gps.length)L.push("nenhum (aperte um botão do controle para o navegador mostrar)");
+  for(const g of gps)L.push(g.index+": "+g.id+" · mapping "+(g.mapping||"nenhum")+" · "+g.buttons.length+" botões · "+g.axes.length+" eixos"+(g.vibrationActuator?" · vibra":""));
+  L.push("","== Eventos desta visita ("+DG.ev.length+") ==");L.push.apply(L,DG.ev.length?dgLines(DG.ev):["nenhum"]);
+  if(DG.prev.length){L.push("","== Eventos da visita anterior ("+DG.prev.length+") ==");L.push.apply(L,dgLines(DG.prev))}
+  if(!OFF){let log=null;try{log=await api("GET","/api/log")}catch(e){}
+    const ll=log?String(log).replace(/\s+$/,"").split("\n"):[];
+    L.push("","== Log do AnyPad (últimas "+Math.min(150,ll.length)+" de "+ll.length+" linhas) ==");
+    L.push.apply(L,log===null?["o AnyPad não respondeu"]:ll.slice(-150))}
+  return dgMask(L.join("\n"))+"\n";
+}
+if(!OFF)$("dgurl").textContent="http://"+location.host;
+/* the "open it on a phone" tip is for the PS5 browser only */
+if(!/PlayStation/i.test(navigator.userAgent))$("dgps5").hidden=true;
+$("dgmake").onclick=async()=>{const b=$("dgmake"),t=$("dgtext");b.disabled=true;$("dginfo").textContent="Gerando…";
+  try{t.value=await dgReport();t.hidden=false;$("dgcopy").disabled=$("dgsave").disabled=false;
+    $("dginfo").textContent="Pronto: "+t.value.split("\n").length+" linhas. Agora toque em Copiar."}
+  catch(e){$("dginfo").textContent="Não deu para gerar: "+dgErr(e)}
+  b.disabled=false};
+$("dgcopy").onclick=async()=>{const t=$("dgtext");let ok=false;
+  if(navigator.clipboard&&window.isSecureContext)try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}
+  if(!ok){t.focus();t.select();try{t.setSelectionRange(0,t.value.length)}catch(e){}try{ok=document.execCommand("copy")}catch(e){}}
+  $("dginfo").textContent=ok?"Copiado. Cole o texto na conversa.":"Não deu para copiar sozinho. O texto está selecionado: copie pelo menu do aparelho."};
+$("dgsave").onclick=()=>{const u=URL.createObjectURL(new Blob([$("dgtext").value],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");
+  a.href=u;a.download="anypad-relatorio.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$("dgclear").onclick=()=>{DG.ev=[];DG.prev=[];DG.sent.clear();try{localStorage.removeItem(DG_KEY)}catch(e){}
+  $("dgtext").hidden=true;$("dgtext").value="";$("dgcopy").disabled=$("dgsave").disabled=true;$("dginfo").textContent="Eventos apagados."};
+dg("página","aberta · "+innerWidth+"x"+innerHeight+" · "+navigator.userAgent.slice(0,140),1);
+lens();loop();gpLoop();
+</script>
+</body>
+</html>
