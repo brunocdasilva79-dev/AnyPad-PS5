@@ -122,6 +122,11 @@ Teste-local.html    página para testar controles no navegador
 fonte/              código, base binária, scripts e testes
 ```
 
-## Créditos
+## Créditos e licença
 
-Baseado no AnyPad original (binário fix6). Este repositório guarda as melhorias feitas em cima dele.
+O **AnyPad PS5** foi criado por **[sinfiltros](https://github.com/sinfiltros/AnyPad-PS5)**
+(X/Twitter: [@elmonomalvad0](https://x.com/elmonomalvad0)). Esta é uma versão modificada,
+feita em cima do binário fix6 do AnyPad: as mudanças estão em `fonte/work/src/` e são descritas
+acima.
+
+Como o original, esta versão é distribuída sob a **GPL-3.0-or-later**. Veja [LICENSE](LICENSE).
