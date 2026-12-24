@@ -15,15 +15,15 @@ async function fetch(path,opts){
   if(opts.method==='POST'){
     posts.push(path);
     if(!failure){
-      if(path==='/api/resume?id=2')Object.assign(model,{guard:1,left:0,early:0,auto:0});
+      if(path==='/api/resume?id=2')Object.assign(model,{guard:1,left:0,why:0});
       if(path==='/api/listen')Object.assign(model,{guard:0,listen:20,pending:40});
-      if(path==='/api/dualsense')Object.assign(model,{guard:3,left:30,total:30,windows:1,seen:0});
+      if(path==='/api/dualsense')Object.assign(model,{guard:3,why:3,left:30,total:30,windows:1,seen:0});
     }
   }
   const failed=failure && path!=='/api/state';
   return {ok:!failed,status:failed?409:200,json:async()=>({'/api/state':state,'/api/btsys':model,'/api/btfunc':{btfunc:2}}[path]||{ok:1})}
 }
-const noop=()=>{},ctx=vm.createContext({$,document:{},setTimeout,clearTimeout,fetch,AbortController,performance,OFF:false,busy:0,dg:noop,dgApi:noop,dgState:noop,slotsOption:noop,syncSlots:noop,TM:{on:0},fxNow:()=>"leve",lastActivity:-2000,tab:'conn',frames:0,t0:performance.now(),npads:0,lastPads:[],DG:{}});
+const noop=()=>{},L=(t,...a)=>t.replace(/\{(\d)\}/g,(m,i)=>a[i]),ctx=vm.createContext({$,L,document:{},setTimeout,clearTimeout,fetch,AbortController,performance,OFF:false,busy:0,dg:noop,dgApi:noop,dgState:noop,slotsOption:noop,syncSlots:noop,TM:{on:0},fxNow:()=>"leve",lastActivity:-2000,tab:'conn',frames:0,t0:performance.now(),npads:0,lastPads:[],DG:{}});
 const part=(a,b)=>{assert(js.includes(a)&&js.includes(b)&&js.indexOf(b)>js.indexOf(a));return js.slice(js.indexOf(a),js.indexOf(b))};
 vm.runInContext(part('function set(e,k,v)','/* ---------- diagnostics')+part('function setStatus(txt,cls)','async function loop()')+part('function guardText(r)','$("exit").onclick'),ctx);
 ctx.scheduleRefresh=noop;
@@ -38,43 +38,40 @@ async function refresh(text){
  assert.equal($("btf").value,'1');assert($('btf').disabled);
  assert(!$('protect').hidden&&!$('reconnectRow').hidden&&$('reserveRow').hidden);
  await $('listen').onclick();await refresh('Faltam 20 s.');assert($('listen').disabled);
- state.pads=[{slot:0}];Object.assign(model,{guard:1,listen:0,pending:1});
- await refresh('Leituras pendentes');assert($('reserve').disabled);
- model.pending=0;await refresh('Eventos liberados para o PS5.');
+ state.pads=[{slot:0}];Object.assign(model,{guard:1,listen:0,pending:-1});
+ await refresh('Aguardando o Bluetooth do PS5.');assert($('reserve').disabled);
+ model.pending=0;await refresh('DualSense livre para conectar.');
  assert($('reconnectRow').hidden&&!$('reserveRow').hidden&&!$('reserve').disabled);
- await $('reserve').onclick();await refresh('Aperte PS no DualSense. O controle de PS4 volta em 30 s.');
+ await $('reserve').onclick();await refresh('Aperte PS no DualSense. Os controles do AnyPad voltam em 30 s.');
  assert.equal($('windowFill').style.transform,'scaleX(1)');
  assert($('reserveRow').hidden&&$('pair').disabled);
- Object.assign(model,{guard:1,left:0});await refresh('Eventos liberados para o PS5.');
+ Object.assign(model,{guard:1,left:0,why:0});await refresh('DualSense livre para conectar.');
  assert(!$('pair').disabled&&!$('reserve').disabled);
- Object.assign(model,{guard:3,left:20,total:20,auto:1,windows:2,early:1,pending:0,stopping:3});await refresh('Leituras pendentes · 3');
- assert($('resume').disabled);
- assert(!$('clock').hidden);assert.equal($('clock').textContent,'20 s');assert.equal($('windowFill').style.transform,'scaleX(1)');
- model.stopping=0;await refresh('Pausa antecipada. Aperte PS no DualSense. O controle de PS4 volta em 20 s.');
- assert($('reserveRow').hidden&&$('pair').disabled);
- Object.assign(model,{guard:1,left:0,auto:0});await refresh('Eventos liberados para o PS5.');
- assert(!$('pair').disabled&&!$('reserve').disabled&&!$('reserveRow').hidden);
- assert($('resumeRow').hidden);
- Object.assign(model,{guard:3,left:5,total:45,auto:1,early:0,windows:2});
- await refresh('Se o DualSense ainda não conectou, aperte PS de novo.');
- assert(!$('resumeRow').hidden&&!$('resume').disabled);
- assert.equal($('clock').textContent,'5 s');
- await $('resume').onclick();await refresh('Eventos liberados para o PS5.');
- assert($('resumeRow').hidden);
- assert($('clock').hidden);assert($('windowTrack').hidden);
- Object.assign(model,{guard:3,left:9,total:30,auto:0,early:0,seen:1,windows:3});
- await refresh('O PS5 encontrou o DualSense. O controle de PS4 volta em 9 s.');
+ for(const [why,text] of [[1,'Aperte PS de novo no DualSense.'],[2,'O PS5 está desligando um controle.'],[4,'O PS5 está desligando um controle.'],
+   [5,'Um controle está conectando ao PS5.'],[6,'Aperte PS de novo no DualSense.'],[8,'Aperte PS de novo no DualSense.']]){
+   Object.assign(model,{guard:3,left:2,total:3,why,windows:2});await refresh(text+' Os controles do AnyPad voltam em 2 s.');
+   assert($('reserveRow').hidden&&$('pair').disabled&&!$('resumeRow').hidden&&!$('resume').disabled);
+ }
+ assert(!$('clock').hidden);assert.equal($('clock').textContent,'2 s');assert.equal($('windowFill').style.transform,'scaleX(0.6666666666666666)');
+ await $('resume').onclick();await refresh('DualSense livre para conectar.');
+ assert($('resumeRow').hidden&&$('clock').hidden&&$('windowTrack').hidden&&!$('pair').disabled&&!$('reserveRow').hidden);
+ Object.assign(model,{guard:3,left:9,total:30,why:6,seen:1,windows:3});
+ await refresh('O PS5 encontrou o DualSense. Os controles do AnyPad voltam em 9 s.');
  assert.equal($('windowFill').style.transform,'scaleX(0.3)');
- Object.assign(model,{guard:1,left:0,seen:0});await refresh('Eventos liberados para o PS5.');
+ Object.assign(model,{guard:1,left:0,seen:0,why:0});await refresh('DualSense livre para conectar.');
  assert.deepEqual(posts,['/api/listen','/api/dualsense','/api/resume?id=2']);
- failure=true;await $('reserve').onclick();assert($('protectStatus').textContent.includes('A pausa não começou'));
- await refresh('indisponível');assert($('reserve').disabled);
+ /* another kind of pad: AnyPad holds the events, and the button works too */
+ Object.assign(model,{guard:0});await refresh('O AnyPad está usando o Bluetooth.');assert(!$('reserveRow').hidden&&!$('reserve').disabled);
+ model.guard=2;await refresh('Bluetooth liberado para o PS5.');assert($('reserveRow').hidden);model.guard=1;
+ failure=true;await $('reserve').onclick();assert($('protectStatus').textContent.includes('Não deu certo agora'));
+ await refresh('Sem resposta do AnyPad');assert($('reserve').disabled);
  failure=false;state.pairing=4;await refresh('Busca em andamento');assert($('reserveRow').hidden&&!$('pairinfo').hidden);
- state.pairing=0;model.btyield=1;model.guard=0;await refresh('desativada');
+ state.pairing=0;model.btyield=1;model.guard=0;await refresh('desativada');assert($('reserveRow').hidden);
  model.shared=0;await ctx.refresh();assert($('protect').hidden&&!$('btf').disabled);
  ctx.tab='pads';ctx.npads=1;ctx.lastActivity=-3000;assert.equal(ctx.refreshDelay(),140);
- ctx.lastActivity=performance.now();assert.equal(ctx.refreshDelay(),55);
- ctx.TM.on=1;assert.equal(ctx.refreshDelay(),40);ctx.TM.on=0;
+ ctx.lastActivity=performance.now();assert.equal(ctx.refreshDelay(),48);
+ ctx.TM.on=1;assert.equal(ctx.refreshDelay(),48);ctx.TM.on=0;
+ ctx.fxNow=()=>"completo";assert.equal(ctx.refreshDelay(),40);ctx.fxNow=()=>"leve";
  ctx.npads=0;assert.equal(ctx.refreshDelay(),800);
  console.log('panel transitions and headers passed. Original script count',scripts.length)
 })().catch(e=>{console.error(e);process.exit(1)})

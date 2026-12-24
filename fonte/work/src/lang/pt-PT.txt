@@ -1,0 +1,115 @@
+# Português (Portugal): pt-BR.txt com estas palavras e linhas mudadas
+s|Controle|Comando
+s|Controles|Comandos
+s|controle|comando
+s|controles|comandos
+s|Aperte|Prima
+s|aperte|prima
+s|Baixar|Transferir
+s|baixar|transferir
+s|do PS5|da PS5
+s|no PS5|na PS5
+s|ao PS5|à PS5
+s|o PS5|a PS5
+s|O PS5|A PS5
+s|pelo PS5|pela PS5
+s|pelo próprio PS5|pela própria PS5
+s|usuário|utilizador
+s|celular|telemóvel
+s|Salvo|Guardado
+s|salvo|guardado
+s|salvar|guardar
+s|parear|emparelhar
+s|pareado|emparelhado
+s|Pareados|Emparelhados
+s|pareados|emparelhados
+s|pareamento|emparelhamento
+s|Buscar|Procurar
+s|Busca|Procura
+s|busca|procura
+s|tela|televisão
+s|Ajuste|Afinação
+3|Ligar
+47|Mexa os analógicos, meça o centro e depois rode-os encostados à borda.
+56|rode os analógicos na borda
+62|Ligação Bluetooth
+68|Repor ajustes
+83|Definições dos comandos
+91|Create passa a touchpad
+93|Com “Create + Options juntos”, os dois fazem o clique do touchpad e cada um continua a funcionar sozinho.
+96|O AnyPad pede essa taxa ao comando, mas alguns modelos ignoram-na. Veja em “Precisão” e volte aos 250 Hz se o Bluetooth ficar instável.
+107|DualSense em conjunto com o AnyPad
+108|Libertar o Bluetooth para o DualSense
+109|Não libertar
+123|O AnyPad continua a funcionar.
+125|Desliga os comandos. Encerre antes de executar outro ELF.
+137|Ligue um comando
+141|Ligado
+142|Desligado
+154|A operação falhou
+170|Nenhum comando ligado
+173|razoável
+174|mau
+181|comando BLE ou ainda a ligar
+202|Pedido enviado. Se não vibrou, este comando não responde à vibração.
+204|Saiu do teste com o comando.
+205|Modo de teste desligado.
+209|Não resultou desta vez. Tente de novo.
+211|Libertação para o DualSense desativada.
+220|Bluetooth libertado para a PS5.
+225|Procura em curso. O DualSense só se liga depois dela.
+227|Se a página continuar aberta, prima PS para voltar ao menu da consola.
+228|Encerrar o AnyPad? Os comandos ligados por ele serão desligados.
+5|A ligar…
+7|Tentar de novo
+8|Voltar a ligar um comando guardado
+11|Modo de teste
+12|Comando a testar
+15|Teste os botões sem navegar pela PS5. Mantenha PS premido 2 s para sair.
+22|Prima para abrir o centro de controlo. Mantenha premido para voltar ao início.
+25|Para testar um comando no telemóvel ou PC, ligue-o ao aparelho por cabo ou Bluetooth e prima um botão.
+36|O número mede só o tempo dentro do AnyPad. O ecrã e o jogo somam o atraso deles.
+45|Prima cada gatilho até 255 e solte até voltar a 0.
+78|Parar procura
+79|Para emparelhar o comando de PS4, retire o cabo e mantenha SHARE + PS premidos até a luz piscar. Depois, inicie a procura.
+80|Outros comandos e nova ligação
+81|Ligue-o pela própria PS5. Se ele não voltar, toque em “Priorizar DualSense por 30 s” e prima PS nele.
+87|Outro utilizador com sessão iniciada
+88|Se a escolha de utilizador fechar sozinha, use “PS5 pergunta” e volte a ligar o comando com um perfil diferente do DualSense ou como convidado.
+103|Mantém o comando de PS4 sempre ativo no rádio. “Máximo” reserva parte do rádio para ele e pode impedir o DualSense de se ligar. Depois de mudar, volte a ligar o comando.
+115|No automático, a PS5 fica no escuro e os outros aparelhos usam o tema deles.
+121|Transferir registo
+120|Ver registo
+127|O relatório junta as falhas da página, os comandos e o fim do registo, sempre em português. Os endereços Bluetooth saem ocultos.
+135|A carregar
+138|Ligue um comando neste aparelho e prima um botão.
+145|Esquecer {0}? Terá de o emparelhar de novo.
+147|A iniciar…
+149|A procurar… {0} s. Ative o emparelhamento no comando.
+152|Sem ligação
+157|Este navegador não mostra comandos nesta página. Use o Chrome ou o Edge, ou abra o ficheiro Teste-local.html do zip.
+167|A aplicar…
+182|a receber dados
+192|A medir… não toque nos analógicos.
+194|Um analógico mexeu-se. Solte os dois e meça de novo.
+201|A vibrar…
+207|O comando desligou-se e o teste terminou.
+208|Mantenha PS ou L3 + R3 premidos 2 s para sair.
+210|Vale para o próximo comando que se ligar.
+212|À espera do Bluetooth da PS5.
+214|A PS5 está a desligar um comando.
+215|Um comando está a ligar-se à PS5.
+219|O DualSense pode ligar-se. O comando de PS4 continua a funcionar.
+223|O AnyPad está a usar o Bluetooth.
+229|A encerrar…
+230|Ocultar registo
+238|A ligação Bluetooth caiu.
+n1|AnyPad: parou porque a PS5 entrou em repouso.
+n2|AnyPad: não foi possível abrir o registo (erro %d).
+n3|AnyPad: a procurar durante %d s. Coloque o comando em modo de emparelhamento.
+n10|AnyPad: %s ligado, mas sem comando virtual. Veja o registo.
+n11|AnyPad: %s ligado.
+n12|AnyPad %s\nSite: %s (ou Multimédia > AnyPad)
+n14|AnyPad: comando %d desligado.
+n15|AnyPad: a ligação Bluetooth caiu.
+n16|AnyPad: prima de novo o botão PS do DualSense.

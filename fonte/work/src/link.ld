@@ -29,7 +29,7 @@ SECTIONS {
   . = 0x163e0;
   .fxlo6 : { *(.text.fx_route) }
   ASSERT(. <= 0x171d0, "Web routes do not fit")
-  . = 0x20500;
+  . = 0x1f620;
   .fx : { *(.text .text.*) }
   ASSERT(. <= 0x24000, "Controller changes exceed the text segment")
   .fxdata : { *(.data .data.*) }

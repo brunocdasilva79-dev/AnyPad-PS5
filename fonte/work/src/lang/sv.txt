@@ -1,0 +1,254 @@
+1|Handkontroller
+2|Precision
+3|Anslut
+4|System
+5|Ansluter…
+6|Ingen Bluetooth
+7|Försök igen
+8|Anslut en sparad handkontroll
+9|Fortsätt nu
+10|Prioritera DualSense i 30 s
+11|Testläge
+12|Handkontroll att testa
+13|Starta test
+14|Avsluta test
+15|Testa knapparna utan att styra PS5. Håll in PS i 2 s för att avsluta.
+16|Mät mitten
+17|Börja om
+18|Dödzon
+19|Parkopplade
+20|Genvägar och hjälp
+21|PS-knappen
+22|Tryck för att öppna kontrollcentret. Håll in för att gå till startskärmen.
+23|Generiska handkontroller
+24|L3 + R3 går till startskärmen och L3 + △ öppnar snabbmenyn. På PS4-handkontrollen är de här kombinationerna fria för spelet.
+25|Om du vill testa en handkontroll på mobilen eller datorn ansluter du den till enheten med kabel eller Bluetooth och trycker på en knapp.
+26|Siktets respons
+27|Standard
+28|Snabb
+29|Finsikte
+30|Gäller alla handkontroller i AnyPad.
+31|Fördröjning i AnyPad
+32|Referens
+33|Spara mätning
+34|Så jämför du profilerna
+35|Rör spaken i ”Standard” och tryck på ”Spara mätning”. Gör om det i ”Snabb” eller ”Finsikte” och jämför. Om responsen blir ostadig går du tillbaka till standard.
+36|Siffran mäter bara tiden inne i AnyPad. Skärmen och spelet lägger till sin egen fördröjning.
+37|Om siktet rör sig av sig självt mäter du mitten och ökar höger dödzon.
+38|Spakar
+39|Släpp spakarna och tryck på ”Mät mitten”.
+40|Vänster
+41|Höger
+42|Höger in
+43|Beräknat ut
+44|Avtryckare och knappar
+45|Tryck in varje avtryckare till 255 och släpp tills den är tillbaka på 0.
+46|Precisionsbetyg
+47|Rör spakarna, mät mitten och snurra dem sedan längs kanten.
+48|Uppdateringsfrekvens
+49|rör en spak hela tiden
+50|Tid mellan mätningar
+51|medel
+52|min–max
+53|Avvikelse i mitten
+54|använd ”Mät mitten”
+55|Rundhet
+56|snurra spakarna längs kanten
+57|Upplösning
+58|olika värden per axel (max 256)
+59|Mätningar i klump
+60|hur många som når AnyPad samtidigt
+61|från ankomst till leverans till PS5
+62|Bluetooth-anslutning
+63|Spakinställningar
+64|Anti-dödzon
+65|Räckvidd
+66|Justera höger mitt
+67|Använd förslagen
+68|Nollställ
+69|Dödzonen hindrar rörelse i vila. Om siktet hoppar sätter du höger anti-dödzon till 0% och räckvidden till 100%.
+70|Vibration
+71|Stark motor
+72|Svag motor
+73|Båda
+74|Fungerar med PS4- och Xbox-handkontroller. Spel skickar ingen vibration den här vägen.
+75|Ny handkontroll
+76|Sök efter PS4-handkontroll
+77|Sök efter handkontroller
+78|Avbryt sökning
+79|För att parkoppla PS4-handkontrollen drar du ur kabeln och håller in SHARE + PS tills lampan blinkar. Starta sedan sökningen.
+80|Andra handkontroller och återanslutning
+81|Anslut den via själva PS5. Om den inte kommer tillbaka trycker du på ”Prioritera DualSense i 30 s” och sedan på PS på den.
+82|Slå på parkoppling på handkontrollen och tryck på ”Sök efter handkontroller”. Avbryt sökningen när du är klar.
+83|Inställningar för handkontroller
+84|Vem som använder handkontrollen
+85|Automatiskt (huvudanvändaren)
+86|PS5 frågar
+87|En annan inloggad användare
+88|Om användarvalet stängs av sig självt väljer du ”PS5 frågar” och ansluter handkontrollen igen med en annan profil än DualSense eller som gäst.
+89|Pekplattans knapp
+90|Av
+91|Create blir pekplattan
+92|Create + Options samtidigt
+93|Med ”Create + Options samtidigt” ger de två ett klick på pekplattan, och var för sig fungerar de som vanligt.
+94|PS4-handkontrollens respons
+95|Max
+96|AnyPad ber handkontrollen om den här frekvensen, men vissa modeller struntar i det. Kolla under ”Precision” och gå tillbaka till 250 Hz om Bluetooth blir ostadigt.
+97|Sändning till PS5
+98|Varje mätning
+99|”Snabb” och ”Finsikte” för siktet snabbare tillbaka till mitten. Om responsen blir ostadig går du tillbaka till standard. Jämför profilerna under ”Precision”.
+100|Bluetooth-justering
+101|På
+102|stör DualSense
+103|Håller PS4-handkontrollen ständigt aktiv på radion. ”Max” reserverar en del av radion åt den och kan hindra DualSense från att ansluta. Anslut handkontrollen igen efter ändringen.
+104|Bluetooth-gränssnitt
+105|Automatiskt
+106|Gäller nästa gång AnyPad öppnar Bluetooth.
+107|DualSense tillsammans med AnyPad
+108|Frigör Bluetooth för DualSense
+109|Frigör inte
+110|När DualSense slås på eller av släpper AnyPad Bluetooth, och dess handkontroller stannar i några sekunder. Om DualSense inte kommer tillbaka trycker du på PS på den igen.
+111|Språk
+112|Utseende
+113|Mörkt
+114|Ljust
+115|Med automatiskt är PS5 mörk och andra enheter följer sitt eget tema.
+116|Lätta effekter
+117|Alla effekter
+118|Lätta effekter är standard på PS5.
+119|AnyPad på PS5
+120|Visa logg
+121|Ladda ner logg
+122|Lämna sidan
+123|AnyPad fortsätter att köras.
+124|Avsluta AnyPad
+125|Kopplar från handkontrollerna. Avsluta innan du kör en annan ELF.
+126|Diagnostik
+127|Rapporten samlar sidans fel, handkontrollerna och slutet av loggen, alltid på portugisiska. Bluetooth-adresser är dolda.
+128|Skapa rapport
+129|Kopiera
+130|Ladda ner .txt
+131|Rensa händelser
+132|Handkontroll
+133|Testas
+134|Nedtryckta knappar
+135|Laddar
+136|Batteri
+137|Anslut en handkontroll
+138|Slå på en handkontroll på den här enheten och tryck på en knapp.
+139|Tryck på PS på en parkopplad handkontroll eller starta sökningen för att lägga till en ny.
+140|Inga sparade handkontroller.
+141|Ansluten
+142|Frånkopplad
+143|Tryck på PS
+144|Glöm
+145|Glömma {0}? Du måste parkoppla den igen.
+146|Version {0}
+147|Startar…
+148|Körs
+149|Söker… {0} s. Slå på parkoppling på handkontrollen.
+150|Starta sökningen och sätt handkontrollen i parkopplingsläge.
+151|Lokalt test
+152|Ingen anslutning
+153|Fel på sidan
+154|Kommandot misslyckades
+155|På den här enheten
+156|kontrollera knapparna
+157|Den här webbläsaren visar inga handkontroller på den här sidan. Använd Chrome eller Edge, eller öppna filen Teste-local.html i zip-filen.
+158|Tryck en gång på varje knapp: den blir grön när den fungerar.
+159|Alla knappar fungerar ✓
+160|kvar
+161|Normal kurva, skickas var 4:e ms.
+162|Skickas var {0}:e ms. Välj en profil ovan om du vill ändra.
+163|Varje mätning skickas direkt när den kommer. I klump kan de samlas på hög i PS5.
+164|Samma känslighet, men siktet går snabbare tillbaka till mitten.
+165|Mjukare små rörelser och snabb återgång till mitten. Den största räckvidden ändras inte.
+166|Aktiv
+167|Tillämpar…
+168|Det gick inte att spara.
+169|Inget svar från AnyPad
+170|Ingen handkontroll ansluten
+171|utmärkt
+172|bra
+173|okej
+174|dåligt
+175|Mätningen avbröts.
+176|Handkontrollen försvann. Tryck på en knapp på den för att få tillbaka den.
+177|I vänteläge
+178|Sparläge
+179|bara för handkontroller i AnyPad
+180|största klumpen: {0} · skickat till PS5: {1}/s
+181|BLE-handkontroll eller ansluter fortfarande
+182|tar emot data
+183|handkontrollen är stilla: rör en spak
+184|mäts av webbläsaren, som kan begränsa
+185|mycket snabb respons
+186|bra att spela med
+187|kan kännas fördröjt
+188|fel längs kanten (0% = perfekt cirkel)
+189|kant
+190|fel
+191|mitten
+192|Mäter… rör inte spakarna.
+193|För lite data. Tryck på en knapp under mätningen.
+194|En spak rörde sig. Släpp båda och mät igen.
+195|största avståndet från mitten med släppt spak
+196|Mitten är mätt.
+197|Sparat. Gäller redan.
+198|Använda {0}% dödzon, 0% anti-dödzon och 100% räckvidd för höger spak på alla handkontroller i AnyPad?
+199|Förslag
+200|Den här webbläsaren kan inte få handkontrollen att vibrera.
+201|Vibrerar…
+202|Kommandot skickat. Om den inte vibrerade svarar den här handkontrollen inte på vibration.
+203|Testet avslutades eftersom sidan slutade svara.
+204|Du lämnade testet med handkontrollen.
+205|Testläget är av.
+206|Testet stängs av av sig självt efter 2 minuter.
+207|Handkontrollen kopplades från och testet avslutades.
+208|Håll in PS eller L3 + R3 i 2 s för att avsluta.
+209|Det gick inte den här gången. Försök igen.
+210|Gäller nästa handkontroll som ansluts.
+211|Frigöring för DualSense är avstängd.
+212|Väntar på PS5-konsolens Bluetooth.
+213|PS5 hittade DualSense.
+214|PS5 stänger av en handkontroll.
+215|En handkontroll ansluter till PS5.
+216|Tryck på PS på DualSense.
+217|Tryck på PS på DualSense igen.
+218|Handkontrollerna i AnyPad är tillbaka om {0} s.
+219|DualSense kan ansluta. PS4-handkontrollen fortsätter att fungera.
+220|Bluetooth är fritt för PS5.
+221|Paus för DualSense. {0} s kvar.
+222|Tryck på PS på den sparade PS4-handkontrollen. {0} s kvar.
+223|AnyPad använder Bluetooth.
+224|På det här chippet använder AnyPad alltid gränssnitt 0.
+225|Sökning pågår. DualSense kan ansluta först efteråt.
+226|Används
+227|Om sidan är kvar trycker du på PS för att gå tillbaka till konsolens meny.
+228|Avsluta AnyPad? Handkontroller som är anslutna via AnyPad kopplas från.
+229|Avslutar…
+230|Dölj logg
+231|Om du vill kopiera från mobilen öppnar du {0} i samma nätverk och går till System.
+232|Klart. Tryck nu på ”Kopiera”.
+233|Kopierat.
+234|Texten är markerad: kopiera den via enhetens meny.
+235|Händelserna är rensade.
+236|Kunde inte skapa virtuella handkontroller.
+237|Bluetooth svarar inte.
+238|Bluetooth-anslutningen bröts.
+n1|AnyPad: stoppades eftersom PS5 gick in i viloläge.
+n2|AnyPad: kunde inte öppna loggen (fel %d).
+n3|AnyPad: söker i %d s. Sätt handkontrollen i parkopplingsläge.
+n4|AnyPad: Bluetooth är redo. Parkopplade handkontroller: %d
+n5|AnyPad: kunde inte starta. Den kanske redan är igång (fel %d).
+n6|AnyPad: avslutad.
+n7|AnyPad: kunde inte skapa virtuella handkontroller.
+n8|AnyPad: kunde inte skapa /data/anypad (fel %d).
+n9|AnyPad %s: webbsidan startade inte. Se anypad.log.
+n10|AnyPad: %s ansluten, men utan virtuell handkontroll. Se loggen.
+n11|AnyPad: %s ansluten.
+n12|AnyPad %s\nSida: %s (eller Media > AnyPad)
+n13|AnyPad: Bluetooth svarar inte.
+n14|AnyPad: handkontroll %d frånkopplad.
+n15|AnyPad: Bluetooth-anslutningen bröts.
+n16|AnyPad: tryck på PS-knappen på DualSense igen.

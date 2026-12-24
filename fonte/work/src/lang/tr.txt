@@ -1,0 +1,254 @@
+1|Kontrolcüler
+2|Hassasiyet
+3|Bağlan
+4|Sistem
+5|Bağlanıyor…
+6|Bluetooth yok
+7|Yeniden dene
+8|Kayıtlı kontrolcüyü bağla
+9|Şimdi sürdür
+10|30 sn DualSense'e öncelik ver
+11|Test modu
+12|Test edilecek kontrolcü
+13|Testi başlat
+14|Testten çık
+15|Düğmeleri PS5'te gezinmeden dene. Çıkmak için PS düğmesini 2 sn basılı tut.
+16|Merkezi ölç
+17|Baştan başla
+18|Ölü bölge
+19|Eşleştirilmiş
+20|Kısayollar ve yardım
+21|PS düğmesi
+22|Denetim merkezini açmak için bas. Ana ekrana dönmek için basılı tut.
+23|Genel kontrolcüler
+24|L3 + R3 ana ekrana döner, L3 + △ hızlı menüyü açar. PS4 kontrolcüsünde bu birleşimler oyuna bırakılır.
+25|Bir kontrolcüyü telefonda ya da PC'de denemek için onu o cihaza kabloyla veya Bluetooth ile bağla ve bir düğmeye bas.
+26|Nişan tepkisi
+27|Varsayılan
+28|Hızlı
+29|İnce nişan
+30|AnyPad'in tüm kontrolcüleri için geçerlidir.
+31|AnyPad içindeki gecikme
+32|Karşılaştırma
+33|Ölçümü işaretle
+34|Profiller nasıl karşılaştırılır
+35|“Varsayılan” profilde çubuğu oynat ve “Ölçümü işaretle”ye dokun. “Hızlı” veya “İnce nişan” ile tekrarla ve karşılaştır. Tepki kararsızlaşırsa varsayılana dön.
+36|Bu sayı yalnızca AnyPad içindeki süreyi ölçer. Ekran ve oyun kendi gecikmesini ekler.
+37|Nişan kendi kendine kayıyorsa merkezi ölç ve sağ ölü bölgeyi artır.
+38|Analog çubuklar
+39|Çubukları bırak ve “Merkezi ölç”e dokun.
+40|Sol
+41|Sağ
+42|Sağ giriş
+43|Tahmini çıkış
+44|Tetikler ve düğmeler
+45|Her tetiğe 255'e kadar bas ve 0'a dönene kadar bırak.
+46|Hassasiyet puanı
+47|Çubukları oynat, merkezi ölç, sonra kenar boyunca çevir.
+48|Güncelleme hızı
+49|bir çubuğu durmadan oynat
+50|Ölçümler arası süre
+51|ortalama
+52|en az–en çok
+53|Merkezde sapma
+54|“Merkezi ölç”ü kullan
+55|Dairesellik
+56|çubukları kenar boyunca çevir
+57|Çözünürlük
+58|eksen başına farklı değer (en çok 256)
+59|Toplu gelen ölçümler
+60|AnyPad'e aynı anda kaç tane geliyor
+61|gelişinden PS5'e verilene kadar
+62|Bluetooth bağlantısı
+63|Çubuk ayarı
+64|Anti-ölü bölge
+65|Menzil
+66|Sağ merkezi ayarla
+67|Önerileri kullan
+68|Ayarları sıfırla
+69|Ölü bölge, dururken hareketi önler. Nişan sıçrıyorsa sağ anti-ölü bölgeyi %0, menzili %100 yap.
+70|Titreşim
+71|Güçlü motor
+72|Zayıf motor
+73|İkisi
+74|PS4 ve Xbox kontrolcüleriyle çalışır. Oyunlar buradan titreşim göndermez.
+75|Yeni kontrolcü
+76|PS4 kontrolcüsü ara
+77|Kontrolcü ara
+78|Aramayı durdur
+79|PS4 kontrolcüsünü eşleştirmek için kabloyu çıkar ve ışık yanıp sönene kadar SHARE + PS'yi basılı tut. Sonra aramayı başlat.
+80|Diğer kontrolcüler ve yeniden bağlanma
+81|Onu doğrudan PS5'ten bağla. Geri gelmezse “30 sn DualSense'e öncelik ver”e dokun ve üzerindeki PS düğmesine bas.
+82|Kontrolcüde eşleştirmeyi aç ve “Kontrolcü ara”ya dokun. Bitince aramayı durdur.
+83|Kontrolcü ayarları
+84|Kontrolcüyü kim kullanıyor
+85|Otomatik (ana kullanıcı)
+86|PS5 sorsun
+87|Oturum açmış başka kullanıcı
+88|Kullanıcı seçimi kendiliğinden kapanıyorsa “PS5 sorsun”u seç ve kontrolcüyü DualSense'inkinden farklı bir profille ya da konuk olarak yeniden bağla.
+89|Dokunmatik yüzey düğmesi
+90|Kapalı
+91|Create dokunmatik yüzey olur
+92|Create + Options birlikte
+93|“Create + Options birlikte” ile ikisi dokunmatik yüzey tıklaması yapar, her biri tek başına da çalışmayı sürdürür.
+94|PS4 kontrolcüsünün tepkisi
+95|En yüksek
+96|AnyPad bu hızı kontrolcüden ister, ama bazı modeller yok sayar. “Hassasiyet”ten kontrol et ve Bluetooth kararsızlaşırsa 250 Hz'e dön.
+97|PS5'e gönderim
+98|Her ölçüm
+99|“Hızlı” ve “İnce nişan” nişanı merkeze daha çabuk döndürür. Tepki kararsızlaşırsa varsayılana dön. Profilleri “Hassasiyet”te karşılaştır.
+100|Bluetooth ayarı
+101|Açık
+102|DualSense'i olumsuz etkiler
+103|PS4 kontrolcüsünü radyoda hep etkin tutar. “En yüksek” radyonun bir bölümünü ona ayırır ve DualSense'in bağlanmasını engelleyebilir. Değişiklikten sonra kontrolcüyü yeniden bağla.
+104|Bluetooth arayüzü
+105|Otomatik
+106|AnyPad Bluetooth'u bir daha açtığında geçerli olur.
+107|AnyPad ile birlikte DualSense
+108|Bluetooth'u DualSense için serbest bırak
+109|Serbest bırakma
+110|DualSense açılırken veya kapanırken AnyPad Bluetooth'u bırakır ve kontrolcüleri birkaç saniye durur. DualSense geri gelmezse üzerindeki PS düğmesine yeniden bas.
+111|Dil
+112|Görünüm
+113|Koyu
+114|Açık
+115|Otomatikte PS5 koyu kalır, diğer cihazlar kendi temasını kullanır.
+116|Hafif efektler
+117|Tam efektler
+118|PS5'te hafif efektler varsayılandır.
+119|PS5'te AnyPad
+120|Günlüğü göster
+121|Günlüğü indir
+122|Sayfadan çık
+123|AnyPad çalışmayı sürdürür.
+124|AnyPad'i kapat
+125|Kontrolcülerin bağlantısını keser. Başka bir ELF çalıştırmadan önce kapat.
+126|Tanılama
+127|Rapor, sayfa hatalarını, kontrolcüleri ve günlüğün sonunu toplar; her zaman Portekizcedir. Bluetooth adresleri gizlenir.
+128|Rapor oluştur
+129|Kopyala
+130|.txt indir
+131|Olayları temizle
+132|Kontrolcü
+133|Test ediliyor
+134|Basılan düğmeler
+135|Şarj oluyor
+136|Pil
+137|Bir kontrolcü bağla
+138|Bu cihazda bir kontrolcü aç ve bir düğmeye bas.
+139|Eşleştirilmiş bir kontrolcüde PS'ye bas ya da yenisini eklemek için aramayı başlat.
+140|Kayıtlı kontrolcü yok.
+141|Bağlı
+142|Bağlı değil
+143|PS'ye bas
+144|Unut
+145|{0} unutulsun mu? Yeniden eşleştirmen gerekecek.
+146|Sürüm {0}
+147|Başlatılıyor…
+148|Çalışıyor
+149|Aranıyor… {0} sn. Kontrolcüde eşleştirmeyi aç.
+150|Aramayı başlat ve kontrolcüyü eşleştirme moduna al.
+151|Yerel test
+152|Bağlantı yok
+153|Sayfada hata
+154|Komut başarısız
+155|Bu cihazda
+156|düğmeleri kontrol et
+157|Bu tarayıcı bu sayfada kontrolcüleri göstermiyor. Chrome veya Edge kullan ya da zip içindeki Teste-local.html dosyasını aç.
+158|Her düğmeye bir kez bas: çalışan düğme yeşil olur.
+159|Tüm düğmeler çalıştı ✓
+160|kalan
+161|Normal eğri, 4 ms'de bir gönderim.
+162|{0} ms'de bir gönderim. Değiştirmek için yukarıdan bir profil seç.
+163|Her ölçüm gelir gelmez gönderilir. Toplu geldiklerinde PS5'te birikebilirler.
+164|Aynı duyarlılık, nişan merkeze daha çabuk döner.
+165|Küçük hareketler daha yumuşak, merkeze dönüş hızlı. En yüksek menzil değişmez.
+166|Etkin
+167|Uygulanıyor…
+168|Kaydedilemedi.
+169|AnyPad yanıt vermiyor
+170|Bağlı kontrolcü yok
+171|mükemmel
+172|iyi
+173|orta
+174|kötü
+175|Ölçüm yarıda kaldı.
+176|Kontrolcü ayrıldı. Geri gelmesi için bir düğmesine bas.
+177|Beklemede
+178|Tasarruf
+179|yalnızca AnyPad kontrolcüleri için
+180|en büyük grup: {0} · PS5'e gönderilen: {1}/sn
+181|BLE kontrolcü ya da hâlâ bağlanıyor
+182|veri geliyor
+183|kontrolcü duruyor: bir çubuğu oynat
+184|tarayıcı ölçüyor, sınırlayabilir
+185|çok hızlı tepki
+186|oyun için iyi
+187|gecikmeli gelebilir
+188|kenardaki hata (%0 = kusursuz daire)
+189|kenar
+190|hata
+191|merkez
+192|Ölçülüyor… çubuklara dokunma.
+193|Veri az. Ölçüm sırasında bir düğmeye bas.
+194|Bir çubuk oynadı. İkisini de bırak ve yeniden ölç.
+195|çubuk bırakıldığında merkeze en büyük uzaklık
+196|Merkez ölçüldü.
+197|Kaydedildi. Şimdiden geçerli.
+198|AnyPad'in tüm kontrolcülerinin sağ çubuğunda %{0} ölü bölge, %0 anti-ölü bölge ve %100 menzil kullanılsın mı?
+199|Öneri
+200|Bu tarayıcı bu kontrolcüyü titreştiremiyor.
+201|Titreşiyor…
+202|Komut gönderildi. Titremediyse bu kontrolcü titreşime yanıt vermiyor.
+203|Sayfa yanıt vermeyi kestiği için test bitti.
+204|Testten kontrolcüyle çıktın.
+205|Test modu kapalı.
+206|Test 2 dakika sonra kendiliğinden kapanır.
+207|Kontrolcünün bağlantısı kesildi ve test bitti.
+208|Çıkmak için PS'yi ya da L3 + R3'ü 2 sn basılı tut.
+209|Bu kez olmadı. Yeniden dene.
+210|Bağlanacak bir sonraki kontrolcü için geçerlidir.
+211|DualSense için serbest bırakma kapalı.
+212|PS5'in Bluetooth'u bekleniyor.
+213|PS5, DualSense'i buldu.
+214|PS5 bir kontrolcüyü kapatıyor.
+215|Bir kontrolcü PS5'e bağlanıyor.
+216|DualSense'te PS'ye bas.
+217|DualSense'te yeniden PS'ye bas.
+218|AnyPad kontrolcüleri {0} sn içinde geri döner.
+219|DualSense bağlanabilir. PS4 kontrolcüsü çalışmayı sürdürür.
+220|Bluetooth, PS5 için serbest.
+221|DualSense için ara verildi. {0} sn kaldı.
+222|Kayıtlı PS4 kontrolcüsünde PS'ye bas. {0} sn kaldı.
+223|AnyPad Bluetooth'u kullanıyor.
+224|Bu çipte AnyPad her zaman 0 numaralı arayüzü kullanır.
+225|Arama sürüyor. DualSense ancak ondan sonra bağlanır.
+226|Kullanımda
+227|Sayfa açık kalırsa konsol menüsüne dönmek için PS'ye bas.
+228|AnyPad kapatılsın mı? Onunla bağlanan kontrolcülerin bağlantısı kesilecek.
+229|Kapatılıyor…
+230|Günlüğü gizle
+231|Telefondan kopyalamak için aynı ağda {0} adresini aç ve Sistem'e gir.
+232|Hazır. Şimdi “Kopyala”ya dokun.
+233|Kopyalandı.
+234|Metin seçili: cihazın menüsünden kopyala.
+235|Olaylar silindi.
+236|Sanal kontrolcü oluşturulamadı.
+237|Bluetooth yanıt vermiyor.
+238|Bluetooth bağlantısı koptu.
+n1|AnyPad: PS5 dinlenme moduna geçtiği için durdu.
+n2|AnyPad: günlük açılamadı (hata %d).
+n3|AnyPad: %d sn aranıyor. Kontrolcüyü eşleştirme moduna al.
+n4|AnyPad: Bluetooth hazır. Eşleştirilmiş kontrolcü: %d
+n5|AnyPad: başlatılamadı. Zaten açık olabilir (hata %d).
+n6|AnyPad: kapatıldı.
+n7|AnyPad: sanal kontrolcü oluşturulamadı.
+n8|AnyPad: /data/anypad oluşturulamadı (hata %d).
+n9|AnyPad %s: web sayfası başlamadı. anypad.log dosyasına bak.
+n10|AnyPad: %s bağlandı, ama sanal kontrolcü yok. Günlüğe bak.
+n11|AnyPad: %s bağlandı.
+n12|AnyPad %s\nSayfa: %s (veya Medya > AnyPad)
+n13|AnyPad: Bluetooth yanıt vermiyor.
+n14|AnyPad: %d numaralı kontrolcünün bağlantısı kesildi.
+n15|AnyPad: Bluetooth bağlantısı koptu.
+n16|AnyPad: DualSense'in PS düğmesine yeniden bas.

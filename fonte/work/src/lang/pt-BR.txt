@@ -1,0 +1,257 @@
+# AnyPad: todos os textos do site, em português (Brasil). Uma linha por texto: número|texto
+# Os outros arquivos desta pasta têm os mesmos números com o texto de cada idioma.
+# {0} e {1} são valores; não mude. As linhas n1 a n16 são os avisos na tela do PS5 (%s e %d também são valores).
+1|Controles
+2|Precisão
+3|Conectar
+4|Sistema
+5|Conectando…
+6|Sem Bluetooth
+7|Tentar novamente
+8|Reconectar controle salvo
+9|Retomar agora
+10|Priorizar DualSense por 30 s
+11|Modo teste
+12|Controle a testar
+13|Iniciar teste
+14|Sair do teste
+15|Teste os botões sem navegar pelo PS5. Segure PS por 2 s para sair.
+16|Medir centro
+17|Recomeçar
+18|Zona morta
+19|Pareados
+20|Atalhos e ajuda
+21|Botão PS
+22|Toque para abrir a central de controle. Segure para voltar ao início.
+23|Controles genéricos
+24|L3 + R3 volta ao início e L3 + △ abre o menu rápido. No controle de PS4, essas combinações ficam livres para o jogo.
+25|Para testar um controle no celular ou PC, conecte-o ao aparelho por cabo ou Bluetooth e aperte um botão.
+26|Resposta da mira
+27|Padrão
+28|Rápido
+29|Mira fina
+30|Vale para todos os controles do AnyPad.
+31|Atraso no AnyPad
+32|Referência
+33|Marcar leitura
+34|Como comparar os perfis
+35|Mexa o analógico em “Padrão” e toque em “Marcar leitura”. Repita em “Rápido” ou “Mira fina” e compare. Se a resposta ficar instável, volte ao padrão.
+36|O número mede só o tempo dentro do AnyPad. A tela e o jogo somam o atraso deles.
+37|Se a mira andar sozinha, meça o centro e aumente a zona morta direita.
+38|Analógicos
+39|Solte os analógicos e toque em “Medir centro”.
+40|Esquerdo
+41|Direito
+42|Entrada direita
+43|Saída estimada
+44|Gatilhos e botões
+45|Pressione cada gatilho até 255 e solte até voltar a 0.
+46|Nota de precisão
+47|Mexa os analógicos, meça o centro e depois gire-os encostando na borda.
+48|Taxa de atualização
+49|mexa um analógico sem parar
+50|Intervalo entre leituras
+51|média
+52|mín–máx
+53|Desvio no centro
+54|use “Medir centro”
+55|Circularidade
+56|gire os analógicos na borda
+57|Resolução
+58|valores diferentes por eixo (máx. 256)
+59|Leituras em rajada
+60|quantas chegam juntas ao AnyPad
+61|da chegada até entregar ao PS5
+62|Conexão Bluetooth
+63|Ajuste dos analógicos
+64|Anti-zona morta
+65|Alcance
+66|Ajustar centro direito
+67|Usar sugestões
+68|Zerar ajustes
+69|A zona morta evita movimento em repouso. Se a mira der um salto, deixe a anti-zona morta direita em 0% e o alcance em 100%.
+70|Vibração
+71|Motor forte
+72|Motor fraco
+73|Os dois
+74|Funciona com controles de PS4 e Xbox. Os jogos não enviam vibração por aqui.
+75|Novo controle
+76|Buscar controle de PS4
+77|Buscar controles
+78|Parar busca
+79|Para parear o controle de PS4, retire o cabo e segure SHARE + PS até a luz piscar. Depois, inicie a busca.
+80|Outros controles e reconexão
+81|Conecte-o pelo próprio PS5. Se ele não voltar, toque em “Priorizar DualSense por 30 s” e aperte PS nele.
+82|Ative o pareamento no controle e toque em “Buscar controles”. Pare a busca quando terminar.
+83|Ajustes dos controles
+84|Quem usa o controle
+85|Automático (usuário principal)
+86|PS5 pergunta
+87|Outro usuário já logado
+88|Se a escolha de usuário fechar sozinha, use “PS5 pergunta” e reconecte o controle com um perfil diferente do DualSense ou como convidado.
+89|Botão do touchpad
+90|Desligado
+91|Create vira touchpad
+92|Create + Options juntos
+93|Com “Create + Options juntos”, os dois fazem o clique do touchpad e cada um continua funcionando sozinho.
+94|Resposta do controle de PS4
+95|Máximo
+96|O AnyPad pede essa taxa ao controle, mas alguns modelos a ignoram. Confira em “Precisão” e volte para 250 Hz se o Bluetooth ficar instável.
+97|Envio ao PS5
+98|Todas as leituras
+99|“Rápido” e “Mira fina” trazem a mira de volta ao centro mais depressa. Se a resposta ficar instável, volte ao padrão. Compare os perfis em “Precisão”.
+100|Ajuste do Bluetooth
+101|Ligado
+102|atrapalha o DualSense
+103|Mantém o controle de PS4 sempre ativo no rádio. “Máximo” reserva parte do rádio para ele e pode impedir o DualSense de conectar. Depois de mudar, reconecte o controle.
+104|Interface Bluetooth
+105|Automático
+106|Vale na próxima vez que o AnyPad abrir o Bluetooth.
+107|DualSense junto com o AnyPad
+108|Liberar o Bluetooth para o DualSense
+109|Não liberar
+110|Quando o DualSense liga ou desliga, o AnyPad solta o Bluetooth, e os controles dele param por alguns segundos. Se o DualSense não voltar, aperte PS nele de novo.
+111|Idioma
+112|Aparência
+113|Escuro
+114|Claro
+115|No automático, o PS5 fica no escuro e os outros aparelhos usam o tema deles.
+116|Efeitos leves
+117|Efeitos completos
+118|Os efeitos leves são o padrão no PS5.
+119|AnyPad no PS5
+120|Ver log
+121|Baixar log
+122|Sair da página
+123|O AnyPad continua funcionando.
+124|Encerrar AnyPad
+125|Desconecta os controles. Encerre antes de executar outro ELF.
+126|Diagnóstico
+127|O relatório junta as falhas da página, os controles e o fim do log, sempre em português. Os endereços Bluetooth saem mascarados.
+128|Gerar relatório
+129|Copiar
+130|Baixar .txt
+131|Limpar eventos
+132|Controle
+133|Em teste
+134|Botões pressionados
+135|Carregando
+136|Bateria
+137|Conecte um controle
+138|Ligue um controle neste aparelho e aperte um botão.
+139|Aperte PS no controle já pareado ou inicie a busca para adicionar um novo.
+140|Nenhum controle salvo.
+141|Conectado
+142|Desconectado
+143|Pressionar PS
+144|Esquecer
+145|Esquecer {0}? Será preciso parear de novo.
+146|Versão {0}
+147|Iniciando…
+148|Em execução
+149|Buscando… {0} s. Ative o pareamento no controle.
+150|Inicie a busca e coloque o controle em modo de pareamento.
+151|Teste local
+152|Sem conexão
+153|Erro na página
+154|Falha no comando
+155|Neste aparelho
+156|confira os botões
+157|Este navegador não mostra controles nesta página. Use o Chrome ou o Edge, ou abra o arquivo Teste-local.html do zip.
+158|Aperte cada botão uma vez: ele fica verde quando funciona.
+159|Todos os botões funcionaram ✓
+160|faltam
+161|Curva normal, com envio a cada 4 ms.
+162|Envio a cada {0} ms. Para mudar, escolha um perfil acima.
+163|Cada leitura é enviada assim que chega. Em rajadas, elas podem acumular no PS5.
+164|Mesma sensibilidade, com volta mais rápida da mira ao centro.
+165|Movimentos pequenos mais suaves e volta rápida ao centro. O alcance máximo não muda.
+166|Ativo
+167|Aplicando…
+168|Não foi possível salvar.
+169|Sem resposta do AnyPad
+170|Nenhum controle conectado
+171|ótimo
+172|bom
+173|regular
+174|ruim
+175|Medição interrompida.
+176|O controle saiu. Aperte um botão nele para voltar.
+177|Em espera
+178|Economia
+179|só para controles do AnyPad
+180|maior rajada: {0} · enviadas ao PS5: {1}/s
+181|controle BLE ou ainda conectando
+182|recebendo dados
+183|controle parado: mexa um analógico
+184|medido pelo navegador, que pode limitar
+185|resposta muito rápida
+186|boa para jogar
+187|pode parecer atrasado
+188|erro na borda (0% = círculo perfeito)
+189|borda
+190|erro
+191|centro
+192|Medindo… não toque nos analógicos.
+193|Poucos dados. Aperte um botão durante a medição.
+194|Um analógico se mexeu. Solte os dois e meça de novo.
+195|maior distância do centro com o analógico solto
+196|Centro medido.
+197|Salvo. Já vale.
+198|Usar zona morta de {0}%, anti-zona morta de 0% e alcance de 100% no analógico direito de todos os controles do AnyPad?
+199|Sugestão
+200|Este navegador não consegue vibrar este controle.
+201|Vibrando…
+202|Comando enviado. Se não vibrou, este controle não responde à vibração.
+203|O teste terminou porque a página parou de responder.
+204|Você saiu do teste pelo controle.
+205|Modo teste desligado.
+206|O teste desliga sozinho depois de 2 minutos.
+207|O controle desconectou e o teste terminou.
+208|Segure PS ou L3 + R3 por 2 s para sair.
+209|Não deu certo agora. Tente de novo.
+210|Vale para o próximo controle conectado.
+211|Liberação para o DualSense desativada.
+212|Aguardando o Bluetooth do PS5.
+213|O PS5 encontrou o DualSense.
+214|O PS5 está desligando um controle.
+215|Um controle está conectando ao PS5.
+216|Aperte PS no DualSense.
+217|Aperte PS de novo no DualSense.
+218|Os controles do AnyPad voltam em {0} s.
+219|DualSense livre para conectar. O controle de PS4 continua funcionando.
+220|Bluetooth liberado para o PS5.
+221|Pausa para o DualSense. Faltam {0} s.
+222|Aperte PS no controle de PS4 salvo. Faltam {0} s.
+223|O AnyPad está usando o Bluetooth.
+224|Neste chip, o AnyPad usa sempre a interface 0.
+225|Busca em andamento. O DualSense só conecta depois dela.
+226|Em uso
+227|Se a página continuar aberta, aperte PS para voltar ao menu do console.
+228|Encerrar o AnyPad? Os controles conectados por ele serão desconectados.
+229|Encerrando…
+230|Ocultar log
+231|Para copiar pelo celular, abra {0} na mesma rede e entre em Sistema.
+232|Pronto. Agora toque em “Copiar”.
+233|Copiado.
+234|O texto está selecionado: copie pelo menu do aparelho.
+235|Eventos apagados.
+236|Não foi possível criar controles virtuais.
+237|O Bluetooth não responde.
+238|A conexão com o Bluetooth caiu.
+n1|AnyPad: parou porque o PS5 entrou em repouso.
+n2|AnyPad: não foi possível abrir o log (erro %d).
+n3|AnyPad: buscando por %d s. Coloque o controle em modo de pareamento.
+n4|AnyPad: Bluetooth pronto. Controles pareados: %d
+n5|AnyPad: não foi possível iniciar. Talvez já esteja aberto (erro %d).
+n6|AnyPad: encerrado.
+n7|AnyPad: não foi possível criar controles virtuais.
+n8|AnyPad: não foi possível criar /data/anypad (erro %d).
+n9|AnyPad %s: o site não abriu. Veja o anypad.log.
+n10|AnyPad: %s conectado, mas sem controle virtual. Veja o log.
+n11|AnyPad: %s conectado.
+n12|AnyPad %s\nSite: %s (ou Mídia > AnyPad)
+n13|AnyPad: o Bluetooth não responde.
+n14|AnyPad: controle %d desconectado.
+n15|AnyPad: a conexão com o Bluetooth caiu.
+n16|AnyPad: aperte de novo o botão PS do DualSense.

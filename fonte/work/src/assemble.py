@@ -55,7 +55,7 @@ def main():
         '.fxlo4': (0x14e26, 0x1504a),
         '.fxlo5': (0x111b0, 0x1151b),
         '.fxlo6': (0x163e0, 0x171d0),
-        '.fx': (0x20500, 0x24000),
+        '.fx': (0x1f620, 0x24000),
     }
     sec = {s['name']:s for s in sections}
     extra = sec.keys() - regions.keys() - {'','.fxro','.fxbss','.symtab','.strtab','.shstrtab'}
@@ -71,7 +71,7 @@ def main():
             die(f"Invalid layout for {name}")
         print(name, hex(lo), s['size'], "free", hi-lo-s['size'])
         img[lo+0x4000:hi+0x4000] = data(s).ljust(hi-lo,b'\xCC')
-    size = 0x20500 + sec['.fx']['size']
+    size = 0x1f620 + sec['.fx']['size']
     struct.pack_into('<QQ',img,0x60,size,size)
 
     def target(sym):
@@ -92,17 +92,22 @@ def main():
                0x14e20:'fx_log_read',0x162d0:'fx_on_state'},
         '67 e8': {0xbfbd:'fx_scan_enable',0x6d17:'fx_le_poll',
                  0x12bc:'fx_ds4_seal',0x1331:'fx_ds4_seal',0xcec1:'fx_le_send_cmd',
-                 0x70c6:'fx_le_meta',0x14c1c:'fx_bind'},
+                 0x70c6:'fx_le_meta',0x14c1c:'fx_bind',0x162ea:'fx_vpad_remove'},
         'e8': {0x127a0:'fx_pump_sleep',0x626d:'fx_pump',0x14b8e:'fx_log_open',
                0x14a63:'fx_log_close',0x14d4c:'fx_log_close',0x11fff:'fx_use_fn',
                0x12567:'fx_cmd_ioctl',0xf770:'fx_route_stub'}
     }.items():
         for va,sym in hooks.items():
             retarget(va,op,target(sym))
+    # notify's `call *memset(%rip)` (6 bytes) becomes a call to the stub that also changes its text
+    if img[0x1805a:0x18060] != bytes.fromhex('ff15f07a0100'):
+        die("Unexpected instruction at 1405a")
+    img[0x1805a:0x1805c] = bytes.fromhex('67e8')
+    retarget(0x1405a, '67 e8', target('fx_notice_stub'))
     for code, sym in [(13,'fx_hci_none'),(14,'fx_hci_cc'),(15,'fx_hci_cs'),
                       (18,'fx_hci_none'),(20,'fx_hci_none')]:
         struct.pack_into('<i',img,0x34888+4*(code-1),target(sym)-0x30888)
-    for index,sym in [(0,'fx_op_cmd'),(3,'fx_op_next_event'),(4,'fx_op_next_acl')]:
+    for index,sym in [(0,'fx_op_cmd'),(1,'fx_op_acl_send'),(3,'fx_op_next_event'),(4,'fx_op_next_acl')]:
         off = 0x2d3b8+index*24
         if struct.unpack_from('<QQ',img,off) != (0x2b1f8+index*8,8):
             die("USB table error")
@@ -111,7 +116,7 @@ def main():
         old = b'0.7.4-controle-fix23'
         if img[pos:pos+len(old)+1] != old+b'\0':
             die("Version marker error")
-        img[pos:pos+len(old)] = b'1.0.1'.ljust(len(old), b'\0')
+        img[pos:pos+len(old)] = b'1.0.2'.ljust(len(old), b'\0')
 
     bss, ro = sec['.fxbss'], sec['.fxro']
     if (bss['type'] != 8 or bss['addr'] != 0x99a80 or

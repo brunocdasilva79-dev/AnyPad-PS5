@@ -1,6 +1,8 @@
 /* The real USB pump reaps cancellations, not just a test that inspects counters. */
 static unsigned char completed[64];
 static int n_complete, start_ev, start_data, stop_ev, stop_data, commands, last_op;
+static uint8_t last_p[8];                           /* the last command's parameters */
+static uint32_t g_irq;                              /* interrupt transfers the kernel counted on the chip's bus */
 static int fail_one_stop;
 static int io24(int fd, unsigned long rq, void *arg)
 {
@@ -29,6 +31,13 @@ static int io24(int fd, unsigned long rq, void *arg)
         commands++;
         uint8_t *buf = *(uint8_t **)arg;
         last_op = buf[0] + 256*buf[1];
+        memset(last_p, 0, sizeof last_p);
+        memcpy(last_p, buf + 3, buf[2] < 8 ? buf[2] : 8);
+    }
+    if (rq == 0x40205505UL) {                       /* USB_DEVICESTATS: ok[4], fail[4] */
+        memset(arg, 0, 32);
+        ((uint32_t *)arg)[3] = g_irq;
+        return 0;
     }
     return stub_ioctl(fd, rq, arg);
 }
@@ -95,6 +104,9 @@ static int fix24(void)
     CHECK(strstr(g_body,"\"guard\":1,\"listen\":0,\"pending\":0") && !n_complete &&
           strstr(g_logall,"1.0 event reads pending: 0"), "cancellation completions reaped; zero pending event reads");
     printf("   %s\n",g_body);
+    CHECK(commands==cmds+1 && last_op==0x1405 && last_p[0]==2 && !last_p[1],
+          "1.0.2: then one Read RSSI of the DS4: its answer lets a command of the PS5's that waits go on");
+    cmds=commands;
     int valid=1;
     /* Also run the enclosing host_poll, including the original probe logic
        and both HID channels. Use the connected state after device setup. */
@@ -137,7 +149,8 @@ static int fix24(void)
     CHECK(start_data==40 && start_ev==40 && *(int *)(ctx+CTX_NACL)==20 &&
           !*(int *)(ctx+CTX_NEV), "30 s (1.0: 15 s): only the data reads resume");
     state(0,0x4000); step(host,0);
-    CHECK(g_sent==0x4000 && commands==cmds, "next button works without reclaiming events");
+    CHECK(g_sent==0x4000 && commands==cmds+1 && last_op==0x0c1a && last_p[0]==2,
+          "next button works without reclaiming events; the page's window sent one Write Scan Enable (2)");
     req("POST","/api/listen");
     CHECK(g_status==409, "a second window cannot disrupt a running DS4");
     *(long *)(host+0x73f8) = g_ms+60000;

@@ -1,0 +1,254 @@
+1|Kontrolery
+2|Precyzja
+3|Połącz
+4|System
+5|Łączenie…
+6|Brak Bluetooth
+7|Spróbuj ponownie
+8|Połącz zapisany kontroler
+9|Wznów teraz
+10|Pierwszeństwo dla DualSense przez 30 s
+11|Tryb testu
+12|Kontroler do testu
+13|Zacznij test
+14|Zakończ test
+15|Testuj przyciski bez sterowania PS5. Przytrzymaj PS przez 2 s, aby wyjść.
+16|Zmierz środek
+17|Zacznij od nowa
+18|Martwa strefa
+19|Sparowane
+20|Skróty i pomoc
+21|Przycisk PS
+22|Naciśnij, aby otworzyć centrum sterowania. Przytrzymaj, aby wrócić do ekranu głównego.
+23|Zwykłe kontrolery
+24|L3 + R3 wraca do ekranu głównego, a L3 + △ otwiera szybkie menu. Na kontrolerze PS4 te kombinacje pozostają wolne dla gry.
+25|Aby przetestować kontroler na telefonie lub PC, połącz go z tym urządzeniem kablem lub przez Bluetooth i naciśnij przycisk.
+26|Reakcja celowania
+27|Domyślny
+28|Szybki
+29|Precyzyjne celowanie
+30|Dotyczy wszystkich kontrolerów AnyPada.
+31|Opóźnienie w AnyPadzie
+32|Odniesienie
+33|Zapamiętaj odczyt
+34|Jak porównać profile
+35|Ruszaj drążkiem w profilu „Domyślny” i dotknij „Zapamiętaj odczyt”. Powtórz w profilu „Szybki” lub „Precyzyjne celowanie” i porównaj. Jeśli reakcja stanie się niestabilna, wróć do domyślnego.
+36|Liczba obejmuje tylko czas wewnątrz AnyPada. Ekran i gra dodają własne opóźnienie.
+37|Jeśli celownik sam się przesuwa, zmierz środek i zwiększ prawą martwą strefę.
+38|Drążki
+39|Puść drążki i dotknij „Zmierz środek”.
+40|Lewy
+41|Prawy
+42|Wejście prawe
+43|Szacowane wyjście
+44|Spusty i przyciski
+45|Wciśnij każdy spust do 255 i puść, aż wróci do 0.
+46|Ocena precyzji
+47|Porusz drążkami, zmierz środek, a potem obracaj nimi wzdłuż krawędzi.
+48|Częstotliwość odświeżania
+49|ruszaj drążkiem bez przerwy
+50|Odstęp między odczytami
+51|średnio
+52|min.–maks.
+53|Odchylenie w środku
+54|użyj „Zmierz środek”
+55|Kołowość
+56|obracaj drążkami wzdłuż krawędzi
+57|Rozdzielczość
+58|różnych wartości na oś (maks. 256)
+59|Odczyty w seriach
+60|ile dociera do AnyPada naraz
+61|od nadejścia do przekazania do PS5
+62|Połączenie Bluetooth
+63|Ustawienia drążków
+64|Anty-martwa strefa
+65|Zakres
+66|Dostosuj prawy środek
+67|Użyj sugestii
+68|Wyzeruj ustawienia
+69|Martwa strefa zapobiega ruchom w spoczynku. Jeśli celownik przeskakuje, ustaw prawą anty-martwą strefę na 0%, a zakres na 100%.
+70|Wibracje
+71|Silny silnik
+72|Słaby silnik
+73|Oba
+74|Działa z kontrolerami PS4 i Xbox. Gry nie wysyłają tędy wibracji.
+75|Nowy kontroler
+76|Szukaj kontrolera PS4
+77|Szukaj kontrolerów
+78|Zatrzymaj szukanie
+79|Aby sparować kontroler PS4, odłącz kabel i przytrzymaj SHARE + PS, aż światło zacznie migać. Potem rozpocznij szukanie.
+80|Inne kontrolery i ponowne łączenie
+81|Połącz go przez samo PS5. Jeśli nie wraca, dotknij „Pierwszeństwo dla DualSense przez 30 s” i naciśnij na nim PS.
+82|Włącz parowanie w kontrolerze i dotknij „Szukaj kontrolerów”. Gdy skończysz, zatrzymaj szukanie.
+83|Ustawienia kontrolerów
+84|Kto używa kontrolera
+85|Automatycznie (główny użytkownik)
+86|PS5 pyta
+87|Inny zalogowany użytkownik
+88|Jeśli wybór użytkownika sam się zamyka, użyj „PS5 pyta” i połącz kontroler ponownie z innym profilem niż DualSense albo jako gość.
+89|Przycisk panelu dotykowego
+90|Wyłączone
+91|Create jako panel dotykowy
+92|Create + Options razem
+93|Przy „Create + Options razem” oba dają kliknięcie panelu dotykowego, a osobno działają jak zwykle.
+94|Reakcja kontrolera PS4
+95|Maksimum
+96|AnyPad prosi kontroler o tę częstotliwość, ale niektóre modele ją ignorują. Sprawdź w zakładce „Precyzja” i wróć do 250 Hz, jeśli Bluetooth stanie się niestabilny.
+97|Wysyłanie do PS5
+98|Każdy odczyt
+99|„Szybki” i „Precyzyjne celowanie” szybciej przywracają celownik na środek. Jeśli reakcja stanie się niestabilna, wróć do domyślnego. Porównaj profile w zakładce „Precyzja”.
+100|Ustawienie Bluetooth
+101|Włączone
+102|przeszkadza DualSense
+103|Utrzymuje kontroler PS4 zawsze aktywny w paśmie radiowym. „Maksimum” rezerwuje mu część pasma i może uniemożliwić połączenie DualSense. Po zmianie połącz kontroler ponownie.
+104|Interfejs Bluetooth
+105|Automatycznie
+106|Zadziała, gdy AnyPad następnym razem otworzy Bluetooth.
+107|DualSense razem z AnyPadem
+108|Zwalniaj Bluetooth dla DualSense
+109|Nie zwalniaj
+110|Gdy DualSense się włącza lub wyłącza, AnyPad puszcza Bluetooth, a jego kontrolery zatrzymują się na kilka sekund. Jeśli DualSense nie wraca, naciśnij na nim PS jeszcze raz.
+111|Język
+112|Wygląd
+113|Ciemny
+114|Jasny
+115|W trybie automatycznym PS5 pozostaje ciemne, a inne urządzenia używają własnego motywu.
+116|Lekkie efekty
+117|Pełne efekty
+118|Na PS5 domyślne są lekkie efekty.
+119|AnyPad na PS5
+120|Pokaż log
+121|Pobierz log
+122|Wyjdź ze strony
+123|AnyPad działa dalej.
+124|Zamknij AnyPada
+125|Rozłącza kontrolery. Zamknij go przed uruchomieniem innego ELF-a.
+126|Diagnostyka
+127|Raport zbiera błędy strony, kontrolery i koniec logu, zawsze po portugalsku. Adresy Bluetooth są ukryte.
+128|Utwórz raport
+129|Kopiuj
+130|Pobierz .txt
+131|Wyczyść zdarzenia
+132|Kontroler
+133|W teście
+134|Wciśnięte przyciski
+135|Ładowanie
+136|Bateria
+137|Połącz kontroler
+138|Włącz kontroler na tym urządzeniu i naciśnij przycisk.
+139|Naciśnij PS na sparowanym kontrolerze albo rozpocznij szukanie, aby dodać nowy.
+140|Brak zapisanych kontrolerów.
+141|Połączony
+142|Rozłączony
+143|Naciśnij PS
+144|Zapomnij
+145|Zapomnieć {0}? Trzeba będzie sparować go ponownie.
+146|Wersja {0}
+147|Uruchamianie…
+148|Działa
+149|Szukanie… {0} s. Włącz parowanie w kontrolerze.
+150|Rozpocznij szukanie i przełącz kontroler w tryb parowania.
+151|Test lokalny
+152|Brak połączenia
+153|Błąd na stronie
+154|Polecenie nie powiodło się
+155|Na tym urządzeniu
+156|sprawdź przyciski
+157|Ta przeglądarka nie pokazuje kontrolerów na tej stronie. Użyj Chrome lub Edge albo otwórz plik Teste-local.html z archiwum zip.
+158|Naciśnij każdy przycisk raz: sprawny zmieni kolor na zielony.
+159|Wszystkie przyciski działają ✓
+160|brakuje
+161|Zwykła krzywa, wysyłanie co 4 ms.
+162|Wysyłanie co {0} ms. Aby zmienić, wybierz profil powyżej.
+163|Każdy odczyt jest wysyłany od razu. W seriach mogą gromadzić się na PS5.
+164|Ta sama czułość, ale celownik szybciej wraca na środek.
+165|Małe ruchy są łagodniejsze, a powrót na środek szybki. Maksymalny zakres się nie zmienia.
+166|Aktywny
+167|Stosowanie…
+168|Nie udało się zapisać.
+169|AnyPad nie odpowiada
+170|Brak połączonego kontrolera
+171|świetnie
+172|dobrze
+173|średnio
+174|słabo
+175|Pomiar przerwany.
+176|Kontroler się rozłączył. Naciśnij na nim przycisk, aby wrócił.
+177|Czuwanie
+178|Oszczędzanie
+179|tylko dla kontrolerów AnyPada
+180|największa seria: {0} · wysłane do PS5: {1}/s
+181|kontroler BLE lub jeszcze się łączy
+182|odbieranie danych
+183|kontroler w spoczynku: porusz drążkiem
+184|zmierzone przez przeglądarkę, która może ograniczać
+185|bardzo szybka reakcja
+186|dobre do grania
+187|może być czuć opóźnienie
+188|błąd na krawędzi (0% = idealne koło)
+189|krawędź
+190|błąd
+191|środek
+192|Pomiar… nie dotykaj drążków.
+193|Za mało danych. Naciśnij przycisk podczas pomiaru.
+194|Drążek się poruszył. Puść oba i zmierz ponownie.
+195|największe odchylenie od środka przy puszczonym drążku
+196|Środek zmierzony.
+197|Zapisano. Już działa.
+198|Użyć martwej strefy {0}%, anty-martwej strefy 0% i zakresu 100% dla prawego drążka wszystkich kontrolerów AnyPada?
+199|Sugestia
+200|Ta przeglądarka nie potrafi włączyć wibracji tego kontrolera.
+201|Wibracje…
+202|Polecenie wysłane. Jeśli nie było wibracji, ten kontroler na nie nie reaguje.
+203|Test się skończył, bo strona przestała odpowiadać.
+204|Test zakończono z kontrolera.
+205|Tryb testu wyłączony.
+206|Test sam wyłącza się po 2 minutach.
+207|Kontroler się rozłączył i test się skończył.
+208|Przytrzymaj PS lub L3 + R3 przez 2 s, aby wyjść.
+209|Tym razem się nie udało. Spróbuj ponownie.
+210|Dotyczy następnego połączonego kontrolera.
+211|Zwalnianie dla DualSense jest wyłączone.
+212|Oczekiwanie na Bluetooth PS5.
+213|PS5 znalazło DualSense.
+214|PS5 wyłącza kontroler.
+215|Kontroler łączy się z PS5.
+216|Naciśnij PS na DualSense.
+217|Naciśnij PS na DualSense jeszcze raz.
+218|Kontrolery AnyPada wrócą za {0} s.
+219|DualSense może się połączyć. Kontroler PS4 działa dalej.
+220|Bluetooth jest wolny dla PS5.
+221|Przerwa dla DualSense. Zostało {0} s.
+222|Naciśnij PS na zapisanym kontrolerze PS4. Zostało {0} s.
+223|AnyPad używa Bluetooth.
+224|Na tym układzie AnyPad zawsze używa interfejsu 0.
+225|Trwa szukanie. DualSense połączy się dopiero po nim.
+226|W użyciu
+227|Jeśli strona się nie zamknie, naciśnij PS, aby wrócić do menu konsoli.
+228|Zamknąć AnyPada? Połączone przez niego kontrolery zostaną rozłączone.
+229|Zamykanie…
+230|Ukryj log
+231|Aby skopiować z telefonu, otwórz {0} w tej samej sieci i wejdź w „System”.
+232|Gotowe. Teraz dotknij „Kopiuj”.
+233|Skopiowano.
+234|Tekst jest zaznaczony: skopiuj go z menu urządzenia.
+235|Zdarzenia usunięte.
+236|Nie udało się utworzyć wirtualnych kontrolerów.
+237|Bluetooth nie odpowiada.
+238|Utracono połączenie Bluetooth.
+n1|AnyPad: zatrzymany, bo PS5 przeszło w tryb spoczynku.
+n2|AnyPad: nie udało się otworzyć logu (błąd %d).
+n3|AnyPad: szukanie przez %d s. Przełącz kontroler w tryb parowania.
+n4|AnyPad: Bluetooth gotowy. Sparowane kontrolery: %d
+n5|AnyPad: nie udało się uruchomić. Może już działa (błąd %d).
+n6|AnyPad: zamknięty.
+n7|AnyPad: nie udało się utworzyć wirtualnych kontrolerów.
+n8|AnyPad: nie udało się utworzyć /data/anypad (błąd %d).
+n9|AnyPad %s: strona WWW się nie uruchomiła. Zobacz anypad.log.
+n10|AnyPad: %s połączony, ale bez wirtualnego kontrolera. Zobacz log.
+n11|AnyPad: %s połączony.
+n12|AnyPad %s\nStrona: %s (lub Multimedia > AnyPad)
+n13|AnyPad: Bluetooth nie odpowiada.
+n14|AnyPad: kontroler %d rozłączony.
+n15|AnyPad: utracono połączenie Bluetooth.
+n16|AnyPad: naciśnij jeszcze raz przycisk PS na DualSense.

@@ -1,0 +1,254 @@
+1|Tay cầm
+2|Độ chính xác
+3|Kết nối
+4|Hệ thống
+5|Đang kết nối…
+6|Không có Bluetooth
+7|Thử lại
+8|Kết nối lại tay cầm đã lưu
+9|Tiếp tục ngay
+10|Ưu tiên DualSense trong 30 giây
+11|Chế độ thử
+12|Tay cầm cần thử
+13|Bắt đầu thử
+14|Thoát chế độ thử
+15|Thử các nút mà không điều khiển PS5. Giữ PS 2 giây để thoát.
+16|Đo tâm
+17|Làm lại từ đầu
+18|Vùng chết
+19|Đã ghép đôi
+20|Phím tắt và trợ giúp
+21|Nút PS
+22|Nhấn để mở trung tâm điều khiển. Giữ để về màn hình chính.
+23|Tay cầm khác
+24|L3 + R3 về màn hình chính và L3 + △ mở menu nhanh. Trên tay cầm PS4, các tổ hợp này được để trống cho trò chơi.
+25|Để thử tay cầm trên điện thoại hoặc PC, hãy kết nối nó với thiết bị đó bằng cáp hoặc Bluetooth rồi nhấn một nút.
+26|Phản hồi khi ngắm
+27|Mặc định
+28|Nhanh
+29|Ngắm tinh
+30|Áp dụng cho mọi tay cầm của AnyPad.
+31|Độ trễ trong AnyPad
+32|Tham chiếu
+33|Ghi lại số đo
+34|Cách so sánh các hồ sơ
+35|Di chuyển cần ở “Mặc định” rồi chạm “Ghi lại số đo”. Lặp lại ở “Nhanh” hoặc “Ngắm tinh” rồi so sánh. Nếu phản hồi không ổn định, hãy quay về mặc định.
+36|Con số này chỉ đo thời gian bên trong AnyPad. Màn hình và trò chơi còn có độ trễ riêng.
+37|Nếu tâm ngắm tự di chuyển, hãy đo tâm và tăng vùng chết bên phải.
+38|Cần analog
+39|Thả cần ra rồi chạm “Đo tâm”.
+40|Trái
+41|Phải
+42|Đầu vào phải
+43|Đầu ra ước tính
+44|Cò và nút
+45|Nhấn từng cò đến 255 rồi thả cho đến khi về 0.
+46|Điểm chính xác
+47|Di chuyển cần, đo tâm, sau đó xoay cần sát mép.
+48|Tốc độ cập nhật
+49|di chuyển cần liên tục
+50|Thời gian giữa các lần đọc
+51|trung bình
+52|thấp nhất–cao nhất
+53|Độ lệch ở tâm
+54|dùng “Đo tâm”
+55|Độ tròn
+56|xoay cần sát mép
+57|Độ phân giải
+58|số giá trị khác nhau mỗi trục (tối đa 256)
+59|Số đọc dồn cục
+60|bao nhiêu số đọc đến AnyPad cùng lúc
+61|từ lúc đến tới lúc giao cho PS5
+62|Kết nối Bluetooth
+63|Điều chỉnh cần
+64|Chống vùng chết
+65|Biên độ
+66|Chỉnh tâm bên phải
+67|Dùng gợi ý
+68|Đặt lại điều chỉnh
+69|Vùng chết ngăn chuyển động khi đứng yên. Nếu tâm ngắm bị nhảy, hãy đặt chống vùng chết bên phải là 0% và biên độ là 100%.
+70|Rung
+71|Mô-tơ mạnh
+72|Mô-tơ yếu
+73|Cả hai
+74|Dùng được với tay cầm PS4 và Xbox. Trò chơi không gửi rung qua đây.
+75|Tay cầm mới
+76|Tìm tay cầm PS4
+77|Tìm tay cầm
+78|Dừng tìm
+79|Để ghép đôi tay cầm PS4, hãy rút cáp và giữ SHARE + PS đến khi đèn nhấp nháy. Sau đó bắt đầu tìm.
+80|Tay cầm khác và kết nối lại
+81|Hãy kết nối nó ngay trên PS5. Nếu nó không quay lại, chạm “Ưu tiên DualSense trong 30 giây” rồi nhấn PS trên nó.
+82|Bật ghép đôi trên tay cầm rồi chạm “Tìm tay cầm”. Dừng tìm khi xong.
+83|Cài đặt tay cầm
+84|Ai dùng tay cầm
+85|Tự động (người dùng chính)
+86|PS5 hỏi
+87|Người dùng khác đã đăng nhập
+88|Nếu phần chọn người dùng tự đóng, hãy dùng “PS5 hỏi” và kết nối lại tay cầm bằng hồ sơ khác với DualSense hoặc với tư cách khách.
+89|Nút bàn cảm ứng
+90|Tắt
+91|Create thành bàn cảm ứng
+92|Create + Options cùng lúc
+93|Với “Create + Options cùng lúc”, cả hai cùng tạo cú nhấp bàn cảm ứng và mỗi nút vẫn hoạt động riêng.
+94|Phản hồi của tay cầm PS4
+95|Tối đa
+96|AnyPad yêu cầu tay cầm dùng tốc độ này, nhưng một số mẫu bỏ qua. Hãy kiểm tra trong “Độ chính xác” và quay về 250 Hz nếu Bluetooth không ổn định.
+97|Gửi đến PS5
+98|Mọi số đọc
+99|“Nhanh” và “Ngắm tinh” đưa tâm ngắm về giữa nhanh hơn. Nếu phản hồi không ổn định, hãy quay về mặc định. So sánh các hồ sơ trong “Độ chính xác”.
+100|Tinh chỉnh Bluetooth
+101|Bật
+102|gây cản trở DualSense
+103|Giữ tay cầm PS4 luôn hoạt động trên sóng vô tuyến. “Tối đa” dành riêng một phần sóng cho nó và có thể khiến DualSense không kết nối được. Sau khi đổi, hãy kết nối lại tay cầm.
+104|Giao diện Bluetooth
+105|Tự động
+106|Có hiệu lực vào lần tới AnyPad mở Bluetooth.
+107|DualSense cùng với AnyPad
+108|Nhường Bluetooth cho DualSense
+109|Không nhường
+110|Khi DualSense bật hoặc tắt, AnyPad thả Bluetooth và tay cầm của AnyPad dừng vài giây. Nếu DualSense không quay lại, hãy nhấn PS trên nó lần nữa.
+111|Ngôn ngữ
+112|Giao diện
+113|Tối
+114|Sáng
+115|Ở chế độ tự động, PS5 giữ nền tối và các thiết bị khác dùng chủ đề của chúng.
+116|Hiệu ứng nhẹ
+117|Hiệu ứng đầy đủ
+118|Hiệu ứng nhẹ là mặc định trên PS5.
+119|AnyPad trên PS5
+120|Xem nhật ký
+121|Tải nhật ký
+122|Rời trang
+123|AnyPad vẫn tiếp tục chạy.
+124|Đóng AnyPad
+125|Ngắt kết nối các tay cầm. Hãy đóng trước khi chạy ELF khác.
+126|Chẩn đoán
+127|Báo cáo gồm lỗi của trang, các tay cầm và phần cuối nhật ký, luôn bằng tiếng Bồ Đào Nha. Địa chỉ Bluetooth được che đi.
+128|Tạo báo cáo
+129|Sao chép
+130|Tải .txt
+131|Xóa sự kiện
+132|Tay cầm
+133|Đang thử
+134|Nút đang nhấn
+135|Đang sạc
+136|Pin
+137|Hãy kết nối tay cầm
+138|Bật tay cầm trên thiết bị này rồi nhấn một nút.
+139|Nhấn PS trên tay cầm đã ghép đôi hoặc bắt đầu tìm để thêm tay cầm mới.
+140|Chưa lưu tay cầm nào.
+141|Đã kết nối
+142|Chưa kết nối
+143|Nhấn PS
+144|Quên
+145|Quên {0}? Bạn sẽ phải ghép đôi lại.
+146|Phiên bản {0}
+147|Đang khởi động…
+148|Đang chạy
+149|Đang tìm… {0} giây. Hãy bật ghép đôi trên tay cầm.
+150|Bắt đầu tìm và đặt tay cầm ở chế độ ghép đôi.
+151|Thử cục bộ
+152|Mất kết nối
+153|Lỗi trên trang
+154|Lệnh thất bại
+155|Trên thiết bị này
+156|kiểm tra các nút
+157|Trình duyệt này không hiển thị tay cầm trên trang này. Hãy dùng Chrome hoặc Edge, hoặc mở tệp Teste-local.html trong zip.
+158|Nhấn mỗi nút một lần: nút chuyển xanh khi hoạt động.
+159|Mọi nút đều hoạt động ✓
+160|còn thiếu
+161|Đường cong thường, gửi mỗi 4 ms.
+162|Gửi mỗi {0} ms. Để thay đổi, hãy chọn hồ sơ ở trên.
+163|Mỗi số đọc được gửi ngay khi đến. Khi dồn cục, chúng có thể ứ lại trên PS5.
+164|Cùng độ nhạy, tâm ngắm trở về giữa nhanh hơn.
+165|Chuyển động nhỏ mượt hơn và về giữa nhanh. Biên độ tối đa không đổi.
+166|Đang bật
+167|Đang áp dụng…
+168|Không lưu được.
+169|AnyPad không phản hồi
+170|Chưa kết nối tay cầm
+171|xuất sắc
+172|tốt
+173|trung bình
+174|kém
+175|Phép đo bị gián đoạn.
+176|Tay cầm đã ngắt. Nhấn một nút trên nó để quay lại.
+177|Đang chờ
+178|Tiết kiệm
+179|chỉ cho tay cầm của AnyPad
+180|cụm lớn nhất: {0} · gửi đến PS5: {1}/giây
+181|tay cầm BLE hoặc đang kết nối
+182|đang nhận dữ liệu
+183|tay cầm đứng yên: hãy di chuyển cần
+184|do trình duyệt đo, có thể bị giới hạn
+185|phản hồi rất nhanh
+186|tốt để chơi
+187|có thể thấy trễ
+188|sai số ở mép (0% = hình tròn hoàn hảo)
+189|mép
+190|sai số
+191|tâm
+192|Đang đo… đừng chạm vào cần.
+193|Quá ít dữ liệu. Hãy nhấn một nút trong khi đo.
+194|Có cần bị di chuyển. Thả cả hai ra và đo lại.
+195|khoảng cách xa tâm nhất khi thả cần
+196|Đã đo tâm.
+197|Đã lưu. Có hiệu lực ngay.
+198|Dùng vùng chết {0}%, chống vùng chết 0% và biên độ 100% cho cần phải của mọi tay cầm AnyPad?
+199|Gợi ý
+200|Trình duyệt này không thể làm rung tay cầm này.
+201|Đang rung…
+202|Đã gửi lệnh. Nếu không rung, tay cầm này không hỗ trợ rung.
+203|Đã dừng thử vì trang ngừng phản hồi.
+204|Bạn đã thoát chế độ thử bằng tay cầm.
+205|Chế độ thử đang tắt.
+206|Chế độ thử tự tắt sau 2 phút.
+207|Tay cầm bị ngắt và chế độ thử đã dừng.
+208|Giữ PS hoặc L3 + R3 trong 2 giây để thoát.
+209|Lần này không được. Hãy thử lại.
+210|Áp dụng cho tay cầm kết nối tiếp theo.
+211|Tính năng nhường Bluetooth cho DualSense đang tắt.
+212|Đang chờ Bluetooth của PS5.
+213|PS5 đã tìm thấy DualSense.
+214|PS5 đang tắt một tay cầm.
+215|Một tay cầm đang kết nối với PS5.
+216|Nhấn PS trên DualSense.
+217|Nhấn PS trên DualSense lần nữa.
+218|Tay cầm của AnyPad trở lại sau {0} giây.
+219|DualSense có thể kết nối. Tay cầm PS4 vẫn hoạt động.
+220|Đã nhường Bluetooth cho PS5.
+221|Tạm dừng cho DualSense. Còn {0} giây.
+222|Nhấn PS trên tay cầm PS4 đã lưu. Còn {0} giây.
+223|AnyPad đang dùng Bluetooth.
+224|Trên chip này, AnyPad luôn dùng giao diện 0.
+225|Đang tìm. DualSense chỉ kết nối được sau khi tìm xong.
+226|Đang dùng
+227|Nếu trang vẫn mở, hãy nhấn PS để về menu của máy.
+228|Đóng AnyPad? Các tay cầm kết nối qua AnyPad sẽ bị ngắt.
+229|Đang đóng…
+230|Ẩn nhật ký
+231|Để sao chép từ điện thoại, hãy mở {0} trên cùng mạng rồi vào “Hệ thống”.
+232|Xong. Giờ hãy chạm “Sao chép”.
+233|Đã sao chép.
+234|Văn bản đã được chọn: hãy sao chép bằng menu của thiết bị.
+235|Đã xóa sự kiện.
+236|Không tạo được tay cầm ảo.
+237|Bluetooth không phản hồi.
+238|Mất kết nối Bluetooth.
+n1|AnyPad: đã dừng vì PS5 vào chế độ nghỉ.
+n2|AnyPad: không mở được nhật ký (lỗi %d).
+n3|AnyPad: đang tìm trong %d giây. Đặt tay cầm ở chế độ ghép đôi.
+n4|AnyPad: Bluetooth đã sẵn sàng. Tay cầm đã ghép đôi: %d
+n5|AnyPad: không khởi động được. Có thể nó đang chạy rồi (lỗi %d).
+n6|AnyPad: đã đóng.
+n7|AnyPad: không tạo được tay cầm ảo.
+n8|AnyPad: không tạo được /data/anypad (lỗi %d).
+n9|AnyPad %s: trang web không khởi động. Xem anypad.log.
+n10|AnyPad: đã kết nối %s nhưng không có tay cầm ảo. Xem nhật ký.
+n11|AnyPad: đã kết nối %s.
+n12|AnyPad %s\nTrang: %s (hoặc Phương tiện > AnyPad)
+n13|AnyPad: Bluetooth không phản hồi.
+n14|AnyPad: tay cầm %d đã ngắt kết nối.
+n15|AnyPad: mất kết nối Bluetooth.
+n16|AnyPad: nhấn lại nút PS trên DualSense.

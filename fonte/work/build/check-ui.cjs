@@ -43,7 +43,7 @@ class N{
  }
  querySelectorAll(q){const out=[];for(const n of this.children)if(n instanceof N){if(n.matches(q))out.push(n);out.push(...n.querySelectorAll(q))}return out}
  querySelector(q){return this.querySelectorAll(q)[0]}
- getContext(){if(!this.cv){const calls=[];this.draws=calls;this.cv=new Proxy({},{get(t,k){return (...v)=>{a(v.every(Number.isFinite)||k==="setLineDash");calls.push(k)}}})}return this.cv}
+ getContext(){if(!this.cv){const calls=[],canvas=this;this.draws=calls;this.cv=new Proxy({},{get(t,k){if(k==="canvas")return canvas;return (...v)=>{a(k==="setLineDash"||(k==="drawImage"?v[0] instanceof N&&v.slice(1):v).every(Number.isFinite),k);calls.push(k)}}})}return this.cv}
 }
 function parse(root,s){
  const stack=[root];
@@ -65,7 +65,7 @@ async function run(offline){
  D.documentElement.appendChild(new N("meta")).setAttribute("id","tcol");
  parse(D.body,html.slice(html.indexOf("<body>")+6,html.indexOf("</main>")+7));
  for(const n of D.querySelectorAll("[id]")){a(!ID[n.id],n.id);ID[n.id]=n}
- D.getElementById=id=>{a(ID[id],"missing "+id);return ID[id]};D.createElement=t=>new N(t);D.addEventListener=on;
+ D.write=s=>{throw Error("written: "+s)};D.getElementById=id=>{a(ID[id],"missing "+id);return ID[id]};D.createElement=t=>new N(t);D.addEventListener=on;
  const pad={slot:1,addr:"11:22:33:44:55:66",profile:"PS4",vid:"054c",pid:"09cc",lx:128,ly:128,rx:128,ry:128,l2:0,r2:0,buttons:[],battery:52};
  const state={version:"1.0.0",running:true,bluetooth:"ok",pairing:0,pads:[pad],paired:[{...pad,connected:true}]};
  const bt={shared:1,windows:1,guard:1,btyield:0,pending:0,stopping:0,listen:0};
@@ -82,7 +82,7 @@ async function run(offline){
    if(route==="precision"&&suspend)await new Promise(r=>{release=r});
    return {ok:true,json:async()=>JSON.parse(JSON.stringify(answers[route]||{})),text:async()=>"sample log"}
  };
- const sandbox={console,innerWidth:1540,innerHeight:700,navigator:{userAgent:"PlayStation 5",getGamepads:()=>gp},location:{protocol:offline?"file:":"http:",host:"local"},
+ const sandbox={console,innerWidth:1540,innerHeight:700,navigator:{userAgent:"PlayStation 5",languages:["pt-BR"],getGamepads:()=>gp},location:{protocol:offline?"file:":"http:",host:"local"},
  document:D,Element:N,Option:function(text,value){const node=new N("option");node.textContent=text;node.value=value;return node},
  localStorage:{setItem(k,v){db[k]=v},getItem:k=>db[k],removeItem(k){delete db[k]}},screen:{width:1540,height:700},
  performance:{now:()=>clock},AbortController,confirm:()=>true,scrollTo(){},fetch:send,addEventListener:on,
@@ -102,14 +102,14 @@ async function run(offline){
   exe('show("pads")');gp.pop();exe("scheduleGamepads()");a.equal(exe("gcards.size"),0);a(ID.gpads.firstChild.classList.contains("noDevice"));
   return;
  }
- a.equal(ID.pslot.value,"0");a(!ID.tstart.disabled);a.equal(ID.ver.textContent,"Versão 1.0");
+ a.equal(ID.pslot.value,"0");a(!ID.tstart.disabled);a.equal(ID.ver.textContent,"Versão 1.0.0");
  a(!calls.includes("/api/bind"));a(!calls.includes("/api/sticks"));
  const card=ID.pads.firstChild;a(card);a.equal(exe("cards.size"),1);
  for(let i=0;i<25;i++){clock+=150;await ctx.refresh()}
  a.equal(card,ID.pads.firstChild);a.equal(ctx.refreshDelay(),140);a.equal(ID.paired.children.length,1);
- pad.buttons=["cross","l1"];pad.rx=170;await ctx.refresh();a.equal(ctx.refreshDelay(),55);a.equal(exe("[...cards.values()][0].reading.textContent"),"✕ + L1");
- a.equal(exe("[...cards.values()][0].rs.style.transform"),"translate(3.3px,0.0px)");
- await ID.tstart.onclick();a.equal(exe("TM.on"),1);a.equal(ctx.refreshDelay(),40);await ID.tstop.onclick();a.equal(exe("TM.on"),0);
+ pad.buttons=["cross","l1"];pad.rx=170;await ctx.refresh();a.equal(ctx.refreshDelay(),48);a.equal(exe("[...cards.values()][0].reading.textContent"),"✕ + L1");
+ a.equal(exe("[...cards.values()][0].rs.style.transform"),"translate(9.7%,0.0%)");
+ await ID.tstart.onclick();a.equal(exe("TM.on"),1);a.equal(ctx.refreshDelay(),48);await ID.tstop.onclick();a.equal(exe("TM.on"),0);
  ctx.show("prec");await settle();a.equal(ID.testbar.parentNode.id,"precisionTest");a.equal(ID.modes.children[0].getAttribute("aria-pressed"),"true");
  a.equal(exe("P.st[0]"),4);clock+=2500;await runTask(exe("precTimer"));
  a(!ID.aimLegend.hidden);
@@ -122,12 +122,20 @@ async function run(offline){
  await ID.modes.children[2].onclick();a.equal(m,5);a.equal(ID.send.value,"5");a(ID.pin.disabled);
  clock+=2500;await runTask(exe("precTimer"));a.equal(ID.delayNow.textContent,"0,42 ms");a.equal(ID.delayRef.textContent,"2,53 ms");
  await ID.modes.children[1].onclick();a.equal(m,4);
- failMode=true;await ID.modes.children[0].onclick();a.equal(m,4);a.equal(ID.send.value,"4");a(ID.modeHint.textContent.includes("Falha"));failMode=false;
+ failMode=true;await ID.modes.children[0].onclick();a.equal(m,4);a.equal(ID.send.value,"4");a(ID.modeHint.textContent.includes("Não foi possível"));failMode=false;
  await ID.modes.children[0].onclick();a.equal(m,0);
  a.equal(exe("P.R.pts.length"),800);exe("for(let i=0;i<5000;i++)addStick(P.R,i%256,139)");a.equal(exe("P.R.size"),800);a.equal(exe("P.R.pts[(P.R.next+798)%800]"),4999%256);
  exe("for(let i=0;i<450;i++)addStick(P.R,128,128);drawAll()");const count=ID.cvr.draws.length;exe("addStick(P.R,128,128);drawAll()");a.equal(ID.cvr.draws.length,count);
+ exe("{const S=P.R;for(let i=0;i<30;i++)addStick(S,40+i,90);drawAll()}");
+ {const t=ID.cvr.sheets.trail.canvas.draws,b=ID.cvr.sheets.still.canvas.draws,nt=t.length,nb=b.length;exe("addStick(P.R,71,90);drawAll()");
+  a.deepEqual(t.slice(nt),["beginPath","rect","fill"]);a.equal(b.length,nb);
+  exe("for(let i=0;i<600;i++)addStick(P.R,100+i%20,90);drawAll()");a.equal(t[t.length-1],"fill");a(t.lastIndexOf("clearRect")>=nt+3);a(t.slice(t.lastIndexOf("clearRect")).filter(x=>x==="rect").length<=400)}
+ exe("P.tt=performance.now()-700;P.rt=performance.now();P.R.dirty=true;$('rawRight').textContent='velho';drawAll()");a.notEqual(ID.rawRight.textContent,"velho");
+ exe("P.tt=performance.now()-300;P.rt=performance.now();P.R.dirty=true;$('rawRight').textContent='velho';drawAll()");a.equal(ID.rawRight.textContent,"velho");
+ exe("P.act=performance.now()-5000;P.run=0");await runTask(exe("precTimer"));a.equal(tasks.get(exe("precTimer")).ms,140);
+ exe("P.act=performance.now()");await runTask(exe("precTimer"));a.equal(tasks.get(exe("precTimer")).ms,70);
  ID.tcenter.onclick();for(let i=0;i<9;i++)await runTask(exe("precTimer"));await runTask(exe("P.centerTimer"));a(!ID.aimCenter.disabled);
- ID.aimCenter.onclick();await settle();a.deepEqual(st,[4,0,100,2,0,100]);clock+=300;await runTask(exe("precTimer"));a.equal(ID.outRight.textContent,"No centro");
+ ID.aimCenter.onclick();await settle();a.deepEqual(st,[4,0,100,2,0,100]);clock+=300;await runTask(exe("precTimer"));await runTask(exe("precTimer"));a.equal(ID.outRight.textContent,"0%");
  ID.tcenter.onclick();const old=exe("P.centerTimer");ctx.show("conn");await settle();a(!tasks.has(old));a.equal(ID.protect.parentNode.id,"connProtect");a(!ID.tcenter.disabled);
  a(calls.includes("/api/bind"));a.equal(ID.bind.value,"auto");a.equal(ID.btf.value,"1");
  suspend=true;ctx.show("prec");await settle();a(exe("precBusy"));ctx.show("sys");ctx.show("prec");await settle();suspend=false;release();await settle();

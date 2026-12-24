@@ -281,7 +281,7 @@ int main(void)
       req("POST", "/api/testmode?slot=0&on=3"); CHECK(g_resp_status == 400);
       req("POST", "/api/testmode?slot=0"); CHECK(g_resp_status == 400);
       req("GET", "/api/testmode?slot=0&on=2"); CHECK(g_resp_status == 404);
-      fx_on_state(NULL, 0, NULL);                                                         /* NULL passes through */
+      { int n = g_nvp; fx_on_state(NULL, 0, NULL); CHECK(g_nvp == n); }                    /* no state: nothing */
     }
     /* touchpad button for pads without one (mode in TP_FILE) */
     { pad_state ps; uint32_t b0; FILE *f; char buf[16] = "";
@@ -316,9 +316,10 @@ int main(void)
       { int i; for (i = 0; i < 20; i++) SEND(2, 0x8); } CHECK(b0 == 0x8);   /* goes through after 50 ms */
       SEND(2, 0x9); CHECK(b0 == 0x100000);                               /* both held = touchpad, whatever came first */
       SEND(2, 0); SEND(2, 0x1); CHECK(b0 == 0);
-      { int i; for (i = 0; i < 13; i++) SEND(2, 0x1); } CHECK(b0 == 0x1); SEND(2, 0); CHECK(b0 == 0);
-      /* slot 3 reports only on change (0 Hz): no wait, the combo still works */
-      SEND(3, 0x8); CHECK(b0 == 0x8);
+      { int i; for (i = 0; i < 13; i++) SEND(2, 0x1); } CHECK(b0 == 0x1);
+      SEND(2, 0); CHECK(b0 == 0x1); { int i; for (i = 0; i < 13; i++) SEND(2, 0); } CHECK(b0 == 0);   /* 1.0.2: let go 50 ms later too */
+      /* slot 3 reports only on change: the pump moves the waiting button on (1.0.2) */
+      SEND(3, 0x8); CHECK(b0 == 0); { void fx_pump_sleep(void); g_us += 50000; fx_pump_sleep(); TPB(); CHECK(b0 == 0x8 && g_vp_slot == 3); }
       g_us += 2000000; SEND(3, 0x9); CHECK(b0 == 0x100000);
       g_us += 2000000; SEND(3, 0); CHECK(b0 == 0);
       /* bad values, wrong method, back to off */
@@ -436,15 +437,15 @@ int main(void)
       fx6_g_host = g_host_mem;
     }
     /* fix19: a pad that goes away leaves nothing waiting */
-    { pad_state ps; extern int g_npump; void fx_pump(void *h, int wait_ms); void fx_pump_sleep(void);
+    { pad_state ps; extern int g_npump, g_nrm, g_rm_slot; void fx_pump(void *h, int wait_ms); void fx_pump_sleep(void); void fx_vpad_remove(int slot);
       remove(SEND_FILE); req("POST", "/api/send?v=0"); CHECK(strcmp(g_resp_body, "{\"send\":0}") == 0);
       memset(&ps, 0, sizeof ps); ps.lx = ps.ly = ps.rx = ps.ry = 128;
       g_us += 100000; g_nvp = 0;
       fx_on_state(NULL, 3, &ps); ps.lx = 1; fx_on_state(NULL, 3, &ps); ps.lx = 2; fx_on_state(NULL, 3, &ps);
       CHECK(g_nvp == 1 && g_vp_st[4] == 128);                  /* the first went, the newest waits */
-      fx_on_state(NULL, 3, NULL); CHECK(g_nvp == 2 && g_vp_slot == 3);   /* gone: fix6 told */
-      g_us += 10000; fx_pump_sleep(); fx_pump(NULL,4); CHECK(g_nvp == 2 && g_npump == 1);   /* nothing left to send */
-      ps.lx = 9; fx_on_state(NULL, 3, &ps); CHECK(g_nvp == 3 && g_vp_st[4] == 9);       /* back: goes at once */
+      g_nrm = 0; fx_vpad_remove(3); CHECK(g_nrm == 1 && g_rm_slot == 3);  /* gone: fix6 told */
+      g_us += 10000; fx_pump_sleep(); fx_pump(NULL,4); CHECK(g_nvp == 1 && g_npump == 1);   /* nothing left to send */
+      ps.lx = 9; fx_on_state(NULL, 3, &ps); CHECK(g_nvp == 2 && g_vp_st[4] == 9);       /* back: goes at once */
       req("GET", "/api/precision?slot=9&since=0"); CHECK(g_resp_status == 400);
       req("GET", "/api/precision?slot=3&since=0");
       CHECK(strstr(g_resp_body, "\"lk\":0,\"lm\":-1,") != NULL && g_resp_body[strlen(g_resp_body) - 1] == '}');

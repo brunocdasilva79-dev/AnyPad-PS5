@@ -124,6 +124,7 @@ typedef struct {
     uint8_t role[ROLE_N];
     uint8_t invert[ROLE_N];
     uint32_t button_map[MAX_BUTTONS];
+    uint8_t trig_live[2];               /* 1.0.2: the L2, R2 axis was seen off zero */
 } generic_ctx;
 
 _Static_assert(sizeof(generic_ctx) <= PROFILE_CTX_MAX, "generic context too large");
@@ -631,6 +632,15 @@ static int pressed(const uint8_t *d, const field *f)
     return get_bits(d, f) > (f->min > 0 ? f->min : 0);
 }
 
+/* 1.0.2: cheap pads announce analog L2/R2 but have only a button there: the axis stays
+ * at 0 for ever, and games that read how far the trigger is pressed saw nothing. While
+ * the axis was never seen off 0, the button counts as the trigger fully pressed. */
+static uint8_t trigger(uint8_t *live, uint8_t v, uint32_t button)
+{
+    if (v) *live = 1;
+    return button && !*live ? 255 : v;
+}
+
 int fx_generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
 {
     generic_ctx *g = ctx;
@@ -729,8 +739,8 @@ int fx_generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
     }
     if (!used) return PARSE_NONE;
 
-    if (trig0) { mask |= PAD_L2; if (st->l2 > 0x20) b |= PAD_L2; }
-    if (trig1) { mask |= PAD_R2; if (st->r2 > 0x20) b |= PAD_R2; }
+    if (trig0) { mask |= PAD_L2; st->l2 = trigger(&g->trig_live[0], st->l2, b & PAD_L2); if (st->l2 > 0x20) b |= PAD_L2; }
+    if (trig1) { mask |= PAD_R2; st->r2 = trigger(&g->trig_live[1], st->r2, b & PAD_R2); if (st->r2 > 0x20) b |= PAD_R2; }
     st->buttons = (st->buttons & ~mask) | b;
     if (g->role[ROLE_L2] == AX_NONE && (mask & PAD_L2)) st->l2 = b & PAD_L2 ? 255 : 0;
     if (g->role[ROLE_R2] == AX_NONE && (mask & PAD_R2)) st->r2 = b & PAD_R2 ? 255 : 0;
@@ -757,11 +767,6 @@ static int g_shared;                /* Marvell 1286:2059, HCI 0 shared with PS5 
 static long g_listen_end;           /* saved pads can request a connection until then */
 static long g_last_command;
 #define LISTEN_MS 20000L
-#define DUALSENSE_MS 30000L             /* 1.0.1: the page's window (1.0: 15 s) */
-#define RETRY_MS     45000L             /* an L2CAP set-up seen: the DualSense tries again ~30-45 s later */
-#define EARLY_MS     20000L             /* a channel closed (1.0: 12 s) */
-#define SEEN_MS      10000L             /* the PS5 added the DualSense: the window ends this much later */
-#define AUTO_GAP_MS   8000L
 #define RESUME_GRACE_MS 1200L
 
 static int wanted_mode(void *h)
@@ -833,7 +838,11 @@ typedef struct {
     uint32_t c_win;
     long     isum, imin, imax;          /* intervals in the current window, us */
     int      hz, iavg, rmin, rmax;      /* the last full window */
+    int      same;                      /* 1.0.2: reports equal to the one before (up to SAME_N) */
 } prec_slot;
+
+#define SAME_N   100                    /* so many: the pad sends all the time, not only changes */
+#define QUIET_US 1000000L
 
 static prec_slot g_prec[PREC_SLOTS];
 /* fix18: each stick has its own dead zone, anti-dead zone and reach (see fx_stick).
@@ -966,6 +975,12 @@ void fx_prec_record(int slot, const pad_state *st, long t)
     p = &g_prec[slot];
     e = p->s[p->seq % PREC_N];
     e[0] = st->lx; e[1] = st->ly; e[2] = st->rx; e[3] = st->ry; e[4] = st->l2; e[5] = st->r2;
+    if (p->same < SAME_N && p->t_last && p->btn == st->buttons) {
+        const uint8_t *o = p->s[(p->seq - 1) % PREC_N];
+        int i;
+        for (i = 0; i < 6 && o[i] == e[i]; i++) {}
+        if (i == 6) p->same++;
+    }
     p->btn = st->buttons;
     p->bseen |= st->buttons;
     p->seq++;
@@ -1005,7 +1020,7 @@ void fx_prec_record(int slot, const pad_state *st, long t)
 
 #define TEST_HOLD_US 4000000L
 #define TEST_EXIT_US 1500000L
-enum { TEST_NONE, TEST_TIMEOUT, TEST_PAD, TEST_PAGE };
+enum { TEST_NONE, TEST_TIMEOUT, TEST_PAD, TEST_PAGE, TEST_GONE = 5 };    /* 4 is the page's own: 2 minutes */
 
 static long g_test_until[PREC_SLOTS], g_test_exit[PREC_SLOTS];
 static int  g_test_drain[PREC_SLOTS], g_test_why[PREC_SLOTS];
@@ -1017,7 +1032,7 @@ static void test_end(int slot, int why)
     g_test_drain[slot] = 1;
     g_test_why[slot] = why;
     log_line("test mode J%d off (%s)", slot + 1,
-             why == TEST_PAD ? "pad" : why == TEST_PAGE ? "page" : "timeout");
+             why == TEST_PAD ? "pad" : why == TEST_PAGE ? "page" : why == TEST_GONE ? "disconnected" : "timeout");
 }
 
 /* 1: the PS5 must not see this report */
@@ -1071,9 +1086,11 @@ static int api_testmode(const char *q, char *out, int size)
  *   0  off (no file)
  *   1  Create is the touchpad (Create itself is gone)
  *   2  Create + Options together are the touchpad; each alone stays itself.
- *      A lone Create/Options waits TP_WAIT_US for the other one, but only on
- *      pads that send reports all the time: a pad that only reports changes
- *      would never get the delayed press, so there it goes through at once. */
+ *      A lone Create/Options waits TP_WAIT_US for the other one. 1.0.2: it then stays
+ *      as long as it was held, so a tap shorter than the wait is not lost any more
+ *      (up to 1.0.1 it was, and one of 60 ms reached the PS5 as 10 ms); and what
+ *      waits goes out on time without a new report (tp_tick), so a pad that only
+ *      reports changes works the same way. */
 
 #ifndef TP_FILE
 #define TP_FILE    "/data/anypad/touchpad"
@@ -1081,28 +1098,46 @@ static int api_testmode(const char *q, char *out, int size)
 #define TP_WAIT_US 50000L
 
 static int  g_tp, g_tp_known;
-static long g_tp_t[PREC_SLOTS];         /* when a lone Create/Options started waiting */
+static long g_tp_down[PREC_SLOTS][2];   /* us: Create, Options down alone since (0: not) */
+static long g_tp_up[PREC_SLOTS][2];     /* us: let go already, shown until then (0: not) */
 static char g_tp_combo[PREC_SLOTS];     /* the combo is held: touchpad until both are up */
+
+static void tp_clear(int slot)
+{
+    g_tp_down[slot][0] = g_tp_down[slot][1] = g_tp_up[slot][0] = g_tp_up[slot][1] = 0;
+    g_tp_combo[slot] = 0;
+}
 
 static uint32_t tp_map(int slot, uint32_t b, long t)
 {
     const uint32_t CO = PAD_CREATE | PAD_OPTIONS;
+    uint32_t out = b & ~CO;
+    int k;
 
     if (g_tp == 1) return (b & PAD_CREATE) ? (b & ~PAD_CREATE) | PAD_TOUCHPAD : b;
     if (g_tp != 2) return b;
     if ((b & CO) == CO || (g_tp_combo[slot] && (b & CO))) {
+        tp_clear(slot);
         g_tp_combo[slot] = 1;
-        g_tp_t[slot] = 0;
-        return (b & ~CO) | PAD_TOUCHPAD;
+        return out | PAD_TOUCHPAD;
     }
     g_tp_combo[slot] = 0;
-    if (!(b & CO)) {
-        g_tp_t[slot] = 0;
-        return b;
+    for (k = 0; k < 2; k++) {
+        uint32_t bit = k ? PAD_OPTIONS : PAD_CREATE;
+        long *down = &g_tp_down[slot][k], *up = &g_tp_up[slot][k];
+        long held = *down ? t - *down : 0;
+
+        if (b & bit) {
+            if (!*down) *down = t;
+            if (held >= TP_WAIT_US) out |= bit;
+        } else if (*down) {             /* let go: it stays for the time it is behind */
+            *up = t + (held < TP_WAIT_US ? held : TP_WAIT_US);
+            *down = 0;
+        }
+        if (t < *up) out |= bit;
+        else *up = 0;
     }
-    if (!g_tp_t[slot]) g_tp_t[slot] = t;
-    if (t - g_tp_t[slot] < TP_WAIT_US && g_prec[slot].hz >= 100) return b & ~CO;
-    return b;
+    return out;
 }
 
 /* ---- vibration test: POST /api/rumble?slot=N&s=S&w=W ------------------------------
@@ -1467,12 +1502,29 @@ static void out_put(int slot, const pad_state *ps, long t)
         out_send(slot, o, t);
 }
 
+/* 1.0.2: a lone Create/Options whose time comes between two reports: the pad's last
+ * state again, with the buttons as they are now */
+static void tp_tick(int s, long t)
+{
+    out_slot *o = &g_out[s];
+    uint32_t b;
+
+    if (!(g_tp_down[s][0] | g_tp_down[s][1] | g_tp_up[s][0] | g_tp_up[s][1])) return;
+    b = tp_map(s, g_prec[s].btn, t);
+    if (b == o->c.ps.buttons) return;
+    o->c.ps.buttons = b;
+    o->t_arr = t;
+    out_send(s, o, t);
+}
+
 static void out_flush(long t)
 {
     int s, gap = send_gap();
 
-    for (s = 0; s < PREC_SLOTS; s++)
+    for (s = 0; s < PREC_SLOTS; s++) {
+        tp_tick(s, t);
         if (g_out[s].has && t - g_out[s].t_sent >= gap) out_send(s, &g_out[s], t);
+    }
 }
 
 static uint8_t *link_at(uint8_t *h, int s) { return h + LINK_BASE + (long)s * LINK_SIZE; }
@@ -1743,6 +1795,7 @@ extern int fx6_xfer_start(void *ctx, int index, int length) HIDDEN;
 extern const uint8_t *fx6_db_find(void *h, const uint8_t *addr) HIDDEN;
 extern const char *fx6_addr_str(const uint8_t *addr) HIDDEN;
 extern int (*const got_ioctl)(int, unsigned long, ...) HIDDEN;
+extern int *(*const got___error)(void) HIDDEN;
 
 typedef struct { long t; unsigned op; } sent_cmd;
 
@@ -1754,7 +1807,7 @@ static long g_stop_check;               /* verify USB_FS_STOP after the next rea
 static int g_stop_retries;
 static long g_resume_until;
 static int g_wait_report;              /* log the first decoded input after a window */
-static long g_auto_after;               /* leave the DS4 running between automatic windows */
+static long g_auto_after;               /* 1.0.2: no automatic connection window before this */
 static long g_recheck;                  /* next link check after a silent DS4 */
 static int g_checks_left;
 static int g_y_nev, g_y_nacl;           /* reads to give back (0: none taken) */
@@ -1770,11 +1823,34 @@ static uint8_t g_gone[4 * 6];           /* Disconnection Complete events made fo
 static int g_gone_n;
 static unsigned g_ask_hd[4];            /* links asked about at the end of a pause */
 static long g_ask_t[4];
-static long g_dw_until;                 /* 1.0.1 system log watch: 0 none, -1 while the window lasts, else ms */
-static uint64_t g_dw_dev;               /* the controller the PS5 added during the watch (0: none) */
-static void dw_start(void);
-static void dw_after(long t);
-static void dw_tick(long t);
+/* 1.0.2: the PS5's own log, watched all the time (see dw_tick) */
+static int g_dw_on;                     /* 0 not yet, 1 on, -1 the log is not readable */
+static uint64_t g_dw_dev;               /* the controller the PS5 added during the last window (0: none) */
+static int g_ps_known, g_ps_n;          /* the PS5's own controllers that are on: known; how many */
+static uint64_t g_ps_dev[4];
+static void dw_tick(const uint8_t *c);
+/* 1.0.2: windows (see window_open) and what goes with them */
+enum { WINDOW_NONE, WINDOW_SETUP, WINDOW_CLOSE, WINDOW_PAGE, WINDOW_OFF, WINDOW_EVENTS, WINDOW_REQUEST, WINDOW_MENU,
+       WINDOW_AGAIN };
+static int g_ds_reason;                 /* of the window that is open, or was the last */
+static int g_win_ds4;                   /* it came from the DS4 guard and goes back to it */
+static long g_win_t;                    /* ms: when it opened */
+static int g_win_miss;                  /* automatic connection windows in a row without a controller */
+static long g_off_t, g_add_t;           /* ms: the PS5 turned a controller off / added one (0: not yet) */
+static long g_setup_t, g_close_t, g_cut_t;
+static int g_close_hd;                  /* the link whose closing answer AnyPad took, + 1 */
+static int g_cut_hd;                    /* the link AnyPad closes once the PS5 gets the events, + 1 */
+static uint8_t g_rej[6];                /* the connection request it refuses then (g_rej_on) */
+static int g_rej_on;
+static long g_rej_t;
+static int g_kick;                      /* 1: a command of AnyPad's is due, for its answer; 2: scan enable */
+static unsigned g_cuts;
+static uint32_t g_ec_last;              /* the chip's bus: interrupt transfers done (see events_tick) */
+static int g_ec_state;                  /* 0 first look, 1 counting, -1 off */
+static int g_ec_own, g_ec_false;
+static long g_ec_at[2], g_ec_busy, g_ec_own_t;
+static int window_open(int reason);
+static int lost_step(int hd, int reason, long t);
 
 #define OP_READ_RSSI 0x1405
 int fx_op_cmd(void *ctx, unsigned op, const void *p, int len);
@@ -1837,6 +1913,10 @@ static void reset_transport(void)
     g_y_until = g_last_command = g_stop_check = g_recheck = 0;
     g_wait_report = 0;
     g_resume_until = g_auto_after = 0;
+    g_off_t = g_add_t = g_setup_t = 0;
+    g_close_hd = g_cut_hd = g_rej_on = g_kick = g_win_miss = 0;
+    if (g_ec_state > 0) g_ec_state = 0;
+    g_dw_on = 0;                        /* the log watch starts over with the new instance */
     g_checks_left = 0;
     g_guard = g_y_nev = g_y_nacl = 0;
     g_listen_end = -1;
@@ -1845,8 +1925,11 @@ static void reset_transport(void)
     memset(g_sent, 0, sizeof g_sent);
     memset(g_ask_t, 0, sizeof g_ask_t);
     memset(g_tune, 0, sizeof g_tune);
-    for (int s = 0; s < PREC_SLOTS; ++s)
+    memset(g_out, 0, sizeof g_out);
+    for (int s = 0; s < PREC_SLOTS; ++s) {
         g_prec[s].t_last = 0;
+        tp_clear(s);
+    }
 }
 
 void fx_pick_fn(uint8_t *f, int n)
@@ -2082,22 +2165,43 @@ static void link_gone(uint8_t *h, unsigned hd, unsigned st, long t)
     log_line("bt: pad link %#05x (slot %d) is gone; its disconnection went to the system during the pause", hd, s);
 }
 
+/* 1.0.2: what a window that ends leaves behind. Two connection windows in a row that
+ * brought no controller: something else is calling, so for a minute a window by itself is
+ * short and rare (see lost_step). Only the PS5's log tells whether one came. */
+static void window_over(long t)
+{
+    int r = g_ds_reason;
+
+    if (g_listen_end > g_win_t) g_listen_end += t - g_win_t;    /* the search for a saved pad goes on */
+    if (g_dw_dev) {
+        g_win_miss = g_ec_false = 0;
+        g_auto_after = 0;
+        return;
+    }
+    if (g_dw_on < 0 || (r != WINDOW_SETUP && r != WINDOW_REQUEST && r != WINDOW_EVENTS)) return;
+    if (r == WINDOW_EVENTS && ++g_ec_false >= 3) {
+        g_ec_state = -1;
+        log_line("bt: 1.0.2 three windows by the event counter brought no controller: counter off");
+    }
+    if (++g_win_miss >= 2) {
+        g_win_miss = 0;
+        g_auto_after = t + 60000;
+    }
+}
+
 static void yield_end(uint8_t *c, const char *why)
 {
     int n, was_guard = g_guard;
 
     if (!g_y_until) return;
-    if (was_guard == GUARD_FULL) {
-        g_auto_after = now_ms() + AUTO_GAP_MS;
-        dw_after(now_ms());
-    }
+    if (was_guard == GUARD_FULL) window_over(now_ms());
     g_wait_report = 0;
     g_y_until = g_stop_check = g_resume_until = 0;
     g_guard = GUARD_OFF;
     if (c && g_y_nev) give_back(c, CTX_NEV, g_y_nev, 0, *(int *)(c + CTX_EVLEN));
     if (c && g_y_nacl) give_back(c, CTX_NACL, g_y_nacl, N_EVENT_RD, ACL_RD_LEN);
     g_y_nev = g_y_nacl = 0;
-    n = was_guard ? 0 : check_links(c);
+    n = was_guard && was_guard != GUARD_FULL ? 0 : check_links(c);
     log_line("bt: pause %u over (%s): AnyPad reads the chip again%s", g_y_n, why,
              n ? "; asking the chip about its pads' links" : "");
 }
@@ -2116,6 +2220,7 @@ static void yield_start(uint8_t *h, unsigned code, int guard)
     if (!g_y_until) g_y_until = 1;
     g_y_n++;
     g_y_nev = n;
+    g_kick = 1;
     *(int *)(c + CTX_NEV) = 0;
     stop_reads(c, 0, n);
     n = *(int *)(c + CTX_NACL);
@@ -2135,10 +2240,17 @@ static void yield_start(uint8_t *h, unsigned code, int guard)
              g_y_n, code >> 8 ? "reply" : "event", code, g_y_nacl ? " and data" : "");
 }
 
+static void note_sent(unsigned op)
+{
+    long t = now_ms();
+    g_sent[g_sent_i].t = t ? t : 1;
+    g_sent[g_sent_i].op = op & 0xffff;
+    g_sent_i = (g_sent_i + 1) % SENT_N;
+}
+
 /* fix6's USB ops table (k_usb_ops, R_X86_64_RELATIVE entries) points here */
 int fx_op_cmd(void *ctx, unsigned op, const void *p, int len)
 {
-    long t;
     int ok;
 
     if (!g_shared && g_fn_pick > 1 && !g_rt_ok && !g_rt_no21 && g_rt_sent++) g_rt ^= 1;
@@ -2146,12 +2258,20 @@ int fx_op_cmd(void *ctx, unsigned op, const void *p, int len)
         yield_end(ctx, "AnyPad sends a command");
     ok = fx6_op_cmd(ctx, op, p, len);
     if (!ok) return ok;
-    t = now_ms();
-    g_last_command = t;
-    g_sent[g_sent_i].t = t ? t : 1;
-    g_sent[g_sent_i].op = op & 0xffff;
-    g_sent_i = (g_sent_i + 1) % SENT_N;
+    g_last_command = now_ms();
+    note_sent(op);
     return ok;
+}
+
+/* 1.0.2: AnyPad's own packets to its pads (rumble, lights): the chip answers each with an
+ * event, which is not one of the PS5's (events_tick) */
+extern int fx6_op_acl_send(void *ctx, const uint8_t *pkt, int len) HIDDEN;
+
+int fx_op_acl_send(void *ctx, const uint8_t *pkt, int len)
+{
+    g_ec_own++;
+    g_ec_own_t = now_ms();
+    return fx6_op_acl_send(ctx, pkt, len);
 }
 
 static void sys_event(const uint8_t *ev, int n)
@@ -2183,6 +2303,7 @@ static void sys_event(const uint8_t *ev, int n)
         if (sys_line_ok(t))
             log_line("bt system: connection %s, handle %#05x, status %#x, type %u", fx6_addr_str(p + 3),
                      le16v(p + 1) & 0xfff, p[0], p[9]);
+        if (!p[0] && p[9] == 1 && lost_step((int)(le16v(p + 1) & 0xfff), WINDOW_REQUEST, t)) strong = 0;
         break;
     case 0x04:                                  /* Connection Request: addr class(3) type */
         if (len < 10 || own_request(h, p)) break;
@@ -2190,6 +2311,14 @@ static void sys_event(const uint8_t *ev, int n)
         if (sys_line_ok(t))
             log_line("bt system: connection request from %s, class %06x, type %u", fx6_addr_str(p),
                      p[6] | p[7] << 8 | p[8] << 16, p[9]);
+        /* a controller (a peripheral) for the PS5, which does not know that it called: refused
+         * at once instead of left hanging for 36 s (fix23 2571891..2607748) */
+        if (g_shared && p[9] == 1 && (p[7] & 0x1f) == 5) {
+            memcpy_small(g_rej, p, 6);
+            g_rej_on = 1;
+            g_rej_t = t;
+            if (lost_step(-1, WINDOW_REQUEST, t)) strong = 0;
+        }
         break;
     case 0x05:                                  /* Disconnection Complete: st hd(2) reason */
         if (len < 4 || link_slot(h, (int)(le16v(p + 1) & 0xfff), 0) >= 0) break;
@@ -2244,17 +2373,9 @@ int fx_op_next_event(void *ctx, uint8_t *out, int max)
     return n;
 }
 
-/* Fix26: the trace contains a channel close response 4196 ms before the first
- * connection request. A channel closing is only a hint. Reserve the shared
- * endpoint early if possible, otherwise allow time for a second attempt.
- * Another device may also send these commands. No handle is hardcoded. */
-enum { WINDOW_NONE, WINDOW_SETUP, WINDOW_CLOSE, WINDOW_PAGE };
-static int g_ds_reason;
 static unsigned g_ds_n;
 static long g_ds_ms;                    /* length of the current window */
 static unsigned g_rep_basic, g_rep_full, g_rep_gap;
-
-static int reserve_for_dualsense(int reason);
 
 static int is_ds4(const uint8_t *id)
 {
@@ -2300,6 +2421,8 @@ static int window_signal(const uint8_t *p, int n)
     }
 }
 
+static void channel_closed(unsigned hd, long t);
+
 static void sys_acl(const uint8_t *p, int n, unsigned hd)
 {
     unsigned long v = 0;
@@ -2311,14 +2434,14 @@ static void sys_acl(const uint8_t *p, int n, unsigned hd)
     for (i = 8; i < 16; i++) v = v << 8 | (i < n ? p[i] : 0);
     if (sys_line_ok(t))
         log_line("bt system ACL: handle %#05x pb %u, %d bytes, channel %#06x: %016lx", hd, p[1] >> 4 & 3u, n, cid, v);
-    if (cid != 1 || g_guard != GUARD_DS4) return;
-    int reason = window_signal(p, n);
-    if (!reason) return;
-    if (t < g_auto_after) {
-        if (sys_line_ok(t))
-            log_line("bt: 1.0 cooldown %ld ms, ignoring handle %#05x (code %#04x)", g_auto_after - t, hd, p[8]);
-    } else if (reserve_for_dualsense(reason)) {
-        log_line("bt: 1.0 L2CAP on handle %#05x (code %#04x)", hd, p[8]);
+    if (cid != 1 || !(i = window_signal(p, n))) return;
+    if (i == WINDOW_CLOSE) {
+        channel_closed(hd, t);
+    } else {
+        g_setup_t = t;
+        /* the first packet of all (0x02) is never repeated; a lost configuration request is
+         * (fix25 2093323: the DualSense went on by itself) */
+        lost_step(p[8] == 0x02 ? (int)hd : -1, WINDOW_SETUP, t);
     }
 }
 
@@ -2363,7 +2486,25 @@ static void neutralize(int slot)
     memset(&center, 0, sizeof center);
     center.state.lx = center.state.ly = center.state.rx = center.state.ry = 128;
     memset(&g_out[slot], 0, sizeof g_out[slot]);
+    tp_clear(slot);
     fx6_vpad_update(slot, &center.state);
+}
+
+/* 1.0.2: a DS4 sends all the time, so a second without a report means out of range or a
+ * flat battery. fix6 keeps a pad's last state until the chip gives the link up, about
+ * 20 s: a stick held forward went on alone. With the DS4 guard on desired_guard centres
+ * it; this does it everywhere else (another chip, btyield = 1, another kind of pad
+ * connected too). Only a DS4 that showed it sends all the time (same): one that reports
+ * only changes is just being held still. */
+static void quiet_ds4(uint8_t *h, long t)
+{
+    for (int s = 0; s < PREC_SLOTS; s++) {
+        uint8_t *L = link_at(h, s);
+        if (!g_out[s].t_sent || t - g_prec[s].t_last < QUIET_US || g_prec[s].same < SAME_N ||
+            !*(int *)L || !*(int *)(L + 0xc) || !is_ds4(L + 0x64)) continue;
+        log_line("bt: pad %d sent nothing for 1 s: centred until it is back", s + 1);
+        neutralize(s);
+    }
 }
 
 /* 1.0.1: before the DualSense's window, no link of AnyPad's keeps a reserved share of
@@ -2388,35 +2529,356 @@ static void qos_relax(uint8_t *c)
     }
 }
 
-/* The user can always request a fresh window while DS4 input is active. */
-static int reserve_for_dualsense(int reason)
+/* ---- 1.0.2: languages ---------------------------------------------------------------
+ *
+ * The web page is written in Portuguese. For any other language it reads one small file
+ * before it draws, /idiomas/xx.js. The lines AnyPad puts on the PS5's screen come in the
+ * same languages: the page says which one the PS5's browser has, or the one picked there
+ * (POST /api/lang), and /data/anypad/lang keeps it. Both are made from src/lang/xx.txt by
+ * lang.py; Portuguese until a page said otherwise. */
+#ifndef LANG_FILE
+#define LANG_FILE "/data/anypad/lang"
+#endif
+#include "lang.h"                       /* k_lang: code, where its file is, where its notices are */
+
+__asm__(".pushsection .rodata.lang,\"a\",@progbits\n"
+        ".hidden k_lang_js, k_notices\n"
+        ".globl k_lang_js, k_notices\n"
+        "k_lang_js: .incbin \"lang.bin\"\n"
+        "k_notices: .incbin \"notes.bin\"\n"
+        ".popsection\n");
+extern const char k_lang_js[] HIDDEN, k_notices[] HIDDEN;
+extern const char fx6_text[] HIDDEN;    /* the first of fix6's own notices */
+extern void fx6_notify(const char *fmt, ...) HIDDEN;
+
+/* fix6's notices, in the order of notes.bin (from fx6_text on); the last one is AnyPad's own. */
+static const uint16_t k_notice_at[NOTES_N - 1] = {
+    0x0000, 0x04a9, 0x04eb, 0x0708, 0x0f35, 0x0f6b, 0x1520, 0x1aba,
+    0x2272, 0x22a3, 0x293f, 0x2eef, 0x3284, 0x32d7, 0x32f9
+};
+enum { NOTICE_AGAIN = NOTES_N - 1 };      /* "press the DualSense's PS button again" */
+
+static int g_lang, g_lang_known;        /* row of k_lang */
+
+/* The row of the code that s holds before `end`, -1: none. */
+static int lang_row(const char *s, const char *end)
 {
-    long ms = reason == WINDOW_CLOSE ? EARLY_MS : reason == WINDOW_SETUP ? RETRY_MS : DUALSENSE_MS;
-    uint8_t *h = fx6_g_host;
-    if (!h || g_guard != GUARD_DS4 || own_state(h) != 1) return 0;
-    uint8_t *c = *(uint8_t **)(h + H_CTX);
-    if (!c || *(int *)(c + CTX_DEAD)) return 0;
-    int n = *(int *)(c + CTX_NACL);
-    if (n <= 0 || n > 20) return 0;
-    for (int s = 0; s < PREC_SLOTS; s++)
-        if (*(int *)link_at(h,s)) neutralize(s);
-    qos_relax(c);
-    memset(g_rep_last, 0, sizeof g_rep_last);   /* the reports of the window go to the system */
-    g_guard = GUARD_FULL;
-    g_wait_report = 0;
-    g_ds_reason = reason;
+    int i;
+
+    for (i = 0; i < LANG_N; i++) {
+        size_t n = strlen(k_lang[i].code);
+        if (strncmp(s, k_lang[i].code, n) == 0 && strcmp(s + n, end) == 0) return i;
+    }
+    return -1;
+}
+
+static int lang_now(void)
+{
+    char buf[16], *p = buf;
+    FILE *f;
+    int i;
+
+    if (g_lang_known) return g_lang;
+    g_lang_known = 1;
+    if ((f = fopen(LANG_FILE, "r"))) {
+        if (!fgets(buf, sizeof buf, f)) buf[0] = 0;
+        fclose(f);
+        while (*p > ' ') p++;
+        *p = 0;
+        if ((i = lang_row(buf, "")) > 0) g_lang = i;
+    }
+    return g_lang;
+}
+
+static const char *notice(int i)
+{
+    const char *p = k_notices + k_lang[lang_now()].notes;
+
+    while (i--) p += strlen(p) + 1;
+    return p;
+}
+
+/* fix6's notify(fmt, ...) gets its text here, already in the language: same values, same order. */
+const char *fx_notice(const char *fmt)
+{
+    int i;
+
+    for (i = 0; i < NOTES_N - 1; i++)
+        if (fmt == fx6_text + k_notice_at[i]) return notice(i);
+    return fmt;
+}
+
+/* In place of notify's memset(message): its fmt is in r14 and is used only afterwards. */
+__asm__(".pushsection .text.fx_notice_stub,\"ax\",@progbits\n"
+        ".globl fx_notice_stub\n"
+        ".hidden fx_notice_stub\n"
+        "fx_notice_stub:\n"
+        "    sub $8, %rsp\n"
+        "    call *got_memset(%rip)\n"
+        "    mov %r14, %rdi\n"
+        "    call fx_notice\n"
+        "    mov %rax, %r14\n"
+        "    add $8, %rsp\n"
+        "    ret\n"
+        ".popsection\n");
+
+/* ---- 1.0.2: out of the PS5's way in time ---------------------------------------------
+ *
+ * What the logs of fix22..1.0 say about the DualSense that goes off and never comes back
+ * (AnyPad reads the endpoints the PS5's own Bluetooth reads; who asked first gets the
+ * packet, and what AnyPad gets the PS5 never sees):
+ *  1. The PS5 turns a controller off by closing its two channels, then the link. The
+ *     controller's answer to the first step (L2CAP 0x07) went to AnyPad every time it was
+ *     looked at (fix25 2015520, 2127445; fix26 1077660, 1117331, 1134107). The PS5 waits
+ *     for it for ever: the DualSense stays lit, and for the PS5 it never left, so it
+ *     cannot come back. 1.0.1's window opened after that packet: too late.
+ *  2. The first packet of a DualSense that connects went to AnyPad as well (fix25 2019716,
+ *     2063308): that attempt is dead for 30 s and more.
+ *  3. The chip takes one command at a time. A PS5 whose answer AnyPad took cannot send
+ *     its next command until another answer reaches it (fix23 2501482..2531492).
+ *
+ * So now:
+ *  - The PS5 says in its log that it turns a controller off before the controller hears of
+ *    it. dw_tick watches the log and opens a window at once: AnyPad stops reading, 1.5 s.
+ *  - An answer 0x07 taken all the same: AnyPad closes that link itself. The PS5 gets the
+ *    chip's "disconnected" and is through with it (1).
+ *  - A first step of a connection taken: a window, that link closed (or the call refused)
+ *    so that the DualSense can start again at once, and a line on the screen that asks
+ *    for its PS button (2).
+ *  - While no controller of the PS5's is on, a burst of events the PS5 reads can only be
+ *    one that calls: the window opens before its first packet (events_tick).
+ *  - Every time AnyPad lets go of the events it sends one harmless command, whose answer
+ *    gets the PS5's commands going again (3).
+ * A window leaves everything to the PS5, from any state; AnyPad's pads rest, centred. */
+static const uint16_t k_win_ms[9] = { 0, 30000, 3000, 30000, 1500, 2500, 30000, 200, 10000 };
+static const char k_win_name[9][12] = { "", "retry", "early", "page", "turned off", "events", "request", "menu", "again" };
+
+static int window_open(int reason)
+{
+    uint8_t *h = fx6_g_host, *c;
+    long t = now_ms(), end = t + k_win_ms[reason];
+    int n;
+
+    yld_known();
+    if (!g_shared || g_yld || !h || !(c = *(uint8_t **)(h + H_CTX)) || *(int *)(c + CTX_DEAD) ||
+        g_guard == GUARD_IDLE || own_state(h) == 2) return 0;
+    if (g_guard != GUARD_FULL) {
+        n = *(int *)(c + CTX_NACL);     /* the data first: what the PS5 waits for comes there */
+        if (n > 0 && n <= 20) {
+            g_y_nacl = n;
+            *(int *)(c + CTX_NACL) = 0;
+            stop_reads(c, N_EVENT_RD, n);
+        }
+        n = *(int *)(c + CTX_NEV);
+        if (n > 0 && n <= N_EVENT_RD) {
+            g_y_nev = n;
+            *(int *)(c + CTX_NEV) = 0;
+            stop_reads(c, 0, n);
+            g_kick = 1;
+        }
+        g_win_ds4 = g_guard == GUARD_DS4;
+        g_win_t = g_y_until = t;
+        g_guard = GUARD_FULL;
+        g_ds_reason = WINDOW_MENU;
+        g_wait_report = 0;
+        g_stop_retries = 2;
+        g_stop_check = t + 250;
+        memset(g_rep_last, 0, sizeof g_rep_last);   /* the reports of the window go to the system */
+    }
+    if (end > g_y_until) {
+        g_y_until = end;
+        g_ds_ms = end - g_win_t;
+    }
+    if (reason == WINDOW_PAGE) g_kick = 2;
+    if (reason == WINDOW_MENU || (g_ds_reason != WINDOW_MENU && reason != WINDOW_PAGE)) return 1;
+    g_ds_reason = reason;               /* more than a look: the pads rest */
+    g_dw_dev = 0;
     g_ds_n++;
-    g_y_nacl = n;
-    *(int *)(c + CTX_NACL) = 0;
-    stop_reads(c, N_EVENT_RD, n);
-    g_y_until = now_ms() + ms;
-    g_stop_retries = 2;
-    g_stop_check = now_ms() + 250;
-    g_ds_ms = ms;
-    log_line("bt: 1.0 DualSense window %u (%s): data and events released for %ld s", g_ds_n,
-             reason == WINDOW_CLOSE ? "early" : reason == WINDOW_SETUP ? "retry" : "page", ms / 1000);
-    dw_start();
+    for (int s = 0; s < PREC_SLOTS; s++)
+        if (*(int *)link_at(h, s)) neutralize(s);
+    qos_relax(c);
+    log_line("bt: 1.0 DualSense window %u (%s): data and events released for %ld ms", g_ds_n,
+             k_win_name[reason], g_ds_ms);
     return 1;
+}
+
+static int lately(long since, long t, long ms) { return since && t - since < ms; }
+
+/* AnyPad took the answer the PS5 waits for on its way to turn the controller off. Not a
+ * controller that is just being connected: there the PS5 closes a channel it asked
+ * something on (turned_off still closes the link if the PS5's line comes after all). */
+static void channel_closed(unsigned hd, long t)
+{
+    if (!g_shared || g_yld) return;
+    if (lately(g_off_t, t, 3000) || !(lately(g_setup_t, t, 15000) || lately(g_add_t, t, 15000))) {
+        g_cut_hd = (int)hd + 1;
+        g_cut_t = t;
+    } else {
+        g_close_hd = (int)hd + 1;
+        g_close_t = t;
+    }
+    window_open(WINDOW_CLOSE);
+}
+
+/* The PS5 turns a controller off (its log said so) */
+static void turned_off(uint64_t dev, long t)
+{
+    if (!lately(g_off_t, t, 1000))              /* two lines each time */
+        log_line("bt: 1.0.2 the PS5 turns off controller %#llx: AnyPad steps aside%s", (unsigned long long)dev,
+                 g_guard == GUARD_IDLE ? " (it already had)" : "");
+    g_off_t = t ? t : 1;
+    if (g_close_hd && t - g_close_t < 3000) {
+        g_cut_hd = g_close_hd;
+        g_cut_t = t;
+        g_close_hd = 0;
+    }
+    window_open(WINDOW_OFF);
+}
+
+/* The PS5 has a controller: an open window ends 4 s later (it still asks it a few things) */
+static void controller_added(uint64_t dev, long t)
+{
+    long end = t + 4000;
+
+    g_dw_dev = dev;
+    g_add_t = t ? t : 1;
+    if (g_guard != GUARD_FULL || g_ds_reason == WINDOW_MENU) return;
+    if (g_y_until > end || g_ds_reason == WINDOW_EVENTS) {
+        g_y_until = end;
+        g_ds_ms = end - g_win_t;
+    }
+    log_line("bt: 1.0.1 the PS5 added controller %#llx during DualSense window %u", (unsigned long long)dev, g_ds_n);
+}
+
+/* A step of a controller's connection to the PS5 that went to AnyPad: this attempt is
+ * lost. Room for the next one; the link (hd, -1: none or left alone) is closed so that it
+ * can come at once. */
+static int lost_step(int hd, int reason, long t)
+{
+    static long told, again;
+
+    if (reason == WINDOW_SETUP && lately(g_add_t, t, 15000))        /* it is through: only what it still asks */
+        return window_open(WINDOW_CLOSE);
+    if (t < g_auto_after) {                     /* the last two windows brought nobody: 10 s of every 30 at most */
+        if (g_guard != GUARD_FULL && lately(again, t, 30000)) {
+            if (sys_line_ok(t)) log_line("bt: 1.0.2 something calls the PS5 again and again: left alone for now");
+            return 0;
+        }
+        again = t;
+        reason = WINDOW_AGAIN;
+    }
+    if (!window_open(reason)) return 0;
+    if (hd >= 0) {
+        g_cut_hd = hd + 1;
+        g_cut_t = t;
+    }
+    if ((hd >= 0 || reason == WINDOW_REQUEST) && !lately(told, t, 8000)) {
+        told = t;
+        fx6_notify(notice(NOTICE_AGAIN));
+    }
+    return 1;
+}
+
+/* What had to wait until AnyPad's event reads were gone, so that the PS5 gets the chip's
+ * answer; one command at a time. Straight to the USB op: through fx_op_cmd it would end
+ * the window. */
+static void free_tick(uint8_t *h, uint8_t *c, long t)
+{
+    uint8_t p[8];
+    unsigned op;
+    int hd, len = 1;
+
+    if (!(g_kick | g_cut_hd | g_rej_on) || *(int *)(c + CTX_NEV) || pending_reads(c, N_EVENT_RD)) return;
+    if ((hd = g_cut_hd) != 0) {
+        g_cut_hd = 0;
+        hd--;
+        if (t - g_cut_t > 10000 || link_slot(h, hd, 0) >= 0) return;     /* too old, or a pad of AnyPad's */
+        op = 0x0406;                            /* Disconnect: handle, "by the user" */
+        p[2] = 0x13;
+        len = 3;
+        g_cuts++;
+        log_line("bt: 1.0.2 the PS5 lost a packet of link %#05x: closed, so that both start over", (unsigned)hd);
+    } else if (g_rej_on) {
+        g_rej_on = 0;
+        if (t - g_rej_t > 5000) return;         /* the caller gave up long ago */
+        op = 0x040A;                            /* Reject Connection Request: address, "no resources" */
+        memcpy_small(p, g_rej, 6);
+        p[6] = 0x0D;
+        len = 7;
+        log_line("bt: 1.0.2 the PS5 did not get that call: refused, so that the controller calls again");
+    } else if (g_kick == 2) {
+        op = 0x0C1A;                            /* Write Scan Enable: controllers may call (as the PS5 has it) */
+        p[0] = 2;
+    } else {
+        op = 0x1009;                            /* Read BD_ADDR */
+        len = 0;
+        for (int s = 0; s < PREC_SLOTS; s++) {
+            uint8_t *L = link_at(h, s);
+            if (*(int *)L && *(int *)(L + 0xc)) {
+                op = OP_READ_RSSI;
+                hd = *(int *)(L + 0x10) & 0xfff;
+                len = 2;
+                break;
+            }
+        }
+    }
+    if (op == 0x0406 || op == OP_READ_RSSI) {
+        p[0] = (uint8_t)hd;
+        p[1] = (uint8_t)(hd >> 8);
+    }
+    g_kick = 0;                                 /* any answer will do */
+    g_ec_busy = t;
+    note_sent(op);
+    fx6_op_cmd(c, op, p, len);
+}
+
+/* In the DS4 guard AnyPad reads no events and cannot see a controller that calls the PS5,
+ * but the kernel counts the transfers done on the chip's bus (USB_DEVICESTATS). With no
+ * controller of the PS5's on, that count stands still; three or more within half a second
+ * are a connection being made. Off if the kernel does not answer, or after three windows
+ * that brought nothing. */
+#define DEVICESTATS 0x40205505UL        /* _IOR('U', 5, uint32_t ok[4], fail[4]); [3]: interrupt */
+
+static void events_tick(uint8_t *c, long t)
+{
+    uint32_t st[8];
+    int d, own, burst = 0;
+
+    if (g_ec_state < 0) return;
+    if (got_ioctl(*(int *)c, DEVICESTATS, st)) {
+        g_ec_state = -1;
+        log_line("bt: 1.0.2 no event counter (errno %d)", *got___error());
+        return;
+    }
+    d = (int)(st[3] - g_ec_last);
+    g_ec_last = st[3];
+    if (!g_ec_state) {
+        g_ec_state = 1;
+        g_ec_busy = t;
+        g_ec_own = 0;
+        g_ec_at[0] = g_ec_at[1] = 0;
+        return;
+    }
+    if (t - g_ec_own_t > 500) g_ec_own = 0;     /* those of AnyPad's own packets do not count */
+    own = d < g_ec_own ? d : g_ec_own;
+    g_ec_own -= own;
+    d -= own;
+    if (d <= 0) return;
+    for (; d > 0 && !burst; d--) {              /* the third within half a second? */
+        burst = lately(g_ec_at[0], t, 500);
+        g_ec_at[0] = g_ec_at[1];
+        g_ec_at[1] = t;
+    }
+    if (g_guard == GUARD_FULL) {                /* still at it */
+        if (g_ds_reason == WINDOW_EVENTS && !g_dw_dev) {
+            long end = t + 2000 < g_win_t + 12000 ? t + 2000 : g_win_t + 12000;
+            if (end > g_y_until) { g_y_until = end; g_ds_ms = end - g_win_t; }
+        }
+    } else if (burst) {
+        if (t - g_ec_busy > 3000 && g_ps_known && !g_ps_n && t >= g_auto_after && g_dw_on > 0)
+            window_open(WINDOW_EVENTS);
+        g_ec_busy = t;
+    }
 }
 
 static void verify_stopped(uint8_t *c, long t)
@@ -2465,20 +2927,30 @@ static int desired_guard(uint8_t *h, int st, long t, long us)
 static void shared_tick(uint8_t *h, uint8_t *c, long t, long us)
 {
     int st = own_state(h);
-    if (g_guard == GUARD_FULL && st == 1) {
+    free_tick(h, c, t);
+    if (g_guard == GUARD_DS4 || g_guard == GUARD_FULL) events_tick(c, t);
+    else if (g_ec_state > 0) g_ec_state = 0;
+    if (g_guard == GUARD_FULL && st != 2) {
         if (t < g_y_until) {
             verify_stopped(c, t);
             return;
         }
-        give_back(c, CTX_NACL, g_y_nacl, N_EVENT_RD, ACL_RD_LEN);
-        g_y_nacl = 0;
-        g_guard = GUARD_DS4;
-        g_y_until = -1;
-        g_resume_until = t + RESUME_GRACE_MS;
-        g_auto_after = t + AUTO_GAP_MS;
-        g_wait_report = 1;
-        log_line("bt: 1.0 DualSense window %u over, DS4 data resumed", g_ds_n);
-        dw_after(t);
+        if (g_win_ds4 && st) {
+            window_over(t);
+            give_back(c, CTX_NACL, g_y_nacl, N_EVENT_RD, ACL_RD_LEN);
+            g_y_nacl = 0;
+            g_guard = GUARD_DS4;
+            g_y_until = -1;
+            g_stop_check = 0;
+            g_ec_busy = t;
+            g_resume_until = t + RESUME_GRACE_MS;
+            if (g_ds_reason != WINDOW_MENU) {
+                g_wait_report = 1;
+                log_line("bt: 1.0 DualSense window %u over, DS4 data resumed", g_ds_n);
+            }
+        } else {
+            yield_end(c, "window over");
+        }
     }
     if (g_listen_end < 0)
         g_listen_end = *(int *)(h + 0x5d8) && ds4_only(h) ? t + LISTEN_MS : 0;
@@ -2530,9 +3002,11 @@ static void sys_tick(uint8_t *h, long us)
     }
     if (g_shared && c && !*(int *)(c + CTX_DEAD)) {
         yld_known();
-        if (!g_yld) shared_tick(h, c, t, us);
+        if (!g_yld) {
+            dw_tick(c);
+            shared_tick(h, c, now_ms(), us);
+        }
     }
-    dw_tick(t);
     if (g_guard) {
         *(long *)(h + H_LAST_RX) = t;
     } else if (g_y_until) {
@@ -2582,6 +3056,7 @@ void fx_pump(void *h, int wait_ms)
     out_flush(t);
     if (!h) return;
     sys_tick((uint8_t *)h, t);
+    quiet_ds4((uint8_t *)h, t);
     if (!g_y_until && (!g_recheck || g_yld)) tune_tick((uint8_t *)h, t);
 }
 
@@ -2607,16 +3082,7 @@ void fx_on_state(void *ud, int slot, const pad_state *st)
     int i;
 
     (void)ud;
-    if (!st) {                          /* the pad is gone: nothing of it waits */
-        if (slot >= 0 && slot < PREC_SLOTS) {
-            memset(&g_out[slot], 0, sizeof g_out[slot]);
-            g_diag[slot].t_prev = 0;
-            g_prec[slot].t_last = 0;
-            g_rep_last[slot] = 0;
-        }
-        fx6_vpad_update(slot, st);
-        return;
-    }
+    if (!st) return;
     if (g_guard == GUARD_FULL) return;
     if (g_wait_report) {
         g_wait_report = 0;
@@ -2636,6 +3102,7 @@ void fx_on_state(void *ud, int slot, const pad_state *st)
         c.ps.l2 = c.ps.r2 = 0;
         c.ps.has_motion = 0;
         c.ps.has_touch = 0;
+        tp_clear(slot);
     } else if (slot >= 0 && slot < PREC_SLOTS) {
         if (!g_tp_known) { g_tp = read_num(TP_FILE, 2); g_tp_known = 1; }
         c.ps.buttons = tp_map(slot, st->buttons, t);
@@ -2648,6 +3115,30 @@ void fx_on_state(void *ud, int slot, const pad_state *st)
     } else {
         fx6_vpad_update(slot, &c.ps);
     }
+}
+
+/* fix6's on_disconnect calls this in place of vpad_remove(slot). 1.0.2: the next pad in
+ * this slot starts clean. (fix19 did this in fx_on_state for a NULL state, but fix6
+ * never sends one: the clean-up never ran on a PS5.) */
+extern void fx6_vpad_remove(int slot) HIDDEN;
+
+void fx_vpad_remove(int slot)
+{
+    if (slot >= 0 && slot < PREC_SLOTS) {
+        prec_slot *p = &g_prec[slot];
+
+        if (g_test_until[slot]) test_end(slot, TEST_GONE);
+        g_test_drain[slot] = 0;
+        memset(&g_out[slot], 0, sizeof g_out[slot]);
+        memset(&g_diag[slot], 0, sizeof g_diag[slot]);
+        tp_clear(slot);
+        g_rumble_until[slot] = 0;
+        g_rep_last[slot] = 0;
+        p->t_last = 0;                  /* seq goes on: the page counts with it */
+        p->btn = p->bseen = 0;
+        p->hz = p->iavg = p->rmin = p->rmax = p->same = 0;
+    }
+    fx6_vpad_remove(slot);
 }
 
 /* ---- who uses the pad: /data/anypad/bind_user -------------------------------
@@ -2748,6 +3239,32 @@ static void set_num(void *client, const char *ctype, const char *arg, int max,
     fx6_respond(client, 200, ctype, buf, n);
 }
 
+/* GET /api/lang (code 0), POST /api/lang?v=code: the language of the on-screen notices. */
+static void api_lang(void *client, const char *ctype, const char *code)
+{
+    char buf[32];
+    int now = lang_now(), i, n;
+    FILE *f;
+
+    if (code) {
+        if ((i = lang_row(code, "")) < 0) {
+            fx6_respond(client, 400, ctype, "{\"error\":\"v\"}", 13);
+            return;
+        }
+        if (i != now) {                         /* the page tells it at every visit: written once */
+            g_lang = i;
+            n = snprintf(buf, sizeof buf, "%s\n", k_lang[i].code);
+            if ((f = fopen(LANG_FILE, "w"))) {
+                got_fwrite(buf, 1, (size_t)n, f);
+                fclose(f);
+            }
+            log_line("web: lang %s", k_lang[i].code);
+        }
+    }
+    n = snprintf(buf, sizeof buf, "{\"lang\":\"%s\"}", k_lang[g_lang].code);
+    fx6_respond(client, 200, ctype, buf, n);
+}
+
 /* POST /api/note?<percent-encoded text>: the page writes its own errors into the
  * log, so a phone can read them at /api/log even when the PS5 browser can't show
  * anything. At most 20 lines a minute; control bytes become spaces. */
@@ -2789,6 +3306,18 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
     int get = strcmp(method, "GET") == 0, post = strcmp(method, "POST") == 0;
 
     rumble_tick(now_us());
+    if (get && strncmp(path, "/idiomas/", 9) == 0) {
+        int i = lang_row(path + 9, ".js");
+        if (i > 0) {                            /* 0 is the page itself */
+            fx6_respond(client, 200, "text/javascript; charset=utf-8\r\nContent-Encoding: gzip",
+                        k_lang_js + k_lang[i].off, k_lang[i].len);
+            return;
+        }
+    }
+    if ((get && strcmp(path, "/api/lang") == 0) || (post && strncmp(path, "/api/lang?v=", 12) == 0)) {
+        api_lang(client, ctype, path[9] ? path + 12 : 0);
+        return;
+    }
     if (get && strcmp(path, "/api/bind") == 0) {
         respond_mode(client, ctype);
         return;
@@ -2870,6 +3399,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
     if ((get && strcmp(path, "/api/touchpad") == 0) ||
         (post && strncmp(path, "/api/touchpad?mode=", 19) == 0)) {
         set_num(client, ctype, path[13] ? path + 19 : 0, 2, TP_FILE, "tp", &g_tp, &g_tp_known);
+        if (path[13]) for (int s = 0; s < PREC_SLOTS; s++) tp_clear(s);
         return;
     }
     if ((get && strcmp(path, "/api/ds4rate") == 0) ||
@@ -2909,7 +3439,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         return;
     }
     if (post && strcmp(path, "/api/dualsense") == 0) {
-        int ok = reserve_for_dualsense(WINDOW_PAGE);
+        int ok = !(g_guard == GUARD_FULL && g_ds_reason == WINDOW_PAGE) && window_open(WINDOW_PAGE);
         fx6_respond(client, ok ? 200 : 409, ctype, ok ? "{\"ok\":1}" : "{\"ok\":0}", 8);
         return;
     }
@@ -2927,7 +3457,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         return;
     }
     if (get && strcmp(path, "/api/btsys") == 0) {     /* fix22: what the watch saw */
-        char buf[384], extra[160];
+        char buf[448], extra[224];
         long t = now_ms();
         long left = g_y_until > 0 ? g_y_until - t : 0;
         int n;
@@ -2938,11 +3468,12 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
             uint8_t *c = fx6_g_host ? *(uint8_t **)(fx6_g_host + H_CTX) : 0;
             long listen = !g_yld && t < g_listen_end ? (g_listen_end - t + 999) / 1000 : 0;
             snprintf(extra, sizeof extra,
-                     ",\"shared\":1,\"guard\":%d,\"listen\":%ld,\"pending\":%d,\"stopping\":%d,\"auto\":%d,\"windows\":%u,\"early\":%d,"
-                     "\"total\":%ld,\"seen\":%d",
+                     ",\"shared\":1,\"guard\":%d,\"listen\":%ld,\"pending\":%d,\"stopping\":%d,\"auto\":%d,\"windows\":%u,\"why\":%d,"
+                     "\"total\":%ld,\"seen\":%d,\"cuts\":%u,\"log\":%d,\"ec\":%d,\"on\":%d",
                      g_guard, listen, c ? pending_reads(c, N_EVENT_RD) : -1,
                      c ? pending_reads(c + N_EVENT_RD, g_y_nacl) : -1, g_guard == GUARD_FULL && g_ds_reason != WINDOW_PAGE,
-                     g_ds_n, g_guard == GUARD_FULL && g_ds_reason == WINDOW_CLOSE, g_ds_ms / 1000, g_dw_dev != 0);
+                     g_ds_n, g_guard == GUARD_FULL ? g_ds_reason : 0, (g_ds_ms + 999) / 1000, g_dw_dev != 0,
+                     g_cuts, g_dw_on, g_ec_state, g_ps_known ? g_ps_n : -1);
         }
         n = snprintf(buf, sizeof buf, "{\"btyield\":%d,\"pauses\":%u,\"left\":%ld,\"sys_ev\":%u,\"sys_acl\":%u,"
                      "\"own_ev\":%u,\"own_acl\":%u,\"func\":%d,\"nfunc\":%d%s}", g_yld, g_y_n,
@@ -3014,7 +3545,8 @@ extern uint8_t fx6_g_slot[] HIDDEN;             /* 4 x 0x68: st +0, dev +0x10 */
 
 #define KL_SRC      3                           /* streamed sources: klog, 3232, 9081 */
 #define KL_LINE     1024
-#define KL_ANCHOR   128
+#define KL_ANCHOR   1024                        /* 1.0.2: was 128. The PS5 repeats itself word for word (the same
+                                                 * controller turned off twice): what came between was skipped */
 #define KL_DRAIN    512                         /* x 1 KiB read at open: the backlog */
 #define KL_MSGBUF_MAX (4u << 20)
 #define KL_MSGBUF_MS  100
@@ -3045,9 +3577,11 @@ static unsigned g_kl_mb_reads, g_kl_mb_lines, g_kl_mb_lost;
 static long g_kl_mb_t;
 static char g_kl_anchor[KL_ANCHOR];             /* the buffer's last bytes, last time we looked */
 static size_t g_kl_anchor_len;
+static int g_kl_learn;                          /* 1.0.2: the next look is the watch's first: the old lines too */
+static size_t g_kl_mb_len;                      /* what the buffer holds */
 
 static const char g_kl_name[4][10] = { "/dev/klog", "3232", "9081", "msgbuf" };   /* no pointers in .fxro */
-static void dw_line(char *line, size_t n);
+static void dw_line(char *line, size_t n, int old);
 
 static void memcpy_small(void *d, const void *s, size_t n)
 {
@@ -3193,6 +3727,7 @@ static void kl_msgbuf_scan(void)
 {
     size_t len, last, start, p, b, n;
     char line[KL_LINE];
+    int old = g_kl_learn;
 
     if (!g_kl_mb_on) return;
     len = g_kl_mbcap - 1;
@@ -3202,19 +3737,24 @@ static void kl_msgbuf_scan(void)
         return;
     }
     if (len >= g_kl_mbcap) len = g_kl_mbcap - 1;
+    g_kl_mb_len = len;
     g_kl_mb_reads++;
     for (last = len; last > 0 && g_kl_mb[last - 1] != '\n'; last--) ;
     if (last == 0) return;                              /* no whole line yet */
-    start = last;
-    if (g_kl_anchor_len) {
+    start = old ? 0 : last;
+    if (g_kl_anchor_len && !old) {
         size_t al = g_kl_anchor_len, k;
         p = last >= al ? last - al + 1 : 0;             /* shorter than the anchor: not there */
         while (p-- > 0) {                               /* the newest place it fits */
             for (k = 0; k < al && g_kl_mb[p + k] == g_kl_anchor[k]; k++) ;
             if (k == al) break;
         }
-        if (p != (size_t)-1) start = p + al;
-        else g_kl_mb_lost++;                            /* overwritten: skip once, look again */
+        if (p != (size_t)-1) {
+            start = p + al;
+        } else {                                        /* overwritten: skip once, look again */
+            g_kl_mb_lost++;
+            if (g_dw_on > 0) { old = 1; start = 0; }    /* but who is on now? */
+        }
     }
     for (p = start; p < last; p = b + 1) {
         for (b = p; b < last && g_kl_mb[b] != '\n' && g_kl_mb[b] != '\0'; b++) ;
@@ -3224,10 +3764,12 @@ static void kl_msgbuf_scan(void)
         memcpy_small(line, g_kl_mb + p, n);
         line[n] = '\n';                                 /* a number at the very end still ends */
         line[n + 1] = '\0';
+        if (g_dw_on > 0) dw_line(line, n, old);
+        if (old) continue;
         g_kl_mb_lines++;
         fx_kl_seen(fx_kl_virtual_device(line), 3);
-        if (g_dw_until) dw_line(line, n);
     }
+    g_kl_learn = 0;
     n = last < KL_ANCHOR ? last : KL_ANCHOR;
     memcpy_small(g_kl_anchor, g_kl_mb + last - n, n);
     g_kl_anchor_len = n;
@@ -3266,71 +3808,104 @@ static int kl_msgbuf_open(void)
     return 1;
 }
 
-/* ---- 1.0.1: what the PS5 says about its controllers during a DualSense window -----
+/* ---- 1.0.2: what the PS5 says about its own controllers ----------------------------
  *
- * While a window lasts AnyPad reads nothing from the chip, so up to 1.0 the log could
- * not tell whether the DualSense even tried. Now the kernel's message buffer (as
- * above: a copy, nothing is taken) is looked at every 250 ms from the window's start
- * until 30 s after its end. Lines about devices (mbus, DUALSENSE, disconnect) go to
- * AnyPad's log as "ps5: ...", at most 80 per window. A device the PS5 adds that is not
- * one of AnyPad's virtual pads (those end in 030d) is taken as the DualSense: the
- * window then ends 10 s later, so the DS4 comes back sooner. */
-#define DW_MS       250L
-#define DW_AFTER_MS 30000L
-#define DW_LINES    80
+ * 1.0.1 looked at the kernel's message buffer (as above: a copy, nothing is taken) only
+ * during a DualSense window. But the PS5 says there that it turns a controller off, and
+ * says so before the controller hears of it (see window_open). So on the shared chip the
+ * buffer is looked at all the time: every 4 ms or as often as it costs 5 % of the time
+ * (one look is measured) while a controller of the PS5's may be on and AnyPad reads the
+ * chip; else every 250 ms. The first look goes through the old lines, to know which
+ * controllers of the PS5's are on. Lines about devices (mbus, DUALSENSE, disconnect) go to
+ * AnyPad's log as "ps5: ...", at most 20 a minute, 80 while a window is open.
+ * AnyPad's own virtual pads end in 030d and do not count. */
+#define DW_FAST_US   4000L
+#define DW_CALM_US 250000L
 
-static long g_dw_t;
+static long g_dw_t, g_dw_cost;          /* us: the last look; what one takes */
+static long g_dw_min;                   /* ms: the minute the lines are counted in */
 static int g_dw_lines;
-static void dw_start(void)
+
+static void ps_pad(uint64_t dev, int on)
 {
-    g_dw_until = 0;
-    if (!g_kl_mb_on) g_kl_mb_on = kl_msgbuf_open();
-    if (!g_kl_open) {                           /* not identifying a pad: lines from now on */
-        g_kl_anchor_len = 0;
-        kl_msgbuf_scan();
+    int i;
+
+    for (i = 0; i < g_ps_n && g_ps_dev[i] != dev; i++) ;
+    if (!on) {
+        if (i < g_ps_n) g_ps_dev[i] = g_ps_dev[--g_ps_n];
+    } else if (i == g_ps_n && i < 4) {
+        g_ps_dev[g_ps_n++] = dev;
     }
-    g_dw_t = now_ms();
-    g_dw_lines = 0;
-    g_dw_dev = 0;
+}
+
+static void dw_tick(const uint8_t *c)
+{
+    long t = now_us(), every = DW_CALM_US;
+
+    if (g_dw_on < 0) return;
+    if (!g_dw_on) {
+        if (g_kl_open) return;          /* a pad is being identified: its own look comes first */
+        g_kl_mb_on = kl_msgbuf_open();
+        g_ps_known = g_ps_n = 0;
+        g_dw_cost = 0;
+        g_kl_learn = g_dw_on = 1;
+    } else {
+        if ((g_guard == GUARD_FULL ? g_ds_reason == WINDOW_MENU : *(int *)(c + CTX_NEV) + *(int *)(c + CTX_NACL) > 0) &&
+            (g_ps_n || !g_ps_known)) {
+            every = g_dw_cost * 20;
+            if (every < DW_FAST_US) every = DW_FAST_US;
+            if (every > 100000) every = 100000;
+        }
+        if (t - g_dw_t < every) return;
+    }
+    every = g_kl_learn;                 /* the first look? */
+    kl_msgbuf_scan();
+    g_dw_t = now_us();
+    t = g_dw_t - t;
     if (!g_kl_mb_on) {
-        log_line("bt: 1.0.1 the system log is not readable (%d): no watch", g_kl_mb_err);
-        return;
+        g_dw_on = -1;
+        g_kl_learn = 0;
+        log_line("bt: 1.0.2 the PS5's log is not readable (%d): no watch", g_kl_mb_err);
+    } else if (every) {
+        log_line("bt: 1.0.2 watching the PS5's log: %u KiB, %ld us the first look, controllers of the PS5's on: %d%s",
+                 (unsigned)(g_kl_mb_len >> 10), t, g_ps_n, g_ps_known ? "" : " (not known)");
+    } else {
+        g_dw_cost = g_dw_cost ? (g_dw_cost * 7 + t) / 8 : t;
     }
-    g_dw_until = -1;
 }
 
-/* the window is over: watch 30 s more (a DualSense dropped after it shows here) */
-static void dw_after(long t)
+static void dw_line(char *line, size_t n, int old)
 {
-    if (g_dw_until) g_dw_until = t + DW_AFTER_MS;
-}
-
-static void dw_tick(long t)
-{
-    if (!g_dw_until || t - g_dw_t < DW_MS) return;
-    g_dw_t = t;
-    if (g_dw_until > 0 && t >= g_dw_until) {
-        g_dw_until = 0;
-        log_line("bt: 1.0.1 system log watch over: %d line(s), %s", g_dw_lines,
-                 g_dw_dev ? "the PS5 added a controller" : "no controller added");
-        return;
-    }
-    if (!g_kl_open) kl_msgbuf_scan();           /* while a pad is identified, fx_log_read scans */
-}
-
-static void dw_line(char *line, size_t n)
-{
-    uint64_t dev;
+    const char *p;
+    uint64_t dev = 0, v;
     long t = now_ms();
+    int d;
 
-    if (!g_dw_dev && got_strstr(line, "SCE_MBUS_EVENT_DEVICE_ADDED") &&
-        fx_kl_number(line, "DeviceId", 16, &dev) && dev && (dev & 0xfff) != 0x30d) {
-        g_dw_dev = dev;
-        if (g_guard == GUARD_FULL && g_y_until - t > SEEN_MS) g_y_until = t + SEEN_MS;
-        log_line("bt: 1.0.1 the PS5 added controller %#llx during DualSense window %u",
-                 (unsigned long long)dev, g_ds_n);
+    if ((p = got_strstr(line, "sceMbusDisconnectDevice(")) != NULL) {
+        for (p += 24; *p == ' '; p++) ;
+        if (*p == '0' && (p[1] | 0x20) == 'x') p += 2;
+        for (; (d = kl_hexval((unsigned char)*p)) >= 0; p++) dev = dev << 4 | (unsigned)d;
+        if (dev && (dev & 0xfff) != 0x30d && !old) turned_off(dev, t);
+    } else if ((p = got_strstr(line, "SCE_MBUS_EVENT_DEVICE_")) != NULL &&
+               fx_kl_number(line, "DeviceId", 16, &dev) && dev && (dev & 0xfff) != 0x30d) {
+        if (p[22] == 'R') {                             /* REMOVED */
+            if (fx_kl_number(line, "SubType", 0, &v) && v == 22) g_ps_known = 1;
+            ps_pad(dev, 0);
+        } else if (fx_kl_number(line, "type", 0, &v) && v == 1) {
+            g_ps_known = 1;
+            ps_pad(dev, 1);
+            if (!old) controller_added(dev, t);
+        }
+    } else if (!old && g_ps_n + !g_ps_known && got_strstr(line, "[ReactPopupMenu : PopupModalScene] ->")) {
+        window_open(WINDOW_MENU);                       /* a menu of the PS5's closes: it may be "turn off" */
+        return;
     }
-    if (g_dw_lines >= DW_LINES) return;
+    if (old) return;
+    if (t - g_dw_min >= 60000 || t - g_dw_min < 0) {
+        g_dw_min = t;
+        g_dw_lines = 0;
+    }
+    if (g_dw_lines >= (g_guard == GUARD_FULL ? 80 : 20)) return;
     if (!got_strstr(line, "MBUS") && !got_strstr(line, "Mbus") && !got_strstr(line, "mbus") &&
         !got_strstr(line, "DUALSENSE") && !got_strstr(line, "isconnect")) return;
     g_dw_lines++;
@@ -3377,7 +3952,7 @@ int fx_log_open(void)
     g_kl_tm[0] = g_kl_tm[1] = 0;
     g_kl_found = 0;
     g_kl_mb_reads = g_kl_mb_lines = g_kl_mb_lost = 0;   /* g_kl_mb_err kept: why it is off */
-    g_kl_anchor_len = 0;
+    if (g_dw_on <= 0) g_kl_anchor_len = 0;              /* the watch goes on where it was */
     r = got_open("/dev/klog", 4 /* O_RDONLY | O_NONBLOCK */);
     if (r >= 0) g_kl_fd[0] = r + 1; else g_kl_err[0] = e0 = *got___error();
     for (i = 1; i < KL_SRC; i++) {

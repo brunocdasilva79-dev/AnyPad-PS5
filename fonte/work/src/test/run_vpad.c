@@ -18,24 +18,26 @@
 #include <time.h>
 
 #define BASE      ((uint8_t *)0x200000000ULL)
-#define ELF_MAX   0x100000
+#define ELF_MAX   0x200000
 #define CHECK(c, what) do { int ok_ = !!(c); printf("  %s  %s\n", ok_ ? "ok  " : "FAIL", what); if (!ok_) fail++; } while (0)
-#define SPAN      0x100000
+#define SPAN      0x200000
 #define G_SLOT    0x98a50
 #define SLOT_SZ   0x68
 #define VPAD_UPD  0x15070
 #define GOT_CLOCK 0x2baf0
 #define GOT_INSERT 0x2bd80
+#define NEW_LO    0x1f620              /* the new code after fix6's .text (up to 1.0.1: 0x20500) */
 
 static long g_ms = 100000;
 static char g_dir[512];                 /* stands in for /data/anypad */
 static int g_status; static char g_body[4096];
+static char g_raw[0x10000], g_ctype[128]; static long g_len;   /* 1.0.2: a language file is not text */
 static int g_nout, g_out_slot; static unsigned char g_out[6];
 static uint32_t g_sent;                 /* buttons of the last frame */
 static uint8_t g_sticks[4];             /* and its lx ly rx ry */
 static int g_nsent, g_nshortcut;
 static char g_log[256];
-static char g_logall[1 << 16]; static size_t g_logall_len;     /* fix21: every line */
+static char g_logall[1 << 20]; static size_t g_logall_len;     /* fix21: every line */
 
 static long stub_now_ms(void) { return g_ms; }
 static void stub_log(const char *fmt, ...)
@@ -58,13 +60,25 @@ static FILE *stub_fopen(const char *path, const char *mode) { char b[600]; retur
 static int stub_remove(const char *path) { char b[600]; return remove(redirect(path, b, sizeof b)); }
 static void stub_respond(void *client, int status, const char *ctype, const char *body, long len)
 {
-    (void)client; (void)ctype;
+    (void)client;
+    snprintf(g_ctype, sizeof g_ctype, "%s", ctype);
+    g_len = len;
+    if (len > 0 && len <= (long)sizeof g_raw) memcpy(g_raw, body, (size_t)len);
     g_status = status;
     if (len < 0 || len >= (long)sizeof g_body) len = sizeof g_body - 1;
     memcpy(g_body, body, (size_t)len);
     g_body[len] = 0;
 }
 static int stub_set_output(void *h, int slot, const unsigned char *out) { (void)h; g_out_slot = slot; memcpy(g_out, out, 6); g_nout++; return 1; }
+static int g_nnotes; static char g_note[256];      /* 1.0.2: lines on the PS5's screen */
+static void stub_notify(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(g_note, sizeof g_note, fmt, ap);
+    va_end(ap);
+    g_nnotes++;
+}
 static int stub_insert(int handle, const void *data) { (void)handle; memcpy(&g_sent, data, 4); memcpy(g_sticks, (const uint8_t *)data + 4, 4); g_nsent++; return 0; }
 
 static void jmp_to(uint8_t *at, void *target)          /* movabs rax, target; jmp rax */
@@ -264,7 +278,7 @@ typedef void (*pump_sleep_t)(void);
 /* where the injected code lives: .fx after fix6's .text, and fix6's dead bodies it fills */
 static int in_new(uint64_t va)
 {
-    return (va >= 0x20500 && va < 0x24000) || (va >= 0x1e75 && va < 0x30e0) || (va >= 0x30e5 && va < 0x4d43) ||
+    return (va >= NEW_LO && va < 0x24000) || (va >= 0x1e75 && va < 0x30e0) || (va >= 0x30e5 && va < 0x4d43) ||
            (va >= 0x14e26 && va < 0x1504a);
 }
 static int fix17(const char *dir)
@@ -277,9 +291,9 @@ static int fix17(const char *dir)
     snprintf(p, sizeof p, "%s/ds4_ms", dir); remove(p);
     printf(" fix17 (fx_ds4_seal 0x%llx, fx_le_send_cmd 0x%llx, fx_le_meta 0x%llx, fx_pump_sleep 0x%llx):\n",
            (unsigned long long)seal, (unsigned long long)le_cmd, (unsigned long long)le_meta, (unsigned long long)pump);
-    CHECK(seal >= 0x20500 && seal < 0x24000 && target(0x1331, 1) == seal, "both PS4 report builders call fx_ds4_seal");
+    CHECK(seal >= NEW_LO && seal < 0x24000 && target(0x1331, 1) == seal, "both PS4 report builders call fx_ds4_seal");
     CHECK(in_new(le_cmd) && in_new(le_meta) && le_cmd != 0xcec1 && le_meta != 0x70c6 &&
-          pump >= 0x20500 && pump < 0x24000 && BASE[0x127a5] == 0x90 && BASE[0x127a7] == 0x90, "LE and USB calls go to the new code");
+          pump >= NEW_LO && pump < 0x24000 && BASE[0x127a5] == 0x90 && BASE[0x127a7] == 0x90, "LE and USB calls go to the new code");
 
     /* the PS4 report, built by fix6's code */
     memset(b, 0xEE, sizeof b);
@@ -369,7 +383,7 @@ static int fix19(const char *dir)
 
     printf(" fix19 (fx_pump 0x%llx):\n", (unsigned long long)fxp);
     memcpy(tab, BASE + 0x30888, sizeof tab);
-    CHECK(fxp >= 0x20500 && fxp < 0x24000, "host_poll's call to pump goes to fx_pump");
+    CHECK(fxp >= NEW_LO && fxp < 0x24000, "host_poll's call to pump goes to fx_pump");
     CHECK(0x30888 + tab[0x0e - 1] != 0x7886 && 0x30888 + tab[0x0f - 1] != 0x7b14 && 0x30888 + tab[0x14 - 1] != 0x7000 &&
           0x30888 + tab[0x0d - 1] != 0x7000 && 0x30888 + tab[0x12 - 1] != 0x7000 && 0x30888 + tab[0x01 - 1] == 0x705f,
           "HCI events 0x0d 0x0e 0x0f 0x12 0x14 pass the new code first, the others as before");
@@ -525,7 +539,7 @@ static int fix19(const char *dir)
 static int g_refuse_all;
 static int g_kerr, g_klog_busy, g_open_flags, g_ports[4], g_nports, g_closed[8], g_nclosed, g_sock_next;
 static char g_kq[4096]; static size_t g_kq_len, g_kq_pos;
-static char g_mb[4096]; static int g_mb_off;
+static char g_mb[32768]; static int g_mb_off;
 static int *stub_error(void) { return &g_kerr; }
 static int stub_open(const char *path, int flags, ...)
 {
@@ -710,9 +724,9 @@ static int fix22(const uint8_t *elf, const char *dir)
         uint64_t off = *(uint64_t *)(elf + 0x2d3b8 + i * 24), info = *(uint64_t *)(elf + 0x2d3b8 + i * 24 + 8);
         fn[i] = *(uint64_t *)(elf + 0x2d3b8 + i * 24 + 16);
         if (off != 0x2b1f8 + (uint64_t)i * 8 || info != 8) ok = 0;
-        if ((i == 0 || i == 3 || i == 4) ? !(fn[i] >= 0x20500 && fn[i] < 0x24000) : fn[i] != old_fn[i]) ok = 0;
+        if ((i == 0 || i == 1 || i == 3 || i == 4) ? !(fn[i] >= NEW_LO && fn[i] < 0x24000) : fn[i] != old_fn[i]) ok = 0;
     }
-    CHECK(ok, "RELA: cmd, next_event, next_acl go to the new code; pump, acl_send, close, diag as in fix6");
+    CHECK(ok, "RELA: cmd, acl_send, next_event, next_acl go to the new code; pump, close, diag as in fix6");
     /* the table as the loader fills it; pump is a stub (nothing to reap here) */
     for (i = 0; i < 7; i++) *(uint64_t *)(BASE + 0x2b1f8 + i * 8) = (uint64_t)(BASE + fn[i]);
     for (i = 0; i < 7; i++) ops[i] = BASE + fn[i];
@@ -1052,6 +1066,8 @@ static int fix23b(void)
 }
 #include "shared24.h"
 #include "shared26.h"
+#include "shared102.h"
+#include "lang102.h"
 int main(int argc, char **argv)
 {
     FILE *f = NULL;
@@ -1079,6 +1095,7 @@ int main(int argc, char **argv)
     }
     jmp_to(BASE + 0x0, (void *)stub_now_ms);
     jmp_to(BASE + 0xf0, (void *)stub_log);
+    jmp_to(BASE + 0x13fe0, (void *)stub_notify);
     { void *p = (void *)stub_clock; memcpy(BASE + GOT_CLOCK, &p, 8); }
     { void *p = (void *)stub_insert; memcpy(BASE + GOT_INSERT, &p, 8); }
 
@@ -1119,5 +1136,7 @@ int main(int argc, char **argv)
     if (argc > 2 && elf[0x4000 + 0x11fff] == 0xE8) fail += fix23b();
     if (argc > 2) fail += fix24();
     if (argc > 2) fail += fix26();
+    if (argc > 2) fail += fix102();
+    if (argc > 2) fail += lang102(elf, argv[2]);
     return fail ? 1 : 0;
 }

@@ -1,0 +1,254 @@
+1|Ohjaimet
+2|Tarkkuus
+3|Yhdistä
+4|Järjestelmä
+5|Yhdistetään…
+6|Ei Bluetoothia
+7|Yritä uudelleen
+8|Yhdistä tallennettu ohjain
+9|Jatka nyt
+10|Anna DualSenselle etusija 30 s
+11|Testitila
+12|Testattava ohjain
+13|Aloita testi
+14|Lopeta testi
+15|Testaa painikkeet ohjaamatta PS5:tä. Lopeta pitämällä PS-painiketta 2 s.
+16|Mittaa keskikohta
+17|Aloita alusta
+18|Kuollut alue
+19|Pariliitetyt
+20|Pikavalinnat ja ohje
+21|PS-painike
+22|Paina avataksesi ohjauskeskuksen. Pidä painettuna palataksesi aloitusnäyttöön.
+23|Yleiset ohjaimet
+24|L3 + R3 palaa aloitusnäyttöön ja L3 + △ avaa pikavalikon. PS4-ohjaimessa nämä yhdistelmät jäävät pelin käyttöön.
+25|Jos haluat testata ohjainta puhelimella tai PC:llä, yhdistä se siihen laitteeseen kaapelilla tai Bluetoothilla ja paina painiketta.
+26|Tähtäyksen vaste
+27|Oletus
+28|Nopea
+29|Tarkka tähtäys
+30|Koskee kaikkia AnyPadin ohjaimia.
+31|Viive AnyPadissa
+32|Vertailu
+33|Merkitse mittaus
+34|Näin vertaat profiileja
+35|Liikuta sauvaa profiilissa ”Oletus” ja napauta ”Merkitse mittaus”. Toista profiilissa ”Nopea” tai ”Tarkka tähtäys” ja vertaa. Jos vaste muuttuu epävakaaksi, palaa oletukseen.
+36|Luku mittaa vain AnyPadin sisällä kuluvan ajan. Näyttö ja peli lisäävät oman viiveensä.
+37|Jos tähtäin liikkuu itsestään, mittaa keskikohta ja suurenna oikeaa kuollutta aluetta.
+38|Sauvat
+39|Päästä irti sauvoista ja napauta ”Mittaa keskikohta”.
+40|Vasen
+41|Oikea
+42|Oikea tulo
+43|Arvioitu lähtö
+44|Liipaisimet ja painikkeet
+45|Paina jokainen liipaisin arvoon 255 ja vapauta, kunnes se palaa nollaan.
+46|Tarkkuuden arvosana
+47|Liikuta sauvoja, mittaa keskikohta ja pyöritä niitä sitten reunaa pitkin.
+48|Päivitystaajuus
+49|liikuta sauvaa taukoamatta
+50|Mittausten väli
+51|keskiarvo
+52|min.–maks.
+53|Poikkeama keskellä
+54|käytä ”Mittaa keskikohta”
+55|Pyöreys
+56|pyöritä sauvoja reunaa pitkin
+57|Erottelutarkkuus
+58|eri arvoa akselia kohti (enintään 256)
+59|Mittaukset ryppäinä
+60|montako saapuu AnyPadiin yhtä aikaa
+61|saapumisesta siihen, kun PS5 saa sen
+62|Bluetooth-yhteys
+63|Sauvojen säätö
+64|Kuolleen alueen kumous
+65|Liikelaajuus
+66|Säädä oikea keskikohta
+67|Käytä ehdotuksia
+68|Nollaa säädöt
+69|Kuollut alue estää liikkeen levossa. Jos tähtäin hyppää, aseta oikean kuolleen alueen kumoukseksi 0% ja liikelaajuudeksi 100%.
+70|Tärinä
+71|Voimakas moottori
+72|Heikko moottori
+73|Molemmat
+74|Toimii PS4- ja Xbox-ohjaimilla. Pelit eivät lähetä tärinää tätä kautta.
+75|Uusi ohjain
+76|Etsi PS4-ohjain
+77|Etsi ohjaimia
+78|Lopeta haku
+79|Kun haluat pariliittää PS4-ohjaimen, irrota kaapeli ja pidä SHARE + PS painettuina, kunnes valo vilkkuu. Aloita sitten haku.
+80|Muut ohjaimet ja uudelleenyhdistäminen
+81|Yhdistä se suoraan PS5:stä. Jos se ei palaa, napauta ”Anna DualSenselle etusija 30 s” ja paina siitä PS.
+82|Kytke pariliitos päälle ohjaimesta ja napauta ”Etsi ohjaimia”. Lopeta haku, kun olet valmis.
+83|Ohjainten asetukset
+84|Kuka ohjainta käyttää
+85|Automaattinen (pääkäyttäjä)
+86|PS5 kysyy
+87|Toinen kirjautunut käyttäjä
+88|Jos käyttäjän valinta sulkeutuu itsestään, valitse ”PS5 kysyy” ja yhdistä ohjain uudelleen eri profiililla kuin DualSense tai vieraana.
+89|Kosketuslevyn painike
+90|Pois
+91|Create toimii kosketuslevynä
+92|Create + Options yhdessä
+93|Kun valittuna on ”Create + Options yhdessä”, ne painavat yhdessä kosketuslevyä ja toimivat erikseen tavalliseen tapaan.
+94|PS4-ohjaimen vaste
+95|Enimmäis
+96|AnyPad pyytää ohjaimelta tätä taajuutta, mutta jotkin mallit eivät välitä siitä. Tarkista kohdasta ”Tarkkuus” ja palaa arvoon 250 Hz, jos Bluetooth muuttuu epävakaaksi.
+97|Lähetys PS5:lle
+98|Jokainen mittaus
+99|”Nopea” ja ”Tarkka tähtäys” palauttavat tähtäimen keskelle nopeammin. Jos vaste muuttuu epävakaaksi, palaa oletukseen. Vertaa profiileja kohdassa ”Tarkkuus”.
+100|Bluetoothin säätö
+101|Päällä
+102|häiritsee DualSensea
+103|Pitää PS4-ohjaimen aina aktiivisena radiossa. ”Enimmäis” varaa sille osan radiosta ja voi estää DualSensea yhdistymästä. Yhdistä ohjain uudelleen muutoksen jälkeen.
+104|Bluetooth-liitäntä
+105|Automaattinen
+106|Tulee voimaan, kun AnyPad seuraavan kerran avaa Bluetoothin.
+107|DualSense yhdessä AnyPadin kanssa
+108|Vapauta Bluetooth DualSenselle
+109|Älä vapauta
+110|Kun DualSense käynnistyy tai sammuu, AnyPad vapauttaa Bluetoothin ja sen ohjaimet pysähtyvät muutamaksi sekunniksi. Jos DualSense ei palaa, paina siitä PS uudelleen.
+111|Kieli
+112|Ulkoasu
+113|Tumma
+114|Vaalea
+115|Automaattisella PS5 pysyy tummana ja muut laitteet käyttävät omaa teemaansa.
+116|Kevyet tehosteet
+117|Täydet tehosteet
+118|Kevyet tehosteet ovat oletus PS5:ssä.
+119|AnyPad PS5:ssä
+120|Näytä loki
+121|Lataa loki
+122|Poistu sivulta
+123|AnyPad jatkaa toimintaansa.
+124|Sulje AnyPad
+125|Katkaisee ohjainten yhteyden. Sulje se ennen toisen ELFin käynnistämistä.
+126|Vianmääritys
+127|Raportti kokoaa sivun virheet, ohjaimet ja lokin lopun, aina portugaliksi. Bluetooth-osoitteet on piilotettu.
+128|Luo raportti
+129|Kopioi
+130|Lataa .txt
+131|Tyhjennä tapahtumat
+132|Ohjain
+133|Testissä
+134|Painetut painikkeet
+135|Latautuu
+136|Akku
+137|Yhdistä ohjain
+138|Käynnistä ohjain tässä laitteessa ja paina painiketta.
+139|Paina PS pariliitetystä ohjaimesta tai lisää uusi aloittamalla haku.
+140|Ei tallennettuja ohjaimia.
+141|Yhdistetty
+142|Ei yhteyttä
+143|Paina PS
+144|Unohda
+145|Unohdetaanko {0}? Se on pariliitettävä uudelleen.
+146|Versio {0}
+147|Käynnistetään…
+148|Käynnissä
+149|Etsitään… {0} s. Kytke pariliitos päälle ohjaimesta.
+150|Aloita haku ja aseta ohjain pariliitostilaan.
+151|Paikallinen testi
+152|Ei yhteyttä
+153|Virhe sivulla
+154|Komento epäonnistui
+155|Tässä laitteessa
+156|tarkista painikkeet
+157|Tämä selain ei näytä ohjaimia tällä sivulla. Käytä Chromea tai Edgeä, tai avaa zip-paketin tiedosto Teste-local.html.
+158|Paina jokaista painiketta kerran: toimiva muuttuu vihreäksi.
+159|Kaikki painikkeet toimivat ✓
+160|puuttuu
+161|Tavallinen käyrä, lähetys 4 ms:n välein.
+162|Lähetys {0} ms:n välein. Muuta valitsemalla profiili yltä.
+163|Jokainen mittaus lähetetään heti. Ryppäinä ne voivat kasautua PS5:ssä.
+164|Sama herkkyys, mutta tähtäin palaa keskelle nopeammin.
+165|Pehmeämmät pienet liikkeet ja nopea paluu keskelle. Suurin liikelaajuus ei muutu.
+166|Käytössä
+167|Otetaan käyttöön…
+168|Tallennus ei onnistunut.
+169|AnyPad ei vastaa
+170|Ei yhdistettyjä ohjaimia
+171|erinomainen
+172|hyvä
+173|kohtalainen
+174|huono
+175|Mittaus keskeytyi.
+176|Ohjain katosi. Palauta se painamalla sen painiketta.
+177|Valmiustila
+178|Säästö
+179|vain AnyPadin ohjaimille
+180|suurin ryväs: {0} · lähetetty PS5:lle: {1}/s
+181|BLE-ohjain tai yhteys on vielä kesken
+182|dataa saapuu
+183|ohjain levossa: liikuta sauvaa
+184|selaimen mittaama, selain voi rajoittaa
+185|erittäin nopea vaste
+186|hyvä pelaamiseen
+187|voi tuntua viiveiseltä
+188|virhe reunalla (0% = täydellinen ympyrä)
+189|reuna
+190|virhe
+191|keskikohta
+192|Mitataan… älä koske sauvoihin.
+193|Liian vähän dataa. Paina painiketta mittauksen aikana.
+194|Sauva liikkui. Päästä irti molemmista ja mittaa uudelleen.
+195|suurin etäisyys keskeltä, kun sauva on vapaana
+196|Keskikohta mitattu.
+197|Tallennettu. Voimassa heti.
+198|Käytetäänkö kaikkien AnyPadin ohjainten oikeassa sauvassa kuollutta aluetta {0}%, kumousta 0% ja liikelaajuutta 100%?
+199|Ehdotus
+200|Tämä selain ei pysty värisyttämään tätä ohjainta.
+201|Tärisee…
+202|Komento lähetetty. Jos ohjain ei tärissyt, se ei tue tärinää.
+203|Testi päättyi, koska sivu lakkasi vastaamasta.
+204|Lopetit testin ohjaimella.
+205|Testitila on pois päältä.
+206|Testi sammuu itsestään 2 minuutin kuluttua.
+207|Ohjaimen yhteys katkesi ja testi päättyi.
+208|Lopeta pitämällä PS tai L3 + R3 painettuna 2 s.
+209|Se ei onnistunut nyt. Yritä uudelleen.
+210|Koskee seuraavaa yhdistyvää ohjainta.
+211|Vapautus DualSenselle on pois päältä.
+212|Odotetaan PS5:n Bluetoothia.
+213|PS5 löysi DualSensen.
+214|PS5 sammuttaa ohjainta.
+215|Ohjain yhdistyy PS5:een.
+216|Paina DualSensesta PS.
+217|Paina DualSensesta PS uudelleen.
+218|AnyPadin ohjaimet palaavat {0} s kuluttua.
+219|DualSense voi yhdistyä. PS4-ohjain toimii edelleen.
+220|Bluetooth on vapaa PS5:lle.
+221|Tauko DualSensea varten. {0} s jäljellä.
+222|Paina tallennetusta PS4-ohjaimesta PS. {0} s jäljellä.
+223|AnyPad käyttää Bluetoothia.
+224|Tällä piirillä AnyPad käyttää aina liitäntää 0.
+225|Haku käynnissä. DualSense voi yhdistyä vasta sen jälkeen.
+226|Käytössä
+227|Jos sivu jää auki, palaa konsolin valikkoon painamalla PS.
+228|Suljetaanko AnyPad? Sen kautta yhdistettyjen ohjainten yhteys katkeaa.
+229|Suljetaan…
+230|Piilota loki
+231|Jos haluat kopioida puhelimella, avaa {0} samassa verkossa ja siirry kohtaan Järjestelmä.
+232|Valmis. Napauta nyt ”Kopioi”.
+233|Kopioitu.
+234|Teksti on valittu: kopioi se laitteen valikosta.
+235|Tapahtumat tyhjennetty.
+236|Virtuaaliohjaimia ei voitu luoda.
+237|Bluetooth ei vastaa.
+238|Bluetooth-yhteys katkesi.
+n1|AnyPad: pysähtyi, koska PS5 siirtyi lepotilaan.
+n2|AnyPad: lokia ei voitu avata (virhe %d).
+n3|AnyPad: etsitään %d s. Aseta ohjain pariliitostilaan.
+n4|AnyPad: Bluetooth on valmis. Pariliitetyt ohjaimet: %d
+n5|AnyPad: käynnistys ei onnistunut. Se voi olla jo käynnissä (virhe %d).
+n6|AnyPad: suljettu.
+n7|AnyPad: virtuaaliohjaimia ei voitu luoda.
+n8|AnyPad: kansiota /data/anypad ei voitu luoda (virhe %d).
+n9|AnyPad %s: verkkosivu ei käynnistynyt. Katso anypad.log.
+n10|AnyPad: %s yhdistetty, mutta ilman virtuaaliohjainta. Katso loki.
+n11|AnyPad: %s yhdistetty.
+n12|AnyPad %s\nSivu: %s (tai Media > AnyPad)
+n13|AnyPad: Bluetooth ei vastaa.
+n14|AnyPad: ohjain %d ei ole enää yhteydessä.
+n15|AnyPad: Bluetooth-yhteys katkesi.
+n16|AnyPad: paina DualSensen PS-painiketta uudelleen.

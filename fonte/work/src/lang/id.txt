@@ -1,0 +1,254 @@
+1|Controller
+2|Presisi
+3|Hubungkan
+4|Sistem
+5|Menghubungkan…
+6|Tidak ada Bluetooth
+7|Coba lagi
+8|Hubungkan controller tersimpan
+9|Lanjutkan sekarang
+10|Utamakan DualSense selama 30 dtk
+11|Mode uji
+12|Controller yang diuji
+13|Mulai uji
+14|Keluar dari uji
+15|Uji tombol tanpa mengendalikan PS5. Tahan PS selama 2 dtk untuk keluar.
+16|Ukur titik tengah
+17|Mulai lagi
+18|Zona mati
+19|Dipasangkan
+20|Pintasan dan bantuan
+21|Tombol PS
+22|Tekan untuk membuka pusat kontrol. Tahan untuk kembali ke layar utama.
+23|Controller lain
+24|L3 + R3 kembali ke layar utama dan L3 + △ membuka menu cepat. Pada controller PS4, kombinasi ini dibiarkan untuk game.
+25|Untuk menguji controller di ponsel atau PC, hubungkan ke perangkat itu lewat kabel atau Bluetooth lalu tekan satu tombol.
+26|Respons bidikan
+27|Default
+28|Cepat
+29|Bidikan halus
+30|Berlaku untuk semua controller AnyPad.
+31|Jeda di dalam AnyPad
+32|Acuan
+33|Catat hasil ukur
+34|Cara membandingkan profil
+35|Gerakkan stik di “Default” lalu ketuk “Catat hasil ukur”. Ulangi di “Cepat” atau “Bidikan halus” dan bandingkan. Jika respons tidak stabil, kembali ke default.
+36|Angka ini hanya mengukur waktu di dalam AnyPad. Layar dan game menambah jedanya sendiri.
+37|Jika bidikan bergerak sendiri, ukur titik tengah dan perbesar zona mati kanan.
+38|Stik analog
+39|Lepaskan stik lalu ketuk “Ukur titik tengah”.
+40|Kiri
+41|Kanan
+42|Masukan kanan
+43|Perkiraan keluaran
+44|Pelatuk dan tombol
+45|Tekan setiap pelatuk hingga 255 lalu lepaskan sampai kembali ke 0.
+46|Nilai presisi
+47|Gerakkan stik, ukur titik tengah, lalu putar menyusuri tepi.
+48|Laju pembaruan
+49|gerakkan stik terus-menerus
+50|Jeda antarpembacaan
+51|rata-rata
+52|min–maks
+53|Simpangan di tengah
+54|gunakan “Ukur titik tengah”
+55|Kebulatan
+56|putar stik menyusuri tepi
+57|Resolusi
+58|nilai berbeda per sumbu (maks. 256)
+59|Pembacaan beruntun
+60|berapa yang tiba bersamaan di AnyPad
+61|dari tiba sampai diserahkan ke PS5
+62|Koneksi Bluetooth
+63|Setelan stik
+64|Anti-zona mati
+65|Jangkauan
+66|Sesuaikan tengah kanan
+67|Gunakan saran
+68|Atur ulang
+69|Zona mati mencegah gerakan saat diam. Jika bidikan melompat, atur anti-zona mati kanan ke 0% dan jangkauan ke 100%.
+70|Getaran
+71|Motor kuat
+72|Motor lemah
+73|Keduanya
+74|Berfungsi dengan controller PS4 dan Xbox. Game tidak mengirim getaran lewat sini.
+75|Controller baru
+76|Cari controller PS4
+77|Cari controller
+78|Hentikan pencarian
+79|Untuk memasangkan controller PS4, cabut kabel dan tahan SHARE + PS sampai lampu berkedip. Lalu mulai pencarian.
+80|Controller lain dan penyambungan ulang
+81|Hubungkan lewat PS5 itu sendiri. Jika tidak kembali, ketuk “Utamakan DualSense selama 30 dtk” lalu tekan PS pada controller itu.
+82|Aktifkan mode pemasangan di controller lalu ketuk “Cari controller”. Hentikan pencarian setelah selesai.
+83|Setelan controller
+84|Siapa yang memakai controller
+85|Otomatis (pengguna utama)
+86|PS5 bertanya
+87|Pengguna lain yang sudah masuk
+88|Jika pilihan pengguna menutup sendiri, gunakan “PS5 bertanya” dan hubungkan ulang controller dengan profil yang berbeda dari DualSense atau sebagai tamu.
+89|Tombol touchpad
+90|Mati
+91|Create menjadi touchpad
+92|Create + Options bersamaan
+93|Dengan “Create + Options bersamaan”, keduanya menghasilkan klik touchpad dan masing-masing tetap berfungsi sendiri.
+94|Respons controller PS4
+95|Maksimum
+96|AnyPad meminta laju ini ke controller, tetapi beberapa model mengabaikannya. Periksa di “Presisi” dan kembali ke 250 Hz jika Bluetooth tidak stabil.
+97|Pengiriman ke PS5
+98|Semua pembacaan
+99|“Cepat” dan “Bidikan halus” mengembalikan bidikan ke tengah lebih cepat. Jika respons tidak stabil, kembali ke default. Bandingkan profil di “Presisi”.
+100|Setelan Bluetooth
+101|Aktif
+102|mengganggu DualSense
+103|Menjaga controller PS4 selalu aktif di radio. “Maksimum” mencadangkan sebagian radio untuknya dan bisa membuat DualSense gagal terhubung. Setelah mengubahnya, hubungkan ulang controller.
+104|Antarmuka Bluetooth
+105|Otomatis
+106|Berlaku saat AnyPad membuka Bluetooth berikutnya.
+107|DualSense bersama AnyPad
+108|Lepaskan Bluetooth untuk DualSense
+109|Jangan lepaskan
+110|Saat DualSense menyala atau mati, AnyPad melepaskan Bluetooth dan controller AnyPad berhenti beberapa detik. Jika DualSense tidak kembali, tekan lagi PS di DualSense.
+111|Bahasa
+112|Tampilan
+113|Gelap
+114|Terang
+115|Pada mode otomatis, PS5 tetap gelap dan perangkat lain memakai temanya sendiri.
+116|Efek ringan
+117|Efek penuh
+118|Efek ringan adalah default di PS5.
+119|AnyPad di PS5
+120|Lihat log
+121|Unduh log
+122|Keluar dari halaman
+123|AnyPad tetap berjalan.
+124|Tutup AnyPad
+125|Memutus controller. Tutup sebelum menjalankan ELF lain.
+126|Diagnostik
+127|Laporan berisi kesalahan halaman, controller, dan akhir log, selalu dalam bahasa Portugis. Alamat Bluetooth disamarkan.
+128|Buat laporan
+129|Salin
+130|Unduh .txt
+131|Hapus peristiwa
+132|Controller
+133|Sedang diuji
+134|Tombol yang ditekan
+135|Mengisi daya
+136|Baterai
+137|Hubungkan controller
+138|Nyalakan controller di perangkat ini lalu tekan satu tombol.
+139|Tekan PS di controller yang sudah dipasangkan atau mulai pencarian untuk menambah yang baru.
+140|Tidak ada controller tersimpan.
+141|Terhubung
+142|Terputus
+143|Tekan PS
+144|Lupakan
+145|Lupakan {0}? Anda harus memasangkannya lagi.
+146|Versi {0}
+147|Memulai…
+148|Berjalan
+149|Mencari… {0} dtk. Aktifkan mode pemasangan di controller.
+150|Mulai pencarian dan atur controller ke mode pemasangan.
+151|Uji lokal
+152|Tidak ada koneksi
+153|Kesalahan di halaman
+154|Perintah gagal
+155|Di perangkat ini
+156|periksa tombol
+157|Browser ini tidak menampilkan controller di halaman ini. Gunakan Chrome atau Edge, atau buka file Teste-local.html dari zip.
+158|Tekan setiap tombol sekali: tombol menjadi hijau jika berfungsi.
+159|Semua tombol berfungsi ✓
+160|sisa
+161|Kurva normal, dikirim setiap 4 ms.
+162|Dikirim setiap {0} ms. Untuk mengubahnya, pilih profil di atas.
+163|Setiap pembacaan dikirim begitu tiba. Jika beruntun, bisa menumpuk di PS5.
+164|Kepekaan sama, tetapi bidikan kembali ke tengah lebih cepat.
+165|Gerakan kecil lebih halus dan cepat kembali ke tengah. Jangkauan maksimum tidak berubah.
+166|Aktif
+167|Menerapkan…
+168|Tidak bisa menyimpan.
+169|AnyPad tidak merespons
+170|Tidak ada controller yang terhubung
+171|sangat baik
+172|baik
+173|cukup
+174|buruk
+175|Pengukuran terhenti.
+176|Controller terputus. Tekan satu tombolnya untuk kembali.
+177|Siaga
+178|Hemat daya
+179|hanya untuk controller AnyPad
+180|rentetan terbesar: {0} · dikirim ke PS5: {1}/dtk
+181|controller BLE atau masih menghubungkan
+182|menerima data
+183|controller diam: gerakkan stik
+184|diukur oleh browser, yang bisa membatasi
+185|respons sangat cepat
+186|bagus untuk bermain
+187|bisa terasa lambat
+188|kesalahan di tepi (0% = lingkaran sempurna)
+189|tepi
+190|kesalahan
+191|tengah
+192|Mengukur… jangan sentuh stik.
+193|Data terlalu sedikit. Tekan satu tombol saat mengukur.
+194|Ada stik yang bergerak. Lepaskan keduanya dan ukur lagi.
+195|jarak terjauh dari tengah saat stik dilepas
+196|Titik tengah terukur.
+197|Tersimpan. Langsung berlaku.
+198|Gunakan zona mati {0}%, anti-zona mati 0%, dan jangkauan 100% di stik kanan semua controller AnyPad?
+199|Saran
+200|Browser ini tidak bisa menggetarkan controller ini.
+201|Bergetar…
+202|Perintah terkirim. Jika tidak bergetar, controller ini tidak merespons getaran.
+203|Uji berakhir karena halaman berhenti merespons.
+204|Anda keluar dari uji lewat controller.
+205|Mode uji mati.
+206|Uji mati sendiri setelah 2 menit.
+207|Controller terputus dan uji berakhir.
+208|Tahan PS atau L3 + R3 selama 2 dtk untuk keluar.
+209|Kali ini tidak berhasil. Coba lagi.
+210|Berlaku untuk controller berikutnya yang terhubung.
+211|Pelepasan untuk DualSense dimatikan.
+212|Menunggu Bluetooth PS5.
+213|PS5 menemukan DualSense.
+214|PS5 sedang mematikan controller.
+215|Controller sedang terhubung ke PS5.
+216|Tekan PS di DualSense.
+217|Tekan lagi PS di DualSense.
+218|Controller AnyPad kembali dalam {0} dtk.
+219|DualSense bisa terhubung. Controller PS4 tetap berfungsi.
+220|Bluetooth bebas untuk PS5.
+221|Jeda untuk DualSense. Sisa {0} dtk.
+222|Tekan PS di controller PS4 tersimpan. Sisa {0} dtk.
+223|AnyPad sedang memakai Bluetooth.
+224|Pada chip ini, AnyPad selalu memakai antarmuka 0.
+225|Pencarian berlangsung. DualSense baru bisa terhubung setelahnya.
+226|Dipakai
+227|Jika halaman tetap terbuka, tekan PS untuk kembali ke menu konsol.
+228|Tutup AnyPad? Controller yang terhubung lewat AnyPad akan terputus.
+229|Menutup…
+230|Sembunyikan log
+231|Untuk menyalin dari ponsel, buka {0} di jaringan yang sama lalu masuk ke Sistem.
+232|Siap. Sekarang ketuk “Salin”.
+233|Tersalin.
+234|Teks sudah dipilih: salin lewat menu perangkat.
+235|Peristiwa dihapus.
+236|Tidak bisa membuat controller virtual.
+237|Bluetooth tidak merespons.
+238|Koneksi Bluetooth terputus.
+n1|AnyPad: berhenti karena PS5 masuk ke mode istirahat.
+n2|AnyPad: tidak bisa membuka log (kesalahan %d).
+n3|AnyPad: mencari selama %d dtk. Atur controller ke mode pemasangan.
+n4|AnyPad: Bluetooth siap. Controller yang dipasangkan: %d
+n5|AnyPad: tidak bisa dimulai. Mungkin sudah berjalan (kesalahan %d).
+n6|AnyPad: ditutup.
+n7|AnyPad: tidak bisa membuat controller virtual.
+n8|AnyPad: tidak bisa membuat /data/anypad (kesalahan %d).
+n9|AnyPad %s: halaman web tidak berjalan. Lihat anypad.log.
+n10|AnyPad: %s terhubung, tetapi tanpa controller virtual. Lihat log.
+n11|AnyPad: %s terhubung.
+n12|AnyPad %s\nHalaman: %s (atau Media > AnyPad)
+n13|AnyPad: Bluetooth tidak merespons.
+n14|AnyPad: controller %d terputus.
+n15|AnyPad: koneksi Bluetooth terputus.
+n16|AnyPad: tekan lagi tombol PS di DualSense.

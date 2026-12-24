@@ -22,7 +22,8 @@ void fx6_log_line(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vsnprin
     { size_t n = strlen(g_last_log); if (g_all_len + n + 2 < sizeof g_all_log) { memcpy(g_all_log + g_all_len, g_last_log, n); g_all_len += n; g_all_log[g_all_len++] = '\n'; g_all_log[g_all_len] = 0; } }
     if (!g_log_quiet || strncmp(g_last_log, "klog: ", 6) != 0) printf("[log] %s\n", g_last_log); }
 int g_cmds[64][2]; unsigned char g_cmdp[64][8]; int g_ncmd;
-int fx6_send_cmd(void *h, unsigned op, const void *p, int len) { (void)h; g_cmds[g_ncmd][0]=op; g_cmds[g_ncmd][1]=len; memcpy(g_cmdp[g_ncmd], p, len>8?8:len); g_ncmd++; return 1; }
+int (*g_cmd_hook)(unsigned, const void *, int);
+int fx6_send_cmd(void *h, unsigned op, const void *p, int len) { (void)h; if (g_cmd_hook) return g_cmd_hook(op, p, len); g_cmds[g_ncmd][0]=op; g_cmds[g_ncmd][1]=len; memcpy(g_cmdp[g_ncmd], p, len>8?8:len); g_ncmd++; return 1; }
 int g_classic;
 int fx6_host_pairing_classic(void *h) { (void)h; return g_classic; }
 int g_lepoll;
@@ -42,6 +43,8 @@ long g_us = 5000000;
 static int fake_clock(int c, struct fx_timespec *t) { (void)c; t->tv_sec = g_us / 1000000; t->tv_nsec = (g_us % 1000000) * 1000; return 0; }
 int (*const got_clock_gettime)(int, struct fx_timespec *) = fake_clock;
 int g_vp_slot; unsigned char g_vp_st[0x30]; int g_nvp;
+int g_nrm, g_rm_slot = -1;               /* 1.0.2: pads that left */
+void fx6_vpad_remove(int slot) { g_rm_slot = slot; g_nrm++; }
 void fx6_vpad_update(int slot, const void *st) { g_vp_slot = slot; if (st) memcpy(g_vp_st, st, 0x2c); g_nvp++; }
 /* fix6's host_t, only what rumble() reads: links[slot].out at slot * 0x18e8 + 0xf9c */
 unsigned char g_host_mem[0x8000];
@@ -59,7 +62,8 @@ static int fake_usleep(unsigned us) { g_usleep_last = us; g_nusleep++; return 0;
 int (*const got_usleep)(unsigned) = fake_usleep;
 /* fix19: fix6's pump and the event handlers the stub goes on to (never reached here) */
 int g_npump;
-void fx6_pump(void *h,int wait_ms) { (void)h; (void)wait_ms; g_npump++; }
+void (*g_pump_hook)(void *, int);        /* 1.0.2: the Bluetooth simulator of test_ds.c */
+void fx6_pump(void *h,int wait_ms) { g_npump++; if (g_pump_hook) g_pump_hook(h, wait_ms); }
 void fx6_ev_none(void) {}
 void fx6_ev_cc(void) {}
 void fx6_ev_cs(void) {}
@@ -139,6 +143,7 @@ static int fake_connect(int fd, const void *sa, unsigned len)
 int (*const got_connect)(int, const void *, unsigned) = fake_connect;
 static int fake_fcntl(int fd, int cmd, ...) { (void)fd; return cmd == 3 ? 2 : 0; }
 int (*const got_fcntl)(int, int, ...) = fake_fcntl;
+long g_msgbuf_us;                         /* 1.0.2: how long one copy of it takes */
 char *g_msgbuf; int g_msgbuf_err = -1, g_msgbuf_names, g_msgbuf_reads, g_msgbuf_noname;   /* err -1: its size query says ENOENT */
 size_t g_msgbuf_len;
 void k_msgbuf(const char *s, size_t n) { free(g_msgbuf); g_msgbuf = malloc(n + 1); memcpy(g_msgbuf, s, n); g_msgbuf[n] = 0; g_msgbuf_len = n; }
@@ -155,7 +160,9 @@ static int fake_sysctl(const int *mib, unsigned n, void *old, size_t *oldlen, co
         if (g_msgbuf_err > 0) { g_kerrno = g_msgbuf_err; return -1; }
         if (!old) { *oldlen = g_msgbuf_len; return 0; }
         if (*oldlen < g_msgbuf_len) { memcpy(old, g_msgbuf, *oldlen); g_kerrno = 12; return -1; }
-        memcpy(old, g_msgbuf, g_msgbuf_len); *oldlen = g_msgbuf_len; g_msgbuf_reads++; return 0;
+        memcpy(old, g_msgbuf, g_msgbuf_len); *oldlen = g_msgbuf_len; g_msgbuf_reads++;
+        if (g_msgbuf_us) { g_us += g_msgbuf_us; g_now = g_us / 1000; }
+        return 0;
     }
     g_kerrno = 2; return -1;
 }
@@ -167,8 +174,9 @@ uint8_t fx6_g_slot[4 * 0x68] __attribute__((aligned(16)));
 /* fix22: fix6's USB ops (cmd, next_event, next_acl), xfer_start, db_find, addr_str, ioctl */
 #include <stdarg.h>
 int g_nopcmd; unsigned g_opcmd[64]; uint8_t g_opcmd_p[64][8]; int g_opcmd_len[64];
+int (*g_opcmd_hook)(unsigned, const uint8_t *, int);
 int fx6_op_cmd(void *ctx, unsigned op, const void *p, int len)
-{ (void)ctx; if (g_nopcmd < 64) { g_opcmd[g_nopcmd] = op; g_opcmd_len[g_nopcmd] = len;
+{ (void)ctx; if (g_opcmd_hook) return g_opcmd_hook(op, p, len); if (g_nopcmd < 64) { g_opcmd[g_nopcmd] = op; g_opcmd_len[g_nopcmd] = len;
     memset(g_opcmd_p[g_nopcmd], 0, 8); if (p && len > 0) memcpy(g_opcmd_p[g_nopcmd], p, (size_t)(len < 8 ? len : 8)); }
   g_nopcmd++; return 1; }
 uint8_t g_ev[300]; int g_ev_len;
@@ -176,8 +184,14 @@ int fx6_op_next_event(void *ctx, uint8_t *out, int max) { int n = g_ev_len; (voi
 uint8_t g_acl[64]; int g_acl_len;
 int fx6_op_next_acl(void *ctx, uint8_t *out, int max) { int n = g_acl_len; (void)ctx; if (n > max) return 0; memcpy(out, g_acl, (size_t)n); g_acl_len = 0; return n; }
 int g_nxs, g_xs_ix[256], g_xs_len[256];
+int g_naclsend;
+int fx6_op_acl_send(void *ctx, const uint8_t *pkt, int len) { (void)ctx; (void)pkt; (void)len; g_naclsend++; return 1; }
+const char fx6_text[0x4000];              /* 1.0.2: fix6's texts start here */
+int g_nnotify; char g_notify[512];       /* 1.0.2: lines on the PS5's screen */
+void fx6_notify(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vsnprintf(g_notify, sizeof g_notify, fmt, ap); va_end(ap); g_nnotify++; }
+int (*g_xfer_hook)(int);
 int fx6_xfer_start(void *ctx, int index, int length)
-{ if (g_nxs < 256) { g_xs_ix[g_nxs] = index; g_xs_len[g_nxs] = length; } g_nxs++; ((uint8_t *)ctx)[0x11708 + index] = 1; return 1; }
+{ if (g_xfer_hook) { ((uint8_t *)ctx)[0x11708 + index] = 1; return g_xfer_hook(index); } if (g_nxs < 256) { g_xs_ix[g_nxs] = index; g_xs_len[g_nxs] = length; } g_nxs++; ((uint8_t *)ctx)[0x11708 + index] = 1; return 1; }
 uint8_t g_db[4][0x3a]; int g_db_n;
 const uint8_t *fx6_db_find(void *h, const uint8_t *a)
 { int i; (void)h; for (i = 0; i < g_db_n; i++) if (memcmp(g_db[i], a, 6) == 0) return g_db[i]; return NULL; }
@@ -186,8 +200,10 @@ const char *fx6_addr_str(const uint8_t *a)
   snprintf(b[k], sizeof b[k], "%02x:%02x:%02x:%02x:%02x:%02x", a[5], a[4], a[3], a[2], a[1], a[0]); return b[k]; }
 int g_nioctl, g_ioctl_ix[256], g_ioctl_fd; unsigned long g_ioctl_req[256];
 int g_ioctl_rt[256], g_fail_rt = -1;    /* fix23: USB_DO_REQUEST's bmRequestType; one the chip refuses */
+int (*g_ioctl_hook)(unsigned long, void *);
 static int fake_ioctl(int fd, unsigned long req, ...)
 { va_list ap; uint8_t *ix; int dr = req == 0xc018556fUL; va_start(ap, req); ix = va_arg(ap, uint8_t *); va_end(ap);
+  if (g_ioctl_hook) return g_ioctl_hook(req, ix);
   if (g_nioctl < 256) { g_ioctl_req[g_nioctl] = req; g_ioctl_ix[g_nioctl] = *ix; g_ioctl_rt[g_nioctl] = dr ? ix[13] : -1; }
   g_nioctl++; g_ioctl_fd = fd; return dr && g_fail_rt >= 0 && ix[13] == g_fail_rt ? -1 : 0; }
 int (*const got_ioctl)(int, unsigned long, ...) = fake_ioctl;
