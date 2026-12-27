@@ -75,7 +75,7 @@ O painel fala 29 idiomas. Quem traduziu foi uma IA, então se achar alguma coisa
 
 ## O que melhorou desde o anypad 0.5.5
 
-Funciona com mais controles, o atraso diminuiu (dá pra sentir principalmente na mira), o painel ficou
+Funciona com mais controles, o atraso diminuiu, principalmente na hora de mirar, o painel ficou
 novo e mais leve, ganhou os idiomas e o modo teste. A convivência com o DualSense também melhorou, mas
 essa ainda não está do jeito que eu queria.
 
