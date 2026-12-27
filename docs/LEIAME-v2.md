@@ -1,9 +1,9 @@
 # AnyPad v2 para PS5
 
 > ⚠️ **Overlay (controle ao vivo na tela): em teste. Não recomendado usar.**
-> Ele pode não aparecer no jogo e mostrar um erro, e já travou um PS5 com kernel panic. Deixe o
-> **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e salve o
-> jogo antes.
+> **Já travou o meu PS5 e deu kernel panic.** Ele também pode não aparecer no jogo e mostrar um erro.
+> Deixe o **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e
+> salve o jogo antes.
 
 Duas novidades grandes: agora dá para ver o controle se mexendo **na tela, por cima do jogo**, e o
 desenho do controle foi refeito do zero, em 3D.

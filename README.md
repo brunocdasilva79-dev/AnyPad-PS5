@@ -11,9 +11,9 @@ controle do seu jeito. E, agora, dá para ver o controle se mexendo **na tela, p
   [Releases](https://github.com/brunocdasilva79-dev/AnyPad-PS5/releases) ou na pasta `release/`
 
 > ⚠️ **Overlay (controle ao vivo na tela): em teste. Não recomendado usar.**
-> Ele pode não aparecer no jogo e mostrar um erro, e já travou um PS5 com kernel panic. Deixe o
-> **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e salve o
-> jogo antes.
+> **Já travou o meu PS5 e deu kernel panic.** Ele também pode não aparecer no jogo e mostrar um erro.
+> Deixe o **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e
+> salve o jogo antes.
 
 Se alguma coisa ficar pior no seu console, é só voltar para a
 [1.0.3](release/AnyPad-PS5-1.0.3.elf). A [1.0.2](release/AnyPad-PS5-1.0.2.elf), a
