@@ -236,31 +236,6 @@
 236|Could not create virtual controllers.
 237|Bluetooth is not responding.
 238|The Bluetooth connection was lost.
-239|Overlay
-240|Controller on screen
-241|Position
-242|Size
-243|Small
-244|Medium
-245|Large
-246|Opacity
-247|To move it, tap a corner or a side of the TV.
-248|How to use it
-249|Turn the overlay on and open a game. The controller shows up in a few seconds.
-250|Hold L3 + R3 for 1 second to hide or show it. Works with the PS4 controller and the DualSense.
-251|This is new and still being tested: if something goes wrong, the PS5's screen may restart, and the overlay turns itself off.
-252|Turn it on to see the controller moving on top of any game.
-253|The PS5's screen restarted, and the overlay was turned off.
-254|The PS5 froze last time, and the overlay was turned off.
-255|The overlay could not get into the game and was turned off.
-256|Turn it on again to give it another try.
-257|Turning on…
-258|No payload loader answered. Open elfldr on the PS5 and turn it on again.
-259|The overlay did not open. Turn it off and on again.
-260|Showing in the game.
-261|Hidden. Hold L3 + R3 to show it.
-262|Getting into the game…
-263|On. Open a game to see the controller.
 n1|AnyPad: stopped because the PS5 went into rest mode.
 n2|AnyPad: could not open the log (error %d).
 n3|AnyPad: searching for %d s. Put the controller in pairing mode.

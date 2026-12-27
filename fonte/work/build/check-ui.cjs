@@ -31,7 +31,6 @@ class N{
    }
    this.children.push(n);return n
  }
- insertBefore(n,ref){this.appendChild(n);this.children.pop();const i=this.children.indexOf(ref);a(i>=0,"insertBefore: not a child");this.children.splice(i,0,n);return n}
  replaceChildren(...ns){this.children=[];if(this.tag==="select")this.value="";this.append(...ns)}
  insertCell(){return this.appendChild(new N("td"))}
  insertRow(){return this.appendChild(new N("tr"))}
@@ -70,7 +69,6 @@ async function run(offline){
  const pad={slot:1,addr:"11:22:33:44:55:66",profile:"PS4",vid:"054c",pid:"09cc",lx:128,ly:128,rx:128,ry:128,l2:0,r2:0,buttons:[],battery:52};
  const state={version:"1.0.0",running:true,bluetooth:"ok",pairing:0,pads:[pad],paired:[{...pad,connected:true}]};
  const bt={shared:1,windows:1,guard:1,btyield:0,pending:0,stopping:0,listen:0};
- const ov={on:0,pos:7,size:1,op:100,run:0,ov:null};let holdSave=false,releaseSave;
  let m=0,st=[4,0,100,0,0,100],seq=0,clock=5000,tid=0,suspend=false,release;
  let failMode=false;
  const timeout=(fn,ms)=>{tasks.set(++tid,{fn,ms});return tid};
@@ -79,13 +77,7 @@ async function run(offline){
    const route=path.slice(5).split("?")[0],val=path.split("?v=")[1];
    if(route==="send"&&val!==undefined){if(failMode)throw Error("dropped request");m=+val}
    if(route==="sticks"&&val!==undefined)st=val.split(",").map(Number);
-   if(route==="overlay"&&opts.method==="POST"){
-     if(failMode)throw Error("dropped request");
-     const q=/^\/api\/overlay\?on=([01])&pos=([0-7])&size=([0-2])&op=(\d+)$/.exec(path);a(q,path);        /* as AnyPad reads it */
-     Object.assign(ov,{on:+q[1],pos:+q[2],size:+q[3],op:+q[4]});ov.run=ov.on?ov.run||1:0;
-     if(holdSave)await new Promise(r=>{releaseSave=r});
-   }
-   const answers={state,btsys:bt,send:{send:m},sticks:{st},bind:{mode:"auto"},touchpad:{tp:0},btfunc:{btfunc:2},btlink:{btlink:0},ds4rate:{ds4:0},overlay:ov,
+   const answers={state,btsys:bt,send:{send:m},sticks:{st},bind:{mode:"auto"},touchpad:{tp:0},btfunc:{btfunc:2},btlink:{btlink:0},ds4rate:{ds4:0},
      testmode:{on:!path.endsWith("on=0")},precision:{seq:++seq,s:[128,128,130,127,0,195],b:0,bs:0,sm:m,live:1,st,ns:150,da:m?417:2533,dm:3000,ca:80,cm:390,bp:0,rp:0,bm:0,lk:0,hz:165,iavg:6060,imin:4120,imax:11690}};
    if(route==="precision"&&suspend)await new Promise(r=>{release=r});
    return {ok:true,json:async()=>JSON.parse(JSON.stringify(answers[route]||{})),text:async()=>"sample log"}
@@ -116,8 +108,7 @@ async function run(offline){
  for(let i=0;i<25;i++){clock+=150;await ctx.refresh()}
  a.equal(card,ID.pads.firstChild);a.equal(ctx.refreshDelay(),140);a.equal(ID.paired.children.length,1);
  pad.buttons=["cross","l1"];pad.rx=170;await ctx.refresh();a.equal(ctx.refreshDelay(),48);a.equal(exe("[...cards.values()][0].reading.textContent"),"✕ + L1");
- a.equal(exe("[...cards.values()][0].d.keys.r3.style.transform"),"translate(7.2%,0.0%)");
- a(exe("[...cards.values()][0].d.keys.cross").classList.contains("on"));a(!exe("[...cards.values()][0].d.keys.square").classList.contains("on"));
+ a.equal(exe("[...cards.values()][0].rs.style.transform"),"translate(9.7%,0.0%)");
  await ID.tstart.onclick();a.equal(exe("TM.on"),1);a.equal(ctx.refreshDelay(),48);await ID.tstop.onclick();a.equal(exe("TM.on"),0);
  ctx.show("prec");await settle();a.equal(ID.testbar.parentNode.id,"precisionTest");a.equal(ID.modes.children[0].getAttribute("aria-pressed"),"true");
  a.equal(exe("P.st[0]"),4);clock+=2500;await runTask(exe("precTimer"));
@@ -151,47 +142,8 @@ async function run(offline){
  a(!exe("precBusy"));a.equal([...tasks.values()].filter(t=>t.fn.name==="precTick").length,1);
  D.hidden=true;fire("visibilitychange");await settle();a.equal([...tasks.values()].filter(t=>/^(precTick|loop|gpLoop|gpSample)$/.test(t.fn.name)).length,0);
  D.hidden=false;fire("visibilitychange");await settle();a.equal([...tasks.values()].filter(t=>t.fn.name==="precTick").length,1);
- /* overlay: only its own tab asks for it, and it is sent whole */
- {const own=()=>calls.filter(c=>c.startsWith("/api/overlay")),posts=()=>own().filter(c=>c.includes("?")),timer=()=>exe("ovState.timer"),line=()=>ID.ovst.textContent;
-  const press=(box,v)=>{const b=box.children.find(n=>n.tag==="button"&&n.dataset.v===String(v));a(b,"no button "+v);return box.onclick({target:{closest:()=>b}})};
-  a.equal(own().length,0);a(ID.ovon.disabled);
-  ctx.show("ov");await settle();a.deepEqual(own(),["/api/overlay"]);a(!ID.ovon.disabled);a.equal(ID.ovon.attrs["aria-checked"],"false");a(line().startsWith("Ligue para ver"));
-  a.equal(tasks.get(timer()).ms,1000);await runTask(timer());a.equal(own().length,2);
-  /* the preview: the first controller, live */
-  await ctx.refresh();a(exe("ovDraw.keys.cross").classList.contains("on"));a.equal(exe("ovDraw.keys.r3.style.transform"),"translate(7.2%,0.0%)");a.equal(ctx.refreshDelay(),48);
-  pad.buttons=[];pad.rx=128;await ctx.refresh();a(!exe("ovDraw.keys.cross").classList.contains("on"));clock+=9000;await ctx.refresh();a.equal(ctx.refreshDelay(),140);
-  /* on */
-  await ID.ovon.onclick();await settle();a.deepEqual(posts(),["/api/overlay?on=1&pos=7&size=1&op=100"]);a.equal(ID.ovon.attrs["aria-checked"],"true");a.equal(line(),"Ligando…");
-  for(const [run,o,text,cls] of [[2,null,"Ligando…",""],[4,null,"Nenhum carregador de payload respondeu.","bad"],[5,null,"O overlay não abriu.","bad"],[0,null,"O overlay não abriu.","bad"],[9,null,"Ligado. Abra um jogo","live"],
-    [9,{st:1},"Ligado. Abra um jogo","live"],[9,{st:2},"Entrando no jogo…",""],[9,{st:3},"Aparecendo no jogo.","live"],[9,{st:4},"Escondido.",""]]){
-    Object.assign(ov,{run,ov:o&&{pid:9,why:0,src:0,...o}});await runTask(timer());a(line().startsWith(text),line());a.equal(ID.ovst.className,"hint "+cls)}
-  /* where: the same places and sizes as the program's (overlay/src/desenho.cpp) */
-  const cpp=fs.readFileSync("../overlay/src/desenho.cpp","utf8"),W=/kWidth\[3\] = \{(\d+), (\d+), (\d+)\}/.exec(cpp).slice(1).map(Number),[,side,end]=/kSideMargin = (\d+), kEndMargin = (\d+)/.exec(cpp).map(Number);
-  for(let size=0;size<3;size++){if(size!==ov.size)await press(ID.ovsize,size);
-   for(let pos=0;pos<8;pos++){
-    if(pos!==ov.pos)await press(ID.ovpos,pos);await settle();a.equal(ov.pos,pos);a.equal(ov.size,size);
-    a.deepEqual(ID.ovpos.children.filter(n=>n.attrs["aria-pressed"]==="true").map(n=>n.dataset.v),[String(pos)]);
-    const w=W[size],h=w*780/1040,col=[0,1,2,0,2,0,1,2][pos],row=[0,0,0,1,1,2,2,2][pos],s=exe("ovDraw.box.style"),near=(got,want)=>a(got.endsWith("%")&&Math.abs(parseFloat(got)-want)<.001,got+" "+want);
-    near(s.left,([side,(1920-w)/2,1920-w-side][col]+w*20/1040)/19.2);near(s.top,([end,(1080-h)/2,1080-h-end][row]+h*9/780)/10.8);near(s.width,w*1000/1040/19.2)}}
-  /* the same place again asks nothing; several changes while one is being saved: only the last one follows */
-  let n=posts().length;await press(ID.ovpos,7);a.equal(posts().length,n);
-  holdSave=true;const saving=press(ID.ovpos,0);await settle();press(ID.ovpos,1);press(ID.ovpos,2);press(ID.ovsize,0);a.equal(posts().length,n+1);
-  ov.pos=5;await runTask(timer());a.equal(exe("OV.pos"),2);                    /* what AnyPad says now does not undo it */
-  holdSave=false;releaseSave();await saving;await settle();a.equal(posts().length,n+2);a.equal(posts().at(-1),"/api/overlay?on=1&pos=2&size=0&op=100");a.equal(exe("OV.pos"),2);
-  /* the slider: sent when it is let go */
-  n=posts().length;for(const v of [90,75,60]){ID.ovop.value=String(v);ID.ovop.oninput();a.equal(ID.ovopv.textContent,v+"%")}a.equal(posts().length,n);a.equal(exe("ovDraw.box.style.opacity"),"0.6");
-  await runTask(timer());a.equal(ID.ovop.value,"60");ID.ovop.onchange();await settle();a.equal(posts().at(-1),"/api/overlay?on=1&pos=2&size=0&op=60");a.equal(posts().length,n+1);
-  /* it did not save */
-  failMode=true;await ID.ovon.onclick();await settle();a.equal(line(),"Não foi possível salvar.");failMode=false;await runTask(timer());a.equal(ID.ovon.attrs["aria-checked"],"true");a(!line().startsWith("Não"));
-  /* the program turned it off after a failure */
-  for(const [why,text] of [[1,"A tela do PS5 reiniciou, e o overlay foi desligado."],[2,"O overlay não conseguiu entrar no jogo"],[3,"O overlay não conseguiu entrar no jogo"],[4,"O PS5 travou da última vez"]]){
-   Object.assign(ov,{on:0,run:0,ov:{pid:9,st:5,why,src:255}});await runTask(timer());a(line().startsWith(text)&&line().endsWith("Ligue de novo para tentar outra vez."),line());a.equal(ID.ovst.className,"hint bad");a.equal(ID.ovon.attrs["aria-checked"],"false")}
-  /* another tab or a hidden page: no more questions; back again: at once, and one timer only */
-  n=own().length;D.hidden=true;fire("visibilitychange");await settle();a(![...tasks.values()].some(t=>t.fn.name==="ovLoop"));D.hidden=false;fire("visibilitychange");await settle();a.equal(own().length,n+1);
-  ctx.show("sys");await settle();a(![...tasks.values()].some(t=>t.fn.name==="ovLoop"));ctx.show("ov");ctx.show("ov");await settle();a.equal([...tasks.values()].filter(t=>t.fn.name==="ovLoop").length,1);
-  pad.buttons=["cross","l1"];pad.rx=170;ctx.show("prec");await settle()}
  ctx.show("pads");await settle();a.equal(ID.testbar.parentNode.id,"homeTest");a.equal(ID.protect.parentNode.id,"homeProtect");
  state.pads=[];state.paired=[];await ctx.refresh();a.equal(exe("cards.size"),0);a.equal(ID.pslot.value,"-1");a(ID.tstart.disabled);a(ID.pads.firstChild.classList.contains("noDevice"));
  a.equal(exe("DG.ev.filter(e=>e.k.startsWith('erro:')).length"),0);
 }
-(async()=>{await run(false);await run(true);console.log("UI simulation passed (active, idle, profiles, charts, centre, overlay, tab races, offline).")})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await run(false);await run(true);console.log("UI simulation passed (active, idle, profiles, charts, centre, tab races, offline).")})().catch(e=>{console.error(e);process.exitCode=1});

@@ -236,31 +236,6 @@
 236|Không tạo được tay cầm ảo.
 237|Bluetooth không phản hồi.
 238|Mất kết nối Bluetooth.
-239|Lớp phủ
-240|Tay cầm trên màn hình
-241|Vị trí
-242|Kích thước
-243|Nhỏ
-244|Vừa
-245|Lớn
-246|Độ mờ đục
-247|Để đổi chỗ, chạm vào một góc hoặc cạnh của TV.
-248|Cách dùng
-249|Bật lớp phủ rồi mở một trò chơi. Tay cầm sẽ hiện ra sau vài giây.
-250|Giữ L3 + R3 trong 1 giây để ẩn hoặc hiện. Dùng được với tay cầm PS4 và DualSense.
-251|Đây là tính năng mới đang thử nghiệm: nếu có lỗi, màn hình PS5 có thể khởi động lại và lớp phủ sẽ tự tắt.
-252|Bật để thấy tay cầm chuyển động trên mọi trò chơi.
-253|Màn hình PS5 đã khởi động lại và lớp phủ đã bị tắt.
-254|Lần trước PS5 bị treo và lớp phủ đã bị tắt.
-255|Lớp phủ không vào được trò chơi và đã bị tắt.
-256|Bật lại để thử lần nữa.
-257|Đang bật…
-258|Không có trình nạp payload nào trả lời. Mở elfldr trên PS5 rồi bật lại.
-259|Lớp phủ không mở được. Hãy tắt rồi bật lại.
-260|Đang hiện trong trò chơi.
-261|Đang ẩn. Giữ L3 + R3 để hiện.
-262|Đang vào trò chơi…
-263|Đã bật. Mở một trò chơi để thấy tay cầm.
 n1|AnyPad: đã dừng vì PS5 vào chế độ nghỉ.
 n2|AnyPad: không mở được nhật ký (lỗi %d).
 n3|AnyPad: đang tìm trong %d giây. Đặt tay cầm ở chế độ ghép đôi.

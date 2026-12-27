@@ -236,31 +236,6 @@
 236|Nepodařilo se vytvořit virtuální ovladače.
 237|Bluetooth neodpovídá.
 238|Připojení Bluetooth bylo ztraceno.
-239|Overlay
-240|Ovladač na obrazovce
-241|Umístění
-242|Velikost
-243|Malá
-244|Střední
-245|Velká
-246|Krytí
-247|Chcete-li ho přesunout, klepněte na roh nebo stranu televize.
-248|Jak to používat
-249|Zapněte overlay a otevřete hru. Ovladač se objeví za několik sekund.
-250|Podržením L3 + R3 na 1 sekundu ho skryjete nebo zobrazíte. Funguje s ovladačem PS4 a DualSense.
-251|Je to novinka, která se ještě testuje: když se něco pokazí, obrazovka PS5 se může restartovat a overlay se sám vypne.
-252|Zapněte ho a uvidíte pohyby ovladače přes jakoukoli hru.
-253|Obrazovka PS5 se restartovala a overlay byl vypnut.
-254|PS5 minule zamrzla a overlay byl vypnut.
-255|Overlay se nedostal do hry a byl vypnut.
-256|Zapněte ho znovu a zkuste to ještě jednou.
-257|Zapínání…
-258|Žádný zavaděč payloadů neodpověděl. Otevřete na PS5 elfldr a zapněte overlay znovu.
-259|Overlay se neotevřel. Vypněte ho a znovu zapněte.
-260|Zobrazuje se ve hře.
-261|Skryto. Zobrazíte ho podržením L3 + R3.
-262|Vstup do hry…
-263|Zapnuto. Otevřete hru a uvidíte ovladač.
 n1|AnyPad: zastaven, protože PS5 přešla do režimu klidu.
 n2|AnyPad: nepodařilo se otevřít log (chyba %d).
 n3|AnyPad: hledání %d s. Přepněte ovladač do režimu párování.

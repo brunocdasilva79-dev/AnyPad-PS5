@@ -104,18 +104,6 @@ s|Ajuste|Afinação
 229|A encerrar…
 230|Ocultar registo
 238|A ligação Bluetooth caiu.
-240|Comando no ecrã
-247|Para mudar o sítio, toque num canto ou lado da TV.
-249|Ligue o overlay e abra um jogo. O comando aparece em poucos segundos.
-250|Mantenha L3 + R3 premidos 1 segundo para esconder ou mostrar. Funciona com o comando de PS4 e o DualSense.
-251|É uma novidade em teste: se algo correr mal, o ecrã da PS5 pode reiniciar, e o overlay desliga-se sozinho.
-252|Ligue para ver o comando a mexer-se por cima de qualquer jogo.
-253|O ecrã da PS5 reiniciou, e o overlay foi desligado.
-254|A PS5 bloqueou da última vez, e o overlay foi desligado.
-257|A ligar…
-260|A aparecer no jogo.
-261|Escondido. Mantenha L3 + R3 premidos para mostrar.
-262|A entrar no jogo…
 n1|AnyPad: parou porque a PS5 entrou em repouso.
 n2|AnyPad: não foi possível abrir o registo (erro %d).
 n3|AnyPad: a procurar durante %d s. Coloque o comando em modo de emparelhamento.

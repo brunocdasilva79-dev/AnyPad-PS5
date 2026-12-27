@@ -236,31 +236,6 @@
 236|Virtuelle Controller konnten nicht erstellt werden.
 237|Bluetooth antwortet nicht.
 238|Die Bluetooth-Verbindung wurde unterbrochen.
-239|Overlay
-240|Controller im Bild
-241|Position
-242|Größe
-243|Klein
-244|Mittel
-245|Groß
-246|Deckkraft
-247|Tippe zum Verschieben auf eine Ecke oder Seite des Fernsehers.
-248|So geht's
-249|Schalte das Overlay ein und öffne ein Spiel. Der Controller erscheint nach ein paar Sekunden.
-250|Halte L3 + R3 1 Sekunde lang gedrückt, um ihn aus- oder einzublenden. Das geht mit dem PS4-Controller und dem DualSense.
-251|Die Funktion ist neu und wird noch getestet: Geht etwas schief, kann die Oberfläche der PS5 neu starten, und das Overlay schaltet sich von selbst aus.
-252|Schalte es ein, um den Controller über jedem Spiel in Bewegung zu sehen.
-253|Die Oberfläche der PS5 hat neu gestartet, und das Overlay wurde ausgeschaltet.
-254|Die PS5 ist beim letzten Mal abgestürzt, und das Overlay wurde ausgeschaltet.
-255|Das Overlay kam nicht ins Spiel und wurde ausgeschaltet.
-256|Schalte es wieder ein, um es noch einmal zu versuchen.
-257|Wird eingeschaltet…
-258|Kein Payload-Loader hat geantwortet. Öffne elfldr auf der PS5 und schalte das Overlay erneut ein.
-259|Das Overlay hat sich nicht geöffnet. Schalte es aus und wieder ein.
-260|Im Spiel zu sehen.
-261|Ausgeblendet. Halte L3 + R3 gedrückt, um ihn einzublenden.
-262|Geht ins Spiel…
-263|Eingeschaltet. Öffne ein Spiel, um den Controller zu sehen.
 n1|AnyPad: angehalten, weil die PS5 in den Ruhemodus ging.
 n2|AnyPad: Log konnte nicht geöffnet werden (Fehler %d).
 n3|AnyPad: suche %d s lang. Versetze den Controller in den Kopplungsmodus.

@@ -236,31 +236,6 @@
 236|Nem sikerült virtuális kontrollert létrehozni.
 237|A Bluetooth nem válaszol.
 238|Megszakadt a Bluetooth-kapcsolat.
-239|Átfedés
-240|Kontroller a képernyőn
-241|Helyzet
-242|Méret
-243|Kicsi
-244|Közepes
-245|Nagy
-246|Átlátszatlanság
-247|Az áthelyezéshez koppints a tévé egyik sarkára vagy oldalára.
-248|Így használd
-249|Kapcsold be az átfedést, és nyiss meg egy játékot. A kontroller néhány másodperc múlva megjelenik.
-250|Az elrejtéshez vagy megjelenítéshez tartsd nyomva az L3 + R3 gombokat 1 másodpercig. PS4-kontrollerrel és DualSense-szel működik.
-251|Ez egy még tesztelt újdonság: ha valami elromlik, a PS5 képernyője újraindulhat, az átfedés pedig magától kikapcsol.
-252|Kapcsold be, hogy bármelyik játék felett lásd a kontroller mozgását.
-253|A PS5 képernyője újraindult, és az átfedés kikapcsolt.
-254|A PS5 legutóbb lefagyott, és az átfedés kikapcsolt.
-255|Az átfedés nem tudott bejutni a játékba, és kikapcsolt.
-256|Kapcsold be újra, ha még egyszer megpróbálnád.
-257|Bekapcsolás…
-258|Egyetlen payload-betöltő sem válaszolt. Nyisd meg az elfldr-t a PS5-ön, és kapcsold be újra az átfedést.
-259|Az átfedés nem nyílt meg. Kapcsold ki, majd be újra.
-260|Látható a játékban.
-261|Elrejtve. A megjelenítéshez tartsd nyomva az L3 + R3 gombokat.
-262|Belépés a játékba…
-263|Bekapcsolva. Nyiss meg egy játékot, hogy lásd a kontrollert.
 n1|AnyPad: leállt, mert a PS5 pihenő üzemmódba lépett.
 n2|AnyPad: nem sikerült megnyitni a naplót (hiba: %d).
 n3|AnyPad: keresés %d mp-ig. Tedd a kontrollert párosítási módba.

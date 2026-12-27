@@ -3,4 +3,3 @@ fonte/work/build/*
 !fonte/work/build/*.cjs
 fonte/work/test/
 fonte/work/*.map
-fonte/overlay/build/

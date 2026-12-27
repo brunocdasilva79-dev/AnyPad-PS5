@@ -77,7 +77,7 @@ static int lang102(const uint8_t *elf, const char *dir)
     CHECK(g_status == 200 && !strcmp(g_body, "{\"lang\":\"pt-BR\"}"), "no choice yet: Portuguese");
 
     for (i = bad = 0; i < LANG_N; i++) {
-        snprintf(path, sizeof path, "/idiomas/%.7s.js", k_lang[i].code);
+        snprintf(path, sizeof path, "/idiomas/%s.js", k_lang[i].code);
         g_len = -1;
         req("GET", path);
         if (!k_lang[i].len) { if (g_status != 404 || i) bad++; continue; }
@@ -99,7 +99,7 @@ static int lang102(const uint8_t *elf, const char *dir)
     req("POST", "/idiomas/en.js"); bad += g_status != 404;
     CHECK(!bad, "anything else under /idiomas/ is still not found");
 
-    /* 1.0.3: the page's letters and backgrounds (v2: and the controller's pictures), packed by visual.py */
+    /* 1.0.3: the page's letters and backgrounds, packed by visual.py */
     char *v = slurp("build/lang/visual.bin", &nz);
     for (i = bad = 0; v && i < VISUAL_N; i++) {
         snprintf(path, sizeof path, "/visual/%.19s", k_visual[i].name);
@@ -107,12 +107,12 @@ static int lang102(const uint8_t *elf, const char *dir)
         req("GET", path);
         m = k_visual[i].len;
         if (g_status != 200 || g_len != m || m > (long)sizeof g_raw || memcmp(g_raw, v + k_visual[i].off, (size_t)m) ||
-            strcmp(g_ctype, strstr(path, ".jpg") ? "image/jpeg" : strstr(path, ".webp") ? "image/webp" : "font/woff")) {
+            strcmp(g_ctype, strstr(path, ".jpg") ? "image/jpeg" : "font/woff")) {
             printf("   %s: status %d, %ld bytes, %s\n", path, g_status, g_len, g_ctype);
             bad++;
         }
     }
-    CHECK(v && !bad && VISUAL_N == 14 && k_visual[13].off + k_visual[13].len == nz, "14 letters, backgrounds and pictures of the controller, each with its own bytes and type");
+    CHECK(v && !bad && VISUAL_N == 8 && k_visual[7].off + k_visual[7].len == nz, "8 letters and backgrounds, each with its own bytes and type");
     bad = 0;
     req("GET", "/visual/"); bad += g_status != 404;
     req("GET", "/visual/inter-400"); bad += g_status != 404;
@@ -144,7 +144,7 @@ static int lang102(const uint8_t *elf, const char *dir)
     GOT(0x2bb50, stub_memset); GOT(0x2bd28, vsnprintf); GOT(0x2bd30, stub_send_note);
     for (i = bad = 0; i < LANG_N; i++) {
         const char *t = notes + k_lang[i].notes;
-        snprintf(path, sizeof path, "/api/lang?v=%.7s", k_lang[i].code);
+        snprintf(path, sizeof path, "/api/lang?v=%s", k_lang[i].code);
         req("POST", path);
         for (j = 0; j < NOTES_N - 2; j++, t += strlen(t) + 1) {           /* the last two are AnyPad's own */
             const char *fmt = (const char *)BASE + k[j].at;
@@ -154,7 +154,7 @@ static int lang102(const uint8_t *elf, const char *dir)
 #pragma GCC diagnostic ignored "-Wformat-security"
             if (k[j].v == 'd') { notify(fmt, 1234); snprintf(want, sizeof want, t, 1234); }
             else if (k[j].v == 's') { notify(fmt, "Pad %n 100%"); snprintf(want, sizeof want, t, "Pad %n 100%"); }
-            else if (k[j].v == '2') { notify(fmt, "v2", "http://192.168.0.9:7777"); snprintf(want, sizeof want, t, "v2", "http://192.168.0.9:7777"); }
+            else if (k[j].v == '2') { notify(fmt, "1.0.3", "http://192.168.0.9:7777"); snprintf(want, sizeof want, t, "1.0.3", "http://192.168.0.9:7777"); }
             else { notify(fmt); snprintf(want, sizeof want, t, 0); }
 #pragma GCC diagnostic pop
             if (g_nsent_note != 1 || !g_note_align) bad++;

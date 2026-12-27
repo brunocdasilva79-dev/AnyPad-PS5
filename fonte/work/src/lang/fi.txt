@@ -236,31 +236,6 @@
 236|Virtuaaliohjaimia ei voitu luoda.
 237|Bluetooth ei vastaa.
 238|Bluetooth-yhteys katkesi.
-239|Overlay
-240|Ohjain näytöllä
-241|Sijainti
-242|Koko
-243|Pieni
-244|Keskikoko
-245|Suuri
-246|Peittävyys
-247|Siirrä se napauttamalla television kulmaa tai reunaa.
-248|Näin käytät
-249|Laita overlay päälle ja avaa peli. Ohjain ilmestyy muutamassa sekunnissa.
-250|Piilota tai näytä se pitämällä L3 + R3 painettuna 1 sekunnin ajan. Toimii PS4-ohjaimella ja DualSensella.
-251|Tämä on uutta ja vielä testissä: jos jokin menee vikaan, PS5:n näyttö voi käynnistyä uudelleen, ja overlay sammuu itsestään.
-252|Laita se päälle, niin näet ohjaimen liikkeet minkä tahansa pelin päällä.
-253|PS5:n näyttö käynnistyi uudelleen, ja overlay sammutettiin.
-254|PS5 jumiutui viime kerralla, ja overlay sammutettiin.
-255|Overlay ei päässyt peliin, ja se sammutettiin.
-256|Yritä uudelleen laittamalla se taas päälle.
-257|Laitetaan päälle…
-258|Mikään payload-lataaja ei vastannut. Avaa elfldr PS5:llä ja laita overlay uudelleen päälle.
-259|Overlay ei auennut. Laita se pois päältä ja takaisin päälle.
-260|Näkyy pelissä.
-261|Piilotettu. Näytä se pitämällä L3 + R3 painettuna.
-262|Siirrytään peliin…
-263|Päällä. Avaa peli, niin näet ohjaimen.
 n1|AnyPad: pysähtyi, koska PS5 siirtyi lepotilaan.
 n2|AnyPad: lokia ei voitu avata (virhe %d).
 n3|AnyPad: etsitään %d s. Aseta ohjain pariliitostilaan.

@@ -19,9 +19,9 @@
 #include <time.h>
 
 #define BASE      ((uint8_t *)0x200000000ULL)
-#define ELF_MAX   0x400000
+#define ELF_MAX   0x200000
 #define CHECK(c, what) do { int ok_ = !!(c); printf("  %s  %s\n", ok_ ? "ok  " : "FAIL", what); if (!ok_) fail++; } while (0)
-#define SPAN      0x400000
+#define SPAN      0x200000
 #define G_SLOT    0x98a50
 #define SLOT_SZ   0x68
 #define VPAD_UPD  0x15070

@@ -236,31 +236,6 @@
 236|Kunde inte skapa virtuella handkontroller.
 237|Bluetooth svarar inte.
 238|Bluetooth-anslutningen bröts.
-239|Overlay
-240|Handkontroll på skärmen
-241|Placering
-242|Storlek
-243|Liten
-244|Mellan
-245|Stor
-246|Opacitet
-247|Tryck på ett hörn eller en sida av tv:n för att flytta den.
-248|Så använder du det
-249|Slå på overlayen och öppna ett spel. Handkontrollen visas efter några sekunder.
-250|Håll in L3 + R3 i 1 sekund för att dölja eller visa den. Fungerar med PS4-handkontrollen och DualSense.
-251|Det här är nytt och testas fortfarande: om något går fel kan PS5:s skärm starta om, och då stänger overlayen av sig själv.
-252|Slå på den för att se handkontrollen röra sig ovanpå vilket spel som helst.
-253|PS5:s skärm startade om och overlayen stängdes av.
-254|PS5 hängde sig förra gången och overlayen stängdes av.
-255|Overlayen kunde inte komma in i spelet och stängdes av.
-256|Slå på den igen för att göra ett nytt försök.
-257|Slår på…
-258|Ingen payload-laddare svarade. Öppna elfldr på PS5 och slå på overlayen igen.
-259|Overlayen öppnades inte. Stäng av den och slå på den igen.
-260|Visas i spelet.
-261|Dold. Håll in L3 + R3 för att visa den.
-262|Går in i spelet…
-263|På. Öppna ett spel för att se handkontrollen.
 n1|AnyPad: stoppades eftersom PS5 gick in i viloläge.
 n2|AnyPad: kunde inte öppna loggen (fel %d).
 n3|AnyPad: söker i %d s. Sätt handkontrollen i parkopplingsläge.

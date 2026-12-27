@@ -236,31 +236,6 @@
 236|Impossible de créer des manettes virtuelles.
 237|Le Bluetooth ne répond pas.
 238|La connexion Bluetooth a été perdue.
-239|Overlay
-240|Manette à l'écran
-241|Position
-242|Taille
-243|Petite
-244|Moyenne
-245|Grande
-246|Opacité
-247|Pour la déplacer, touchez un coin ou un côté de la télé.
-248|Mode d'emploi
-249|Activez l'overlay et lancez un jeu. La manette apparaît en quelques secondes.
-250|Maintenez L3 + R3 pendant 1 seconde pour masquer ou afficher la manette. Fonctionne avec la manette PS4 et la DualSense.
-251|C'est une nouveauté en test : en cas de problème, l'écran de la PS5 peut redémarrer, et l'overlay se désactive tout seul.
-252|Activez-le pour voir la manette bouger par-dessus n'importe quel jeu.
-253|L'écran de la PS5 a redémarré et l'overlay a été désactivé.
-254|La PS5 a planté la dernière fois et l'overlay a été désactivé.
-255|L'overlay n'a pas pu entrer dans le jeu et a été désactivé.
-256|Réactivez-le pour essayer encore une fois.
-257|Activation…
-258|Aucun chargeur de payload n'a répondu. Ouvrez elfldr sur la PS5 et réactivez l'overlay.
-259|L'overlay ne s'est pas ouvert. Désactivez-le puis réactivez-le.
-260|Visible dans le jeu.
-261|Masquée. Maintenez L3 + R3 pour l'afficher.
-262|Entrée dans le jeu…
-263|Activé. Lancez un jeu pour voir la manette.
 n1|AnyPad : arrêté car la PS5 est passée en mode repos.
 n2|AnyPad : impossible d'ouvrir le journal (erreur %d).
 n3|AnyPad : recherche pendant %d s. Mettez la manette en mode association.

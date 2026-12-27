@@ -5,11 +5,11 @@ async function run(browser,width,height,mobile){
  const model={btyield:0,pauses:1,left:0,sys_ev:0,sys_acl:0,own_ev:8,own_acl:4000,func:0,nfunc:2,shared:1,guard:2,listen:0,pending:0,stopping:0};
  const posted=[],errors=[];
  const pad={slot:1,addr:'11:22:33:44:55:66',profile:'DualShock 4',vid:'054c',pid:'09cc',buttons:[],lx:128,ly:128,rx:128,ry:128,l2:0,r2:0};
- const state={version:'v2',bluetooth:'ok',running:true,pairing:0,pair_classic:false,reason:'',pads:[],paired:[{addr:pad.addr,vid:'054c',pid:'09cc',le:false,connected:false}]};
+ const state={version:'1.0.0',bluetooth:'ok',running:true,pairing:0,pair_classic:false,reason:'',pads:[],paired:[{addr:pad.addr,vid:'054c',pid:'09cc',le:false,connected:false}]};
  const mocks={state,btsys:model,btfunc:{btfunc:2},bind:{mode:'auto'},send:{send:2},ds4rate:{ds4:8},touchpad:{tp:0},btlink:{btlink:0},sticks:{st:[0,0,100,0,0,100]}};
  const server=http.createServer((q,r)=>{
    if(q.url==='/')return q.socket.end(page);
-   if(q.url.startsWith('/visual/')&&fs.existsSync('src'+q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('jpg')?'image/jpeg':q.url.endsWith('webp')?'image/webp':'font/woff'});return r.end(fs.readFileSync('src'+q.url))}
+   if(q.url.startsWith('/visual/')&&fs.existsSync('src'+q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('jpg')?'image/jpeg':'font/woff'});return r.end(fs.readFileSync('src'+q.url))}
    if(q.url.startsWith('/idiomas/')){r.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return r.end(fs.existsSync('build/lang'+q.url.slice(8))?fs.readFileSync('build/lang'+q.url.slice(8)):'')}
    let which=q.url.split('?')[0].split('/').at(-1);
    if(q.method==='POST'&&which!=='note'){
