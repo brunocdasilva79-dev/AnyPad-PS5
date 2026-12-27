@@ -1,14 +1,14 @@
 # AnyPad v2 para PS5
 
-> ⚠️ **Não deixe mais de um overlay ligado ao mesmo tempo. Isso pode derrubar o PS5 com kernel panic.**
-> Já aconteceu com a v2 num PS5 Slim 13.60. Antes de ligar o **Controle na tela**, desligue todos os
-> outros overlays (contador de FPS, Common FPS, SimpleFPS, o do seu HEN) e reinicie o console. Salve o
-> jogo antes. Ainda não está confirmado que essa seja a única causa: se quiser algo já testado, use a 1.0.3.
+> ⚠️ **Overlay (controle ao vivo na tela): em teste. Não recomendado usar.**
+> Ele pode não aparecer no jogo e mostrar um erro, e já travou um PS5 com kernel panic. Deixe o
+> **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e salve o
+> jogo antes.
 
 Duas novidades grandes: agora dá para ver o controle se mexendo **na tela, por cima do jogo**, e o
 desenho do controle foi refeito do zero, em 3D.
 
-## O controle na tela
+## O controle na tela (em teste, não recomendado)
 
 1. Abra o painel e entre na aba **Overlay**.
 2. Ligue a chave **Controle na tela**.

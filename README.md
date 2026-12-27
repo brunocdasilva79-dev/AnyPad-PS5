@@ -10,10 +10,10 @@ controle do seu jeito. E, agora, dá para ver o controle se mexendo **na tela, p
 - **Para baixar:** [`AnyPad-PS5-v2.elf`](release/AnyPad-PS5-v2.elf), na página de
   [Releases](https://github.com/brunocdasilva79-dev/AnyPad-PS5/releases) ou na pasta `release/`
 
-> ⚠️ **Não deixe mais de um overlay ligado ao mesmo tempo. Isso pode derrubar o PS5 com kernel panic.**
-> Já aconteceu com a v2 num PS5 Slim 13.60. Antes de ligar o **Controle na tela**, desligue todos os
-> outros overlays (contador de FPS, Common FPS, SimpleFPS, o do seu HEN) e reinicie o console. Salve o
-> jogo antes. Ainda não está confirmado que essa seja a única causa: se quiser algo já testado, use a 1.0.3.
+> ⚠️ **Overlay (controle ao vivo na tela): em teste. Não recomendado usar.**
+> Ele pode não aparecer no jogo e mostrar um erro, e já travou um PS5 com kernel panic. Deixe o
+> **Controle na tela** desligado. Se ligar mesmo assim, não deixe outro overlay ligado junto e salve o
+> jogo antes.
 
 Se alguma coisa ficar pior no seu console, é só voltar para a
 [1.0.3](release/AnyPad-PS5-1.0.3.elf). A [1.0.2](release/AnyPad-PS5-1.0.2.elf), a
@@ -26,7 +26,7 @@ códigos de conferência estão em [`release/SHA256.txt`](release/SHA256.txt).
 
 ## O que há de novo na v2
 
-- **Controle na tela.** Ligue na aba **Overlay**, abra um jogo e veja os botões, os analógicos e os
+- **Controle na tela (em teste, não recomendado).** Ligue na aba **Overlay**, abra um jogo e veja os botões, os analógicos e os
   gatilhos se mexendo ao vivo. Dá para pôr em qualquer canto ou lado, em três tamanhos, e deixar mais
   transparente. Segurar **L3 + R3** por 1 segundo esconde ou mostra, sem sair do jogo.
 - **Desenho novo do controle.** Feito em 3D para o AnyPad, com sombra, brilho e textura. É o mesmo no
