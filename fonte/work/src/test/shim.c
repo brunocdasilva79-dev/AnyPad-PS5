@@ -125,7 +125,16 @@ static long fake_read(int fd, void *buf, size_t n)
 long (*const got_read)(int, void *, size_t) = fake_read;
 static int fake_close(int fd) { if (fd >= 0 && fd < KFD_MAX) g_kopen[fd] = 0; g_nclose++; return 0; }
 int (*const got_close)(int) = fake_close;
-static int fake_socket(int d, int t, int p) { (void)d; (void)t; (void)p; g_kopen[g_next_fd] = 1; g_kport[g_next_fd] = -1; return g_next_fd++; }
+int g_ktype[KFD_MAX];                    /* v2: 1 TCP, 2 UDP */
+static int fake_socket(int d, int t, int p)
+{
+    int i = g_next_fd;
+    (void)d; (void)p;
+    if (i >= KFD_MAX) for (i = KFD_KLOG + 1; g_kopen[i]; i++) if (i == KFD_MAX - 1) { g_kerrno = 24; return -1; }
+    if (i == g_next_fd) g_next_fd++;
+    g_kopen[i] = 1; g_kport[i] = -1; g_ktype[i] = t;
+    return i;
+}
 int (*const got_socket)(int, int, int) = fake_socket;
 static int fake_connect(int fd, const void *sa, unsigned len)
 {
@@ -133,6 +142,7 @@ static int fake_connect(int fd, const void *sa, unsigned len)
     int port = s[2] << 8 | s[3];
     if (len != 16 || s[1] != 2 || s[4] != 127 || s[5] || s[6] || s[7] != 1) { g_kerrno = 22; return -1; }
     g_kport[fd] = port;
+    if (g_ktype[fd] == 2) return 0;      /* UDP: nobody has to be there */
     if (!(g_listen[port / 32] & (1 << (port % 32)))) {
         if (g_inprogress) { g_refuse_on_read[fd] = 1; g_kerrno = K_EINPROGRESS; return -1; }
         g_kerrno = K_ECONNREFUSED; return -1;
@@ -141,6 +151,39 @@ static int fake_connect(int fd, const void *sa, unsigned len)
     return 0;
 }
 int (*const got_connect)(int, const void *, unsigned) = fake_connect;
+/* v2: ports somebody holds, what goes out through UDP, and a payload loader on TCP */
+int g_held[65536 / 32];
+static int fake_bind_port(int fd, const void *sa, unsigned len)
+{
+    const unsigned char *s = sa;
+    int port = s[2] << 8 | s[3];
+    if (len != 16 || s[1] != 2 || s[4] != 127 || s[7] != 1) { g_kerrno = 22; return -1; }
+    if (g_held[port / 32] & (1 << (port % 32))) { g_kerrno = 48; return -1; }
+    g_kport[fd] = port;
+    return 0;
+}
+int (*const got_bind)(int, const void *, unsigned) = fake_bind_port;
+void k_hold(int port, int on) { if (on) g_held[port / 32] |= 1 << (port % 32); else g_held[port / 32] &= ~(1 << (port % 32)); }
+struct { int port, len; unsigned char b[64]; } g_dg[4096]; int g_ndg;
+char *g_tcp; size_t g_tcp_len, g_tcp_room = 1u << 30; int g_tcp_port, g_nsend, g_send_flags; int (*g_send_hook)(int, size_t);
+static long fake_send(int fd, const void *b, size_t n, int flags)
+{
+    g_send_flags = flags;
+    if (fd < 0 || fd >= KFD_MAX || !g_kopen[fd]) { g_kerrno = 9; return -1; }
+    if (g_ktype[fd] == 2) {
+        if (g_ndg < 4096 && n <= 64) { g_dg[g_ndg].port = g_kport[fd]; g_dg[g_ndg].len = (int)n; memcpy(g_dg[g_ndg++].b, b, n); }
+        return (long)n;
+    }
+    g_nsend++;
+    if (g_send_hook) { int e = g_send_hook(g_kport[fd], n); if (e) { g_kerrno = e; return -1; } }
+    if (g_refuse_on_read[fd]) { g_kerrno = K_ECONNREFUSED; return -1; }
+    if (!g_tcp_room) { g_kerrno = K_EAGAIN; return -1; }
+    if (n > g_tcp_room) n = g_tcp_room;
+    g_tcp_room -= n;
+    g_tcp = realloc(g_tcp, g_tcp_len + n); memcpy(g_tcp + g_tcp_len, b, n); g_tcp_len += n; g_tcp_port = g_kport[fd];
+    return (long)n;
+}
+long (*const got_send)(int, const void *, size_t, int) = fake_send;
 static int fake_fcntl(int fd, int cmd, ...) { (void)fd; return cmd == 3 ? 2 : 0; }
 int (*const got_fcntl)(int, int, ...) = fake_fcntl;
 long g_msgbuf_us;                         /* 1.0.2: how long one copy of it takes */

@@ -33,7 +33,7 @@
 #include <unistd.h>
 
 #define BASE ((uint8_t *)0x200000000ULL)
-#define SPAN 0x200000
+#define SPAN 0x400000
 
 /* ---- options (key=value) ---- */
 static long o_pad = 1;                  /* 0: no PS4 controller calls */
@@ -54,6 +54,7 @@ static long o_sel = 1;                  /* select() on the chip: 1 works, 0 refu
 static long o_heap = 1;                 /* 0: freed memory stays readable (to compare old versions) */
 static long o_crash;                    /* ms: something else makes the program crash */
 static long o_prio = 700;               /* the thread's priority (FIFO) */
+static long o_ov;                       /* the overlay was left on: 1 a payload loader takes it, 2 nobody does */
 
 /* ---- simulated time ---- */
 static long g_us = 1000000000L;         /* since "boot" */
@@ -62,9 +63,11 @@ static long g_us = 1000000000L;         /* since "boot" */
 #define C_WAKE    55                    /* what usleep takes longer than asked */
 #define C_LOG     600                   /* one line of the log (the user's: 0.5-1 ms) */
 #define C_INSERT  12
+#define C_PIECE   60                    /* 16 KiB into a connection of the console with itself */
+#define C_DGRAM   8                     /* a small message to another program */
 #define C_SELWAKE 30                    /* from the end of a transfer to select's return */
 
-enum { A_NONE, A_EVENT, A_ACL, A_PSREAD, A_REPORT, A_CALL, A_STOP, A_MSG, A_DSOFF, A_OPENED, A_ASK };
+enum { A_NONE, A_EVENT, A_ACL, A_PSREAD, A_REPORT, A_CALL, A_STOP, A_MSG, A_DSOFF, A_OPENED, A_ASK, A_OVERLAY };
 typedef struct { long t; int kind, n, a; uint8_t b[80]; } act;
 static act g_act[512];
 static int g_running;
@@ -418,6 +421,7 @@ static int ps_ev, ps_acl;
 static void ps_got(int ep, const pkt *p) { (void)p; if (ep) ps_acl++; else ps_ev++; }
 
 /* ---- what is due ---- */
+static void ov_starts(void);
 static void world(void)
 {
     int i, best;
@@ -468,6 +472,7 @@ static void world(void)
             kmsg("<118>#LOGIN MGR# Receive Event : SCE_MBUS_EVENT_DEVICE_ADDED [DeviceId:0xc0300][type:1][subType:22][capabilityBattery:1]");
             kmsg("<118>[LoginMgr] sceMbusDisconnectDevice( 0xc0300 )");
             break;
+        case A_OVERLAY: ov_starts(); break;                 /* the loader has started the program */
         default: break;
         }
     }
@@ -484,7 +489,39 @@ static int my_clock(int c, struct timespec *t)
 }
 static int my_usleep(unsigned us) { pass((long)us + C_WAKE); return 0; }
 static int *my_error(void) { return &bsd_errno; }
-static int err(int r) { if (r < 0) bsd_errno = errno == EAGAIN ? 35 : errno; return r; }
+static int err(int r)
+{
+    if (r < 0) bsd_errno = errno == EAGAIN ? 35 : errno == EINPROGRESS ? 36 : errno == EADDRINUSE ? 48 : errno == ENOTCONN ? 57 : errno == ECONNREFUSED ? 61 : errno;
+    return r;
+}
+
+/* ---- v2: the payload loader, the overlay program (its port) and its drawing (what it hears) ---- */
+static int ov_loader, ov_draw = -1, ov_prog = -1, ov_n, ov_late, ov_gone, ov_bye, ov_shut;
+static uint8_t *ov_elf;
+static size_t ov_len;
+static long ov_t0, ov_last;
+static int ov_port(int port)
+{
+    struct sockaddr_in s = { .sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
+    if (bind(fd, (struct sockaddr *)&s, sizeof s)) { perror("overlay port"); exit(2); }
+    return fd;
+}
+static void ov_starts(void) { ov_prog = ov_port(39141); }
+static void ov_hear(void)
+{
+    uint8_t m[64];
+    ssize_t n;
+    while (ov_draw >= 0 && (n = recv(ov_draw, m, sizeof m, 0)) > 0) {
+        if (n != 28 || memcmp(m, "APd1", 4) || m[4] > 3) { printf("  FAIL  message to the drawing: %zd bytes\n", n); continue; }
+        if (!m[5]) { ov_gone++; continue; }
+        ov_n++;
+        /* lx is the report's number; before the PS5 has its virtual pad there is nothing to compare with */
+        if (v_last >= 0 && ((m[12] - v_last) & 0xff) > 1 + 5000 / o_period) ov_late++;
+        ov_last = g_us;
+    }
+    while (ov_prog >= 0 && (n = recv(ov_prog, m, sizeof m, 0)) > 0) if (n == 4 && !memcmp(m, "APb1", 4)) ov_bye++;
+}
 static int my_fcntl(int fd, int cmd, ...)
 {
     va_list ap;
@@ -506,7 +543,19 @@ static int my_bind(int fd, const uint8_t *a, socklen_t n)
     (void)n;
     return err(bind(fd, (struct sockaddr *)&s, sizeof s));
 }
-static ssize_t my_send(int fd, const void *b, size_t n, int flags) { ssize_t r = send(fd, b, n, MSG_NOSIGNAL | MSG_DONTWAIT); (void)flags; err((int)r); return r; }
+static ssize_t my_send(int fd, const void *b, size_t n, int flags)
+{
+    ssize_t r;
+    if (ov_loader && fd == ov_loader) {
+        if (!ov_len) ov_t0 = g_us;
+        ov_elf = realloc(ov_elf, ov_len + n); memcpy(ov_elf + ov_len, b, n); ov_len += n;
+        pass(C_PIECE);
+        return (ssize_t)n;
+    }
+    r = send(fd, b, n, MSG_NOSIGNAL | MSG_DONTWAIT); (void)flags; err((int)r);
+    if (ov_draw >= 0 && n <= 28) { pass(C_DGRAM); ov_hear(); }
+    return r;
+}
 static ssize_t my_recv(int fd, void *b, size_t n, int flags) { ssize_t r = recv(fd, b, n, MSG_DONTWAIT); (void)flags; err((int)r); return r; }
 static int my_accept(int fd, void *a, void *n)
 {
@@ -517,7 +566,22 @@ static int my_accept(int fd, void *a, void *n)
     return err(accept(fd, NULL, NULL));
 }
 static int my_fflush(FILE *f) { pass(C_LOG); return fflush(f); }
-static int my_connect(int fd, const void *a, unsigned n) { (void)fd; (void)a; (void)n; bsd_errno = 61; return -1; }
+static int my_connect(int fd, const void *a, unsigned n)
+{
+    const uint8_t *q = a;
+    int type = 0, port = q[2] << 8 | q[3];
+    socklen_t l = sizeof type;
+    getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &l);
+    if (type == SOCK_DGRAM && (port == 39140 || port == 39141)) {
+        struct sockaddr_in s = { .sin_family = AF_INET };
+        memcpy(&s.sin_port, q + 2, 2); memcpy(&s.sin_addr, q + 4, 4);
+        return err(connect(fd, (struct sockaddr *)&s, sizeof s));
+    }
+    if (o_ov == 1 && port == 9021) { ov_loader = fd; ov_len = 0; return 0; }
+    (void)n;
+    bsd_errno = 61;
+    return -1;
+}
 static const char *path(const char *p, char *b, size_t n)
 {
     if (!strcmp(p, "/data/anypad")) { snprintf(b, n, "%s", g_dir); return b; }
@@ -539,7 +603,7 @@ static int my_open(const char *p, int f, ...)
     if (r < 0) bsd_errno = errno == EEXIST ? 17 : errno;
     return r;
 }
-static int my_close(int fd) { if (fd == UGEN) { k_closed++; return 0; } return err(close(fd)); }
+static int my_close(int fd) { if (fd == UGEN) { k_closed++; return 0; } if (fd && fd == ov_loader) ov_loader = 0; return err(close(fd)); }
 static int my_sysctl(const int *mib, unsigned n, void *old, size_t *len, const void *nw, size_t nl)
 {
     if (n == 2 && mib[0] == 0 && mib[1] == 3) {
@@ -572,6 +636,7 @@ static long raw(long n, long a, long b, long c, long d, long e)
     case 1: if (o_crash) line("TEST: exit(%ld)", a); finish((int)a); return 0;
     case 4: return write((int)a, (const void *)b, (size_t)c);
     case 83: g_timer++; return 0;
+    case 134: if (a == ov_loader && b == 1) { ov_shut++; at(400000, A_OVERLAY, 0, 0, 0); } return 0;
     case 93: {                                              /* select: only the chip's device, both sets */
         uint64_t *rd = (uint64_t *)b, *wr = (uint64_t *)c, bit = 1ull << (UGEN & 63);
         long end = g_us + ((const long *)e)[0] * 1000000 + ((const long *)e)[1];
@@ -699,7 +764,7 @@ static void opt(const char *s)
     static const struct { const char *n; long *v; } o[] = {
         { "pad", &o_pad }, { "period", &o_period }, { "stop", &o_stop }, { "psread", &o_psread }, { "switch", &o_switch }, { "send", &o_send },
         { "v", &o_verbose }, { "dsoff", &o_ds_off }, { "noevent", &o_noevent }, { "backlog", &o_backlog }, { "page", &o_page }, { "jitter", &o_jitter }, { "msg", &o_msg },
-        { "sel", &o_sel }, { "heap", &o_heap }, { "crash", &o_crash }, { "prio", &o_prio }, { "x", &o_seconds },
+        { "sel", &o_sel }, { "heap", &o_heap }, { "crash", &o_crash }, { "prio", &o_prio }, { "x", &o_seconds }, { "ov", &o_ov },
     };
     const char *e = strchr(s, '=');
     for (size_t i = 0; e && i < sizeof o / sizeof *o; i++)
@@ -741,6 +806,8 @@ int main(int argc, char **argv)
     db[31] = 0x4c; db[32] = 0x05; db[33] = 0xcc; db[34] = 0x09;
     put("pads.db", db, sizeof db);
     snprintf(name, sizeof name, "%s/send", g_dir); remove(name);
+    snprintf(name, sizeof name, "%s/overlay.cfg", g_dir); remove(name);
+    if (o_ov) { put("overlay.cfg", "on=1 pos=7 size=1 op=100 t=1\n", 29); ov_draw = ov_port(39140); }
     if (o_send >= 0) { char b[8]; put("send", b, (size_t)snprintf(b, sizeof b, "%ld\n", o_send)); }
     if (mmap(BASE, SPAN, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) != BASE) { perror("mmap"); return 2; }
     p = (void *)(e + h->e_phoff);
@@ -811,6 +878,25 @@ static void finish(int ret)
         for (k = 0; k < 64; k++) { acc += v_hist[k]; if (q50 < 0 && acc * 2 >= v_n) q50 = k * 50; if (q99 < 0 && acc * 100 >= v_n * 99) q99 = k * 50; }
         printf("delay (arrival in the kernel -> insert): %ld reports, average %ld us, half under %ld us, 99 %% under %ld%s us, longest %ld us; %d states not sent\n",
                v_n, v_sum / v_n, q50 + 50, q99 + 50, q99 + 50 >= 3200 ? "+" : "", v_max, v_missed);
+    }
+    if (o_ov) {
+        const char *want = getenv("OVERLAY");
+        ov_hear();
+        printf("overlay: %zu bytes to the loader %ld ms after the start; %d messages of the pad (%d not the newest state), %d goodbye(s) of pads, %d of AnyPad\n",
+               ov_len, ov_len ? (ov_t0 - 1000000000L) / 1000 : 0, ov_n, ov_late, ov_gone, ov_bye);
+        if (o_ov == 1 && o_stop >= 15000) {
+            uint8_t *q = malloc(4u << 20);
+            size_t m = 0;
+            if (want && (f = fopen(want, "rb"))) { m = fread(q, 1, 4u << 20, f); fclose(f); }
+            check(m > 300000 && m == ov_len && !memcmp(q, ov_elf, m) && ov_shut == 1, "the loader got the overlay whole");
+            check(ov_t0 >= 1005000000L, "after the controllers had their time to come");
+            if (!o_crash) check(ov_bye == 1, "the overlay is told that AnyPad closed");
+        }
+        if (o_ov == 2) check(!ov_len && strstr(g_file, "overlay: no payload loader took it (9021: 61, 9020: 61)"), "nobody took the overlay, and the log says so");
+        if (o_pad && o_stop >= 15000) {
+            check(ov_n > v_n / 4 && !ov_late, "the drawing hears of every state in time");
+            if (!o_crash) check(ov_gone == v_adds, "and of the pad that left");
+        }
     }
     if (!o_crash) {
         check(strstr(g_file, "] stopped") != NULL, "it came to its end (\"stopped\" in the log)");

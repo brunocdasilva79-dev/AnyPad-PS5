@@ -11,8 +11,14 @@ run() {
 }
 run "$1" "stop=60000"                                  # a DS4 as the user's: one report every 5 ms
 run "$1" "stop=130000 jitter=2500 page=1000 msg=2000"  # radio jitter, the page open, slow looks at the PS5's log
+run "$1" "stop=60000 ov=1"                             # the overlay on, handed over while the DS4 plays
+run "$1" "stop=130000 jitter=2500 page=1000 msg=2000 ov=1"
 run "$1" "stop=60000 period=4000 jitter=1000"          # 250 a second
+run "$1" "stop=60000 period=4000 jitter=1000 ov=1"
 run "$1" "stop=60000 period=1000"                      # 1000 a second
+run "$1" "stop=60000 period=1000 ov=1"
+run "$1" "stop=20000 ov=2"                             # the overlay on, and no payload loader
+run "$1" "stop=20000 pad=0 ov=1"
 run "$1" "stop=20000 sel=0"                            # a PS5 that refuses select()
 run "$1" "stop=20000 sel=2"                            # its signal never comes
 run "$1" "stop=20000 sel=3"                            # its signal is always on
@@ -22,5 +28,6 @@ run "$1" "stop=20000 noevent=1"                        # the chip never says "di
 run "$1" "stop=25000 dsoff=15000"                      # the PS5 turns its DualSense off
 run "$1" "stop=20000 backlog=3"                        # a PS5 that stopped reading its Bluetooth data
 run "$1" "crash=20000"                                 # a crash with a pad connected
+run "$1" "crash=20000 ov=1"
 run "$1" "crash=2000 pad=0"                            # a crash at the start
 exit $bad

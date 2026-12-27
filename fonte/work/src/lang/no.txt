@@ -236,6 +236,31 @@
 236|Kunne ikke opprette virtuelle kontrollere.
 237|Bluetooth svarer ikke.
 238|Bluetooth-forbindelsen ble brutt.
+239|Overlay
+240|Kontroller på skjermen
+241|Plassering
+242|Størrelse
+243|Liten
+244|Middels
+245|Stor
+246|Opasitet
+247|Trykk på et hjørne eller en side av TV-en for å flytte den.
+248|Slik bruker du det
+249|Slå på overlayet og åpne et spill. Kontrolleren vises etter noen sekunder.
+250|Hold inne L3 + R3 i 1 sekund for å skjule eller vise den. Virker med PS4-kontrolleren og DualSense.
+251|Dette er nytt og testes fortsatt: Hvis noe går galt, kan skjermen på PS5 starte på nytt, og overlayet slår seg av selv.
+252|Slå det på for å se kontrolleren bevege seg oppå hvilket som helst spill.
+253|Skjermen på PS5 startet på nytt, og overlayet ble slått av.
+254|PS5 hang seg opp sist, og overlayet ble slått av.
+255|Overlayet kom ikke inn i spillet og ble slått av.
+256|Slå det på igjen for å prøve en gang til.
+257|Slår på…
+258|Ingen payload-laster svarte. Åpne elfldr på PS5 og slå på overlayet igjen.
+259|Overlayet åpnet seg ikke. Slå det av og på igjen.
+260|Vises i spillet.
+261|Skjult. Hold inne L3 + R3 for å vise den.
+262|Går inn i spillet…
+263|På. Åpne et spill for å se kontrolleren.
 n1|AnyPad: stoppet fordi PS5 gikk i hvilemodus.
 n2|AnyPad: kunne ikke åpne loggen (feil %d).
 n3|AnyPad: søker i %d s. Sett kontrolleren i paringsmodus.

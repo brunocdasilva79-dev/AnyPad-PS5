@@ -1581,7 +1581,7 @@ static long g_look_t;                   /* us: the last look at the chip (0: non
 static void sel_off(const char *why, long v)
 {
     g_sel = -1;
-    log_line("usb: 1.0.3 no wait for the chip's signal (%s, %ld): looking every %d us", why, v, PUMP_FAST_US);
+    log_line("usb: v2 no wait for the chip's signal (%s, %ld): looking every %d us", why, v, PUMP_FAST_US);
 }
 
 /* 1: it waited; 0: the caller has to */
@@ -1619,7 +1619,7 @@ static void arrived(void)
         g_sel_idle = 0;
         if (g_sel_miss) g_sel_miss--;
         if (g_sel >= 0 && g_sel < SEL_PROVEN && ++g_sel == SEL_PROVEN)
-            log_line("usb: 1.0.3 the chip's signal ends the wait");
+            log_line("usb: v2 the chip's signal ends the wait");
     } else if (g_sel_last == 2 && g_sel >= 0 && ++g_sel_miss > SEL_BAD) {
         sel_off("missed", g_sel_miss);
     }
@@ -2822,7 +2822,7 @@ static void ps_stopped(void)
     if (g_ps_dead) return;
     g_ps_dead = 1;
     if (g_guard == GUARD_FULL) g_y_until = now_ms();        /* a window is of no use to it */
-    log_line("bt: 1.0.3 data for the PS5 was waiting in the chip: the PS5 no longer reads it and has to be restarted");
+    log_line("bt: v2 data for the PS5 was waiting in the chip: the PS5 no longer reads it and has to be restarted");
     fx6_notify(notice(NOTICE_STOPPED));
 }
 
@@ -3214,7 +3214,7 @@ static void sys_tick(uint8_t *h, long us)
             g_rep_basic = g_rep_full = g_rep_gap = 0;
         }
         if (us - g_rep_t < SENDING_US)
-            log_line("bt: 1.0.3 a minute: %u waits, %u ended by the chip, the longest %ld us late; away from the chip "
+            log_line("bt: v2 a minute: %u waits, %u ended by the chip, the longest %ld us late; away from the chip "
                      "%ld us at most, %u times over 1 ms; %u states held back; %u reports lost on the way, the longest "
                      "gap %ld us", g_mn.waits, g_mn.sig, g_mn.late, g_mn.away, g_mn.over, g_mn.held, g_mn.gaps, g_mn.gap);
         memset(&g_mn, 0, sizeof g_mn);
@@ -3254,6 +3254,317 @@ int fx_log_flush(FILE *f)
     return got_fflush(f);
 }
 
+/* v2: is it GET /api/x (g_arg 0) or POST /api/x?v=... (g_arg: what comes after the =)?
+ * name is the whole "/api/x?v=". */
+static const char *g_arg;
+
+static __attribute__((noinline)) int route(const char *path, int post, const char *name)
+{
+    size_t n = post ? strlen(name) : (size_t)(strchr(name, '?') - name);
+
+    g_arg = post ? path + n : 0;
+    return strncmp(path, name, n) == 0 && (post || !path[n]);
+}
+
+extern void fx6_respond(void *client, int status, const char *ctype, const char *body, long len) HIDDEN;
+
+/* ---- v2: the controller on the screen, over the game --------------------------------
+ *
+ * AnyPad-Overlay.elf (its source is in overlay/) is a program of its own that draws the controller
+ * inside the PS5's interface. It travels inside AnyPad: turned on in the page (or left on the last
+ * time), AnyPad hands it to the payload loader the console already has, 16 KiB at each calm
+ * moment, so no report waits for it, and from then on says what each pad is doing, always
+ * after the report has gone to the PS5. The settings are in OV_CFG_FILE, which the program reads
+ * too; what the program is doing comes back in OV_ST_FILE. While it lives it holds OV_CTL_PORT. */
+extern int (*const got_open)(const char *, int, ...) HIDDEN;
+extern int (*const got_close)(int) HIDDEN;
+extern int (*const got_socket)(int, int, int) HIDDEN;
+extern int (*const got_connect)(int, const void *, unsigned) HIDDEN;
+extern int (*const got_bind)(int, const void *, unsigned) HIDDEN;
+extern long (*const got_send)(int, const void *, size_t, int) HIDDEN;
+extern int (*const got_fcntl)(int, int, ...) HIDDEN;
+extern int *(*const got___error)(void) HIDDEN;
+extern uint8_t fx6_g_slot[] HIDDEN;     /* 4 x 0x68: st +0, dev +0x10, +0x54 is a DualShock 4 */
+#define FX_EAGAIN      35
+#define FX_EINPROGRESS 36
+#define FX_EADDRINUSE  48
+#define FX_ENOTCONN    57
+#define FX_NOSIGNAL    0x20000
+
+#ifndef OV_CFG_FILE
+#define OV_CFG_FILE "/data/anypad/overlay.cfg"
+#define OV_ST_FILE  "/system_tmp/anypad_overlay.st"
+#endif
+#define OV_DRAW_PORT 39140
+#define OV_CTL_PORT  39141
+#define OV_PAD_MAGIC  0x31645041u       /* "APd1" */
+#define OV_BYE_MAGIC  0x31625041u       /* "APb1": AnyPad closes, and the overlay with it */
+#define OV_STAY_MAGIC 0x31735942u       /* "BYs1": another AnyPad started: never mind the goodbye */
+#define OV_EVERY  8000                  /* us between two readings that change no button */
+#define OV_REPEAT 1000000L              /* us: a pad that changes nothing is said again */
+#define OV_PIECE  16384
+
+typedef struct {                        /* PadMsg of overlay/src/formato.h; test_v2.c compares them */
+    uint32_t magic;
+    uint8_t  slot, on, touch, home;     /* home: L3 + R3 goes to the start screen, so it hides nothing */
+    uint32_t buttons;
+    uint8_t  lx, ly, rx, ry, l2, r2, zero[2];
+    uint16_t x[2], y[2];
+} ov_msg;
+
+enum { OVC_ON, OVC_POS, OVC_SIZE, OVC_OP, OVC_N };
+/* the way to the loader, as the page shows it: nothing going on, being handed over (3 steps), no
+ * loader answered, the loader took it but it never came alive */
+enum { OVL_IDLE, OVL_WANT, OVL_SEND, OVL_WAIT, OVL_NONE, OVL_DEAD };
+
+__asm__(".pushsection .rodata.k_ov_elf,\"a\",@progbits\n"
+        ".balign 16\n"
+        ".hidden k_ov_elf\n.globl k_ov_elf\nk_ov_elf: .incbin \"AnyPad-Overlay.elf\"\n"
+        ".hidden k_ov_elf_end\n.globl k_ov_elf_end\nk_ov_elf_end:\n"
+        ".popsection\n");
+extern const char k_ov_elf[] HIDDEN, k_ov_elf_end[] HIDDEN;
+
+static ov_msg g_ov[PREC_SLOTS];         /* what each pad is doing; on 0: nobody there */
+static long g_ov_t[PREC_SLOTS];         /* us: when it was last said */
+static uint8_t g_ov_due[PREC_SLOTS];    /* it changed since */
+static int g_ov_fd;                     /* the socket to the drawing + 1 */
+static int g_ovc[OVC_N], g_ov_known;    /* the settings */
+static int g_ovl, g_ovl_fd, g_ovl_try;  /* OVL_*, the loader's connection + 1, how many loaders were tried */
+static long g_ovl_t, g_ovl_look, g_ovl_off;
+
+/* a socket to 127.0.0.1 (type 1 TCP, 2 UDP), or, with mine, the port itself; else -errno - 1 */
+static __attribute__((noinline)) int lo_open(int type, int port, int mine)
+{
+    uint8_t sin[16];
+    int fd = got_socket(2 /* AF_INET */, type, 0), e;
+
+    if (fd < 0) return -*got___error() - 1;
+    memset(sin, 0, sizeof sin);
+    sin[1] = 2;                                         /* sin_family (sin_len left 0, as fix6) */
+    sin[2] = (uint8_t)(port >> 8);
+    sin[3] = (uint8_t)port;
+    sin[4] = 127; sin[7] = 1;                           /* 127.0.0.1 */
+    got_fcntl(fd, 4 /* F_SETFL */, got_fcntl(fd, 3 /* F_GETFL */) | 4 /* O_NONBLOCK */);
+    if ((mine ? got_bind : got_connect)(fd, sin, sizeof sin) == 0) return fd;
+    e = *got___error();
+    if (e == FX_EINPROGRESS) return fd;                 /* on its way; a refusal shows later */
+    got_close(fd);
+    return -e - 1;
+}
+
+static __attribute__((noinline)) int ov_alive(void)
+{
+    int fd = lo_open(2, OV_CTL_PORT, 1);
+
+    if (fd >= 0) got_close(fd);
+    return fd == -FX_EADDRINUSE - 1;
+}
+
+/* one word to the overlay program */
+static __attribute__((noinline)) void ov_note(uint32_t word)
+{
+    int fd = lo_open(2, OV_CTL_PORT, 0);
+
+    if (fd < 0) return;
+    got_send(fd, &word, sizeof word, FX_NOSIGNAL);
+    got_close(fd);
+}
+
+static int ov_ok(const int *v)
+{
+    return v[OVC_ON] >> 1 == 0 && v[OVC_POS] >> 3 == 0 && v[OVC_SIZE] >= 0 && v[OVC_SIZE] <= 2 &&
+           v[OVC_OP] >= 20 && v[OVC_OP] <= 100;
+}
+
+/* off until somebody turns it on; the program itself turns it off when it went wrong */
+static __attribute__((noinline)) void ov_load(void)
+{
+    char buf[80];
+    int v[OVC_N], i;
+    FILE *f = fopen(OV_CFG_FILE, "r");
+
+    g_ov_known = 1;
+    g_ovc[OVC_ON] = 0;
+    if (!g_ovc[OVC_OP]) { g_ovc[OVC_POS] = 7; g_ovc[OVC_SIZE] = 1; g_ovc[OVC_OP] = 100; }
+    if (!f) return;
+    if (fgets(buf, sizeof buf, f) && sscanf(buf, "on=%d pos=%d size=%d op=%d", v, v + 1, v + 2, v + 3) == OVC_N && ov_ok(v))
+        for (i = 0; i < OVC_N; i++) g_ovc[i] = v[i];
+    fclose(f);
+}
+
+static __attribute__((noinline)) void ov_say(int s, long t)
+{
+    int fd;
+
+    g_ov_due[s] = 0;
+    g_ov_t[s] = t;
+    if (!g_ov_fd) {
+        if ((fd = lo_open(2, OV_DRAW_PORT, 0)) < 0) return;
+        g_ov_fd = fd + 1;
+    }
+    got_send(g_ov_fd - 1, &g_ov[s], sizeof g_ov[s], FX_NOSIGNAL);
+}
+
+/* a report has gone to the PS5: the drawing hears of it when something changed */
+static __attribute__((noinline)) void ov_feed(int s, const pad_state *ps, long t)
+{
+    union { ov_msg m; uint32_t w[sizeof(ov_msg) / 4]; } n;
+    const uint32_t *was = (const uint32_t *)&g_ov[s];
+    int ds4 = *(const int *)(fx6_g_slot + s * 0x68 + 0x54), i, press;
+
+    if (!g_ovc[OVC_ON]) return;
+    memset(&n, 0, sizeof n);
+    n.m.magic = OV_PAD_MAGIC;
+    n.m.slot = (uint8_t)s;
+    n.m.on = 1;
+    n.m.home = !ds4;
+    n.m.buttons = ps->buttons;
+    n.m.lx = ps->lx; n.m.ly = ps->ly; n.m.rx = ps->rx; n.m.ry = ps->ry;
+    n.m.l2 = ps->l2; n.m.r2 = ps->r2;
+    for (i = 0; ps->has_touch && i < 2; i++)
+        if (ps->touch[i].down) {
+            n.m.touch |= (uint8_t)(1 << i);
+            n.m.x[i] = ps->touch[i].x;
+            n.m.y[i] = ds4 ? (uint16_t)(ps->touch[i].y * 1080u / 942) : ps->touch[i].y;
+        }
+    press = n.m.buttons != g_ov[s].buttons;
+    for (i = 0; i < (int)(sizeof n / 4) && n.w[i] == was[i]; i++) ;
+    if (i == (int)(sizeof n / 4)) return;
+    g_ov[s] = n.m;
+    if (press || t - g_ov_t[s] >= OV_EVERY) ov_say(s, t);
+    else g_ov_due[s] = 1;                               /* ov_tick says it if no other report does */
+}
+
+static void ov_gone(int s)
+{
+    if (!g_ov[s].on) return;
+    g_ov[s].on = 0;
+    ov_say(s, now_us());
+}
+
+/* one step of handing the program to a loader: elfldr's port, then OnionHEN's own */
+static __attribute__((noinline)) void ov_launch(long t)
+{
+    static const uint16_t k_port[2] = { 9021, 9020 };
+    static int err[2];
+    long n;
+    int up, fd = g_ovl_fd - 1;
+
+    if (g_ovl == OVL_WANT) {
+        if (t < g_ovl_t) return;
+        if (ov_alive()) {
+            ov_note(OV_STAY_MAGIC);
+            g_ovl = OVL_IDLE;
+            return;
+        }
+        if (g_ovl_try == 2) {
+            g_ovl = OVL_NONE;
+            log_line("overlay: no payload loader took it (9021: %d, 9020: %d)", err[0], err[1]);
+            return;
+        }
+        fd = lo_open(1, k_port[g_ovl_try], 0);
+        err[g_ovl_try++] = fd < 0 ? -fd - 1 : 0;
+        if (fd < 0) return;                             /* refused at once: the next one at the next look */
+        g_ovl_fd = fd + 1;
+        g_ovl_off = 0;
+        g_ovl_t = t;
+        g_ovl = OVL_SEND;
+        return;
+    }
+    if (g_ovl == OVL_SEND) {
+        n = k_ov_elf_end - k_ov_elf - g_ovl_off;
+        n = got_send(fd, k_ov_elf + g_ovl_off, n > OV_PIECE ? OV_PIECE : (size_t)n, FX_NOSIGNAL);
+        if (n > 0) {
+            g_ovl_t = t;
+            g_ovl_off += n;
+            if (k_ov_elf + g_ovl_off < k_ov_elf_end) return;
+            fx6_syscall(134 /* shutdown */, fd, 1 /* SHUT_WR */, 0, 0, 0);
+            log_line("overlay: handed to the payload loader (%d), %ld bytes", k_port[g_ovl_try - 1], g_ovl_off);
+            g_ovl = OVL_WAIT;
+            return;
+        }
+        err[g_ovl_try - 1] = *got___error();
+        if ((err[g_ovl_try - 1] == FX_EAGAIN || err[g_ovl_try - 1] == FX_ENOTCONN) && t - g_ovl_t < 5000000) return;
+        up = 0;
+    } else {
+        if (t - g_ovl_look < 200000) return;
+        g_ovl_look = t;
+        up = ov_alive();
+        if (!up && t - g_ovl_t < 10000000) return;
+    }
+    got_close(fd);
+    g_ovl_fd = 0;
+    if (up) {
+        g_ovl = OVL_IDLE;
+    } else if (g_ovl == OVL_WAIT && g_ovl_try == 2) {
+        g_ovl = OVL_DEAD;
+        log_line("overlay: the loader took it, but it did not start");
+    } else {
+        g_ovl = OVL_WANT;                               /* the other loader */
+    }
+}
+
+static __attribute__((noinline)) void ov_tick(long t)
+{
+    int s;
+
+    if (!g_ov_known) {
+        ov_load();
+        if (g_ovc[OVC_ON]) {                            /* left on: after the pads had their time to come */
+            g_ovl = OVL_WANT;
+            g_ovl_t = t + 5000000;
+        }
+    }
+    if (g_ovl >= OVL_WANT && g_ovl <= OVL_WAIT) ov_launch(t);
+    if (!g_ovc[OVC_ON]) return;
+    for (s = 0; s < PREC_SLOTS; s++)
+        if (g_ov[s].on && t - g_ov_t[s] >= (g_ov_due[s] ? OV_EVERY : OV_REPEAT)) ov_say(s, t);
+}
+
+static void ov_close(void)
+{
+    if (!g_ovc[OVC_ON]) return;
+    g_ovc[OVC_ON] = 0;                                  /* only here: the file keeps it for the next time */
+    g_ovl = OVL_IDLE;
+    ov_note(OV_BYE_MAGIC);
+}
+
+/* GET /api/overlay; POST /api/overlay?on=1&pos=7&size=1&op=100 */
+static void api_overlay(void *client, const char *ctype)
+{
+    char buf[256], st[96];
+    int v[OVC_N], i, n = 0;
+    FILE *f;
+
+    ov_load();
+    if (g_arg) {
+        if (sscanf(g_arg, "on=%d&pos=%d&size=%d&op=%d%n", v, v + 1, v + 2, v + 3, &n) != OVC_N || g_arg[n] || !ov_ok(v)) {
+            fx6_respond(client, 400, ctype, "{\"error\":\"v\"}", 13);
+            return;
+        }
+        if (v[OVC_ON] != g_ovc[OVC_ON]) log_line("web: overlay %s", v[OVC_ON] ? "on" : "off");
+        for (i = 0; i < OVC_N; i++) g_ovc[i] = v[i];
+        n = snprintf(buf, sizeof buf, "on=%d pos=%d size=%d op=%d t=%ld\n", v[0], v[1], v[2], v[3], now_ms());
+        if ((f = fopen(OV_CFG_FILE, "w"))) {
+            got_fwrite(buf, 1, (size_t)n, f);
+            fclose(f);
+        }
+        if (v[OVC_ON] && (g_ovl < OVL_WANT || g_ovl > OVL_WAIT)) {
+            g_ovl = OVL_WANT;
+            g_ovl_try = 0;
+            g_ovl_t = 0;
+        }
+    }
+    st[0] = 0;
+    if ((f = fopen(OV_ST_FILE, "r"))) {
+        if (!fgets(st, sizeof st, f)) st[0] = 0;
+        fclose(f);
+    }
+    n = snprintf(buf, sizeof buf, "{\"on\":%d,\"pos\":%d,\"size\":%d,\"op\":%d,\"run\":%d,\"ov\":%s}", g_ovc[0], g_ovc[1],
+                 g_ovc[2], g_ovc[3], g_ovl ? g_ovl : ov_alive() ? 9 : 0, st[0] == '{' ? st : "null");
+    fx6_respond(client, 200, ctype, buf, n);
+}
+
 /* web_poll, from main's loop and from the end of every pump: the page's requests as well. */
 extern void fx6_web_poll(void *w) HIDDEN;
 
@@ -3264,6 +3575,7 @@ void fx_web_poll(void *w)
 
     if (!calm(t, t - last > 10000)) return;
     last = t;
+    ov_tick(t);
     fx6_web_poll(w);
 }
 
@@ -3344,6 +3656,7 @@ void fx_on_state(void *ud, int slot, const pad_state *st)
     if (slot >= 0 && slot < PREC_SLOTS) {
         diag_arrive(&g_diag[slot], t);
         out_put(slot, &c.ps, t);
+        ov_feed(slot, &c.ps, t);
     } else {
         fx6_vpad_update(slot, &c.ps);
     }
@@ -3363,6 +3676,7 @@ void fx_vpad_remove(int slot)
         g_test_drain[slot] = 0;
         memset(&g_out[slot], 0, sizeof g_out[slot]);
         memset(&g_diag[slot], 0, sizeof g_diag[slot]);
+        ov_gone(slot);
         tp_clear(slot);
         g_rumble_until[slot] = 0;
         g_rep_last[slot] = 0;
@@ -3399,6 +3713,7 @@ void fx_close(uint8_t *h)
 {
     int s;
 
+    ov_close();
     g_yld = g_yld_known = 1;            /* no window and no guard from here on */
     fx6_host_close(h);
     fx6_g_host = 0;
@@ -3419,7 +3734,7 @@ void fx_op_close(uint8_t *c)
             fx6_reap(c);
         }
         if (g_shared && g_fn_good) fx6_op_cmd(c, 0x1009, 0, 0);     /* Read BD_ADDR: as after g_kick */
-        log_line("usb: 1.0.3 the chip goes back to the PS5, %d of AnyPad's reads left", n);
+        log_line("usb: v2 the chip goes back to the PS5, %d of AnyPad's reads left", n);
     }
     fx6_op_close(c);
 }
@@ -3449,7 +3764,7 @@ void fx_crash(int sig)
     }
     if (fx6_g_log) got_fflush(fx6_g_log);
     k = got_open(LOG_FILE, 9 /* O_WRONLY | O_APPEND */);
-    n = snprintf(m, sizeof m, "[%8ld] 1.0.3 crashed: signal %d, code on the stack:", now_ms(), sig);
+    n = snprintf(m, sizeof m, "[%8ld] v2 crashed: signal %d, code on the stack:", now_ms(), sig);
     fx6_syscall(4 /* write */, k, (long)m, n, 0, 0);
     /* the registers the signal saved and the callers' return addresses lie above this frame */
     for (n = 0, j = 2; j < 700 && n < (int)sizeof m - 8; j++) {
@@ -3483,7 +3798,7 @@ static void first_open(void)
         up[1] = 500;
         s = fx6_syscall(466, 1 /* set */, 0, (long)up, 0, 0);
     }
-    log_line("cpu: 1.0.3 class %u, priority %u (%ld)%s", rp[0], rp[1], r, s < 0 ? "" : s ? ", not raised" : ", now 500");
+    log_line("cpu: v2 class %u, priority %u (%ld)%s", rp[0], rp[1], r, s < 0 ? "" : s ? ", not raised" : ", now 500");
 }
 
 /* ---- who uses the pad: /data/anypad/bind_user -------------------------------
@@ -3553,14 +3868,12 @@ static void respond_mode(void *client, const char *ctype)
     fx6_respond(client, 200, ctype, body, n);
 }
 
-/* web_poll's "not found" answer goes through here first: GET /api/bind and
- * POST /api/bind?mode=auto|ask|other (POST already passed the X-AnyPad check).
- * `frame` is web_poll's frame: path at -0x1d0, method at -0x48. */
-/* GET (arg 0): {"key":N}. POST (arg = the number): check 0..max, keep it in the
+/* GET (g_arg 0): {"key":N}. POST (g_arg = the number): check 0..max, keep it in the
  * file (0 removes the file), use it at once, answer {"key":N}; a bad number is 400. */
-static void set_num(void *client, const char *ctype, const char *arg, int max,
+static void set_num(void *client, const char *ctype, int max,
                     const char *file, const char *key, int *val, int *known)
 {
+    const char *arg = g_arg;
     char buf[48];
     int v = -1, n;
     FILE *f;
@@ -3651,11 +3964,13 @@ static __attribute__((noinline)) int web_visual(void *client, const char *name)
 
     while (i < VISUAL_N && strcmp(name, k_visual[i].name)) i++;
     if (i == VISUAL_N) return 0;
-    fx6_respond(client, 200, i < VISUAL_PICTURES ? "image/jpeg" : "font/woff",
+    fx6_respond(client, 200, i < VISUAL_JPG ? "image/jpeg" : i < VISUAL_PICTURES ? "image/webp" : "font/woff",
                 k_visual_bin + k_visual[i].off, k_visual[i].len);
     return 1;
 }
 
+/* web_poll's "not found" answer goes through here first (a POST already passed the X-AnyPad
+ * check). `frame` is web_poll's frame: path at -0x1d0, method at -0x48. */
 void fx_route(void *client, int status, const char *ctype, const char *body, long len, char *frame)
 {
     const char *path = frame - 0x1d0, *method = frame - 0x48;
@@ -3671,8 +3986,13 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         }
     }
     if (get && strncmp(path, "/visual/", 8) == 0 && web_visual(client, path + 8)) return;
-    if ((get && strcmp(path, "/api/lang") == 0) || (post && strncmp(path, "/api/lang?v=", 12) == 0)) {
-        api_lang(client, ctype, path[9] ? path + 12 : 0);
+    if (!get && !post) goto none;
+    if (route(path, post, "/api/lang?v=")) {
+        api_lang(client, ctype, g_arg);
+        return;
+    }
+    if (route(path, post, "/api/overlay?")) {
+        api_overlay(client, ctype);
         return;
     }
     if (get && strcmp(path, "/api/bind") == 0) {
@@ -3737,13 +4057,13 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         fx6_respond(client, 200, ctype, buf, n);
         return;
     }
-    if ((get && strcmp(path, "/api/sticks") == 0) || (post && strncmp(path, "/api/sticks?v=", 14) == 0)) {
+    if (route(path, post, "/api/sticks?v=")) {
         char buf[64];
         int v[ST_N], n = 0;
         st_load();
-        if (path[11]) {
-            if (sscanf(path + 14, "%d,%d,%d,%d,%d,%d%n", v, v + 1, v + 2, v + 3, v + 4, v + 5, &n) != ST_N ||
-                path[14 + n] || !st_ok(v)) {
+        if (g_arg) {
+            if (sscanf(g_arg, "%d,%d,%d,%d,%d,%d%n", v, v + 1, v + 2, v + 3, v + 4, v + 5, &n) != ST_N ||
+                g_arg[n] || !st_ok(v)) {
                 fx6_respond(client, 400, ctype, "{\"error\":\"v\"}", 13);
                 return;
             }
@@ -3753,33 +4073,31 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         fx6_respond(client, 200, ctype, buf, n);
         return;
     }
-    if ((get && strcmp(path, "/api/touchpad") == 0) ||
-        (post && strncmp(path, "/api/touchpad?mode=", 19) == 0)) {
-        set_num(client, ctype, path[13] ? path + 19 : 0, 2, TP_FILE, "tp", &g_tp, &g_tp_known);
-        if (path[13]) for (int s = 0; s < PREC_SLOTS; s++) tp_clear(s);
+    if (route(path, post, "/api/touchpad?mode=")) {
+        set_num(client, ctype, 2, TP_FILE, "tp", &g_tp, &g_tp_known);
+        if (post) for (int s = 0; s < PREC_SLOTS; s++) tp_clear(s);
         return;
     }
-    if ((get && strcmp(path, "/api/ds4rate") == 0) ||
-        (post && strncmp(path, "/api/ds4rate?v=", 15) == 0)) {
-        set_num(client, ctype, path[12] ? path + 15 : 0, 8, DS4_FILE, "ds4", &g_ds4, &g_ds4_known);
-        if (path[12]) ds4_resend();
+    if (route(path, post, "/api/ds4rate?v=")) {
+        set_num(client, ctype, 8, DS4_FILE, "ds4", &g_ds4, &g_ds4_known);
+        if (post) ds4_resend();
         return;
     }
-    if ((get && strcmp(path, "/api/send") == 0) || (post && strncmp(path, "/api/send?v=", 12) == 0)) {
-        set_num(client, ctype, path[9] ? path + 12 : 0, FINE, SEND_FILE, "send", &g_send, &g_send_known);
+    if (route(path, post, "/api/send?v=")) {
+        set_num(client, ctype, FINE, SEND_FILE, "send", &g_send, &g_send_known);
         return;
     }
-    if ((get && strcmp(path, "/api/btlink") == 0) || (post && strncmp(path, "/api/btlink?v=", 14) == 0)) {
-        set_num(client, ctype, path[11] ? path + 14 : 0, 2, BTL_FILE, "btlink", &g_btl, &g_btl_known);
+    if (route(path, post, "/api/btlink?v=")) {
+        set_num(client, ctype, 2, BTL_FILE, "btlink", &g_btl, &g_btl_known);
         return;
     }
-    if ((get && strcmp(path, "/api/btyield") == 0) || (post && strncmp(path, "/api/btyield?v=", 15) == 0)) {
-        set_num(client, ctype, path[12] ? path + 15 : 0, 1, YIELD_FILE, "btyield", &g_yld, &g_yld_known);
+    if (route(path, post, "/api/btyield?v=")) {
+        set_num(client, ctype, 1, YIELD_FILE, "btyield", &g_yld, &g_yld_known);
         if (g_yld && g_y_until && fx6_g_host) yield_end(*(uint8_t **)(fx6_g_host + H_CTX), "turned off");
         return;
     }
-    if ((get && strcmp(path, "/api/btfunc") == 0) || (post && strncmp(path, "/api/btfunc?v=", 14) == 0)) {
-        set_num(client, ctype, path[11] ? path + 14 : 0, 2, FUNC_FILE, "btfunc", &g_fn_set, &g_fn_known);
+    if (route(path, post, "/api/btfunc?v=")) {
+        set_num(client, ctype, 2, FUNC_FILE, "btfunc", &g_fn_set, &g_fn_known);
         return;
     }
     if (post && strncmp(path, "/api/resume?id=", 15) == 0) {
@@ -3843,6 +4161,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
         api_note(client, ctype, path + 10);
         return;
     }
+none:
     fx6_respond(client, status, ctype, body, len);
 }
 
@@ -3898,7 +4217,6 @@ extern int fx6_g_pending HIDDEN;                /* slot being identified, -1: no
 extern int fx6_g_matches HIDDEN;
 extern uint64_t fx6_g_match_dev HIDDEN;
 extern long fx6_g_t_match HIDDEN;
-extern uint8_t fx6_g_slot[] HIDDEN;             /* 4 x 0x68: st +0, dev +0x10 */
 
 #define KL_SRC      3                           /* streamed sources: klog, 3232, 9081 */
 #define KL_LINE     1024
@@ -3908,8 +4226,6 @@ extern uint8_t fx6_g_slot[] HIDDEN;             /* 4 x 0x68: st +0, dev +0x10 */
 #define KL_MSGBUF_MAX (4u << 20)
 #define KL_MSGBUF_MS  100
 #define KL_SENTINEL 0x7ffe                      /* what g_log_fd holds while sources are open */
-#define FX_EAGAIN   35
-#define FX_EINPROGRESS 36
 #define VP_READY_ST 3
 
 static int g_kl_fd[KL_SRC] = { 0 };             /* fd + 1: 0 is closed (zero-initialised) */
@@ -4274,25 +4590,6 @@ static void dw_line(char *line, size_t n, int old)
     line[n] = '\n';
 }
 
-static int kl_connect(int port)
-{
-    uint8_t sin[16];
-    int fd = got_socket(2 /* AF_INET */, 1 /* SOCK_STREAM */, 0), e;
-
-    if (fd < 0) return -*got___error() - 1;
-    memset(sin, 0, sizeof sin);
-    sin[1] = 2;                                         /* sin_family (sin_len left 0, as fix6) */
-    sin[2] = (uint8_t)(port >> 8);
-    sin[3] = (uint8_t)port;
-    sin[4] = 127; sin[7] = 1;                           /* 127.0.0.1 */
-    got_fcntl(fd, 4 /* F_SETFL */, got_fcntl(fd, 3 /* F_GETFL */) | 4 /* O_NONBLOCK */);
-    if (got_connect(fd, sin, sizeof sin) == 0) return fd;
-    e = *got___error();
-    if (e == FX_EINPROGRESS) return fd;                 /* on its way; a refusal shows on read */
-    got_close(fd);
-    return -e - 1;
-}
-
 /* In place of fix6's choice of ONE source (socket/connect 3232, else /dev/klog):
  * opens them all, reads what each already has (old: not counted), and says
  * which work. Returns 0, or -1 with errno set when there is no source at all. */
@@ -4316,7 +4613,7 @@ int fx_log_open(void)
     r = got_open("/dev/klog", 4 /* O_RDONLY | O_NONBLOCK */);
     if (r >= 0) g_kl_fd[0] = r + 1; else g_kl_err[0] = e0 = *got___error();
     for (i = 1; i < KL_SRC; i++) {
-        r = kl_connect(port[i]);
+        r = lo_open(1, port[i], 0);
         if (r >= 0) g_kl_fd[i] = r + 1; else g_kl_err[i] = -r - 1;
     }
     g_kl_mb_on = kl_msgbuf_open();

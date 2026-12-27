@@ -236,6 +236,31 @@
 236|No se han podido crear mandos virtuales.
 237|El Bluetooth no responde.
 238|Se ha perdido la conexión Bluetooth.
+239|Overlay
+240|Mando en pantalla
+241|Posición
+242|Tamaño
+243|Pequeño
+244|Mediano
+245|Grande
+246|Opacidad
+247|Para moverlo, toca una esquina o un lado de la TV.
+248|Cómo se usa
+249|Activa el overlay y abre un juego. El mando aparece en unos segundos.
+250|Mantén pulsados L3 + R3 durante 1 segundo para ocultarlo o mostrarlo. Funciona con el mando de PS4 y el DualSense.
+251|Es una novedad en pruebas: si algo falla, la pantalla de la PS5 puede reiniciarse y el overlay se desactiva solo.
+252|Actívalo para ver cómo se mueve el mando encima de cualquier juego.
+253|La pantalla de la PS5 se ha reiniciado y el overlay se ha desactivado.
+254|La PS5 se bloqueó la última vez y el overlay se ha desactivado.
+255|El overlay no ha podido entrar en el juego y se ha desactivado.
+256|Actívalo de nuevo para volver a intentarlo.
+257|Activando…
+258|Ningún cargador de payloads ha respondido. Abre elfldr en la PS5 y actívalo de nuevo.
+259|El overlay no se ha abierto. Desactívalo y vuelve a activarlo.
+260|Visible en el juego.
+261|Oculto. Mantén pulsados L3 + R3 para mostrarlo.
+262|Entrando en el juego…
+263|Activado. Abre un juego para ver el mando.
 n1|AnyPad: parado porque la PS5 ha entrado en modo de reposo.
 n2|AnyPad: no se ha podido abrir el registro (error %d).
 n3|AnyPad: buscando durante %d s. Pon el mando en modo de emparejamiento.

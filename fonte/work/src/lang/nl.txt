@@ -236,6 +236,31 @@
 236|Kan geen virtuele controllers maken.
 237|Bluetooth reageert niet.
 238|De Bluetooth-verbinding is verbroken.
+239|Overlay
+240|Controller op het scherm
+241|Positie
+242|Grootte
+243|Klein
+244|Middel
+245|Groot
+246|Dekking
+247|Tik op een hoek of zijkant van de tv om hem te verplaatsen.
+248|Zo werkt het
+249|Zet de overlay aan en open een game. De controller verschijnt na een paar seconden.
+250|Houd L3 + R3 1 seconde ingedrukt om hem te verbergen of te tonen. Werkt met de PS4-controller en de DualSense.
+251|Dit is nieuw en wordt nog getest: als er iets misgaat, kan het scherm van de PS5 opnieuw starten en schakelt de overlay zichzelf uit.
+252|Zet hem aan om de controller boven elke game te zien bewegen.
+253|Het scherm van de PS5 is opnieuw gestart en de overlay is uitgeschakeld.
+254|De PS5 liep de vorige keer vast en de overlay is uitgeschakeld.
+255|De overlay kon niet in de game komen en is uitgeschakeld.
+256|Zet hem weer aan om het opnieuw te proberen.
+257|Inschakelen…
+258|Geen enkele payload-loader heeft geantwoord. Open elfldr op de PS5 en zet de overlay weer aan.
+259|De overlay is niet geopend. Zet hem uit en weer aan.
+260|Zichtbaar in de game.
+261|Verborgen. Houd L3 + R3 ingedrukt om hem te tonen.
+262|Gaat de game in…
+263|Aan. Open een game om de controller te zien.
 n1|AnyPad: gestopt omdat de PS5 naar de rustmodus ging.
 n2|AnyPad: kan het log niet openen (fout %d).
 n3|AnyPad: zoekt %d s. Zet de controller in de koppelmodus.

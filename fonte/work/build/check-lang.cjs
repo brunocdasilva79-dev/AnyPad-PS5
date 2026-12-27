@@ -1,4 +1,4 @@
-/* Every language in a browser, with a simulated AnyPad: PS5 window and phone, the four tabs.
+/* Every language in a browser, with a simulated AnyPad: PS5 window and phone, every tab.
  * Fails on a page error, a Portuguese text left over, something wider than the window, a label
  * that is cut. usage: node build/check-lang.cjs [outdir for photos] [code ...] */
 const http=require("http"),fs=require("fs"),path=require("path"),{chromium}=require("playwright");
@@ -9,22 +9,23 @@ const key=s=>{let h=5381;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i
 const texts=c=>c==="pt-BR"?{}:new Function(fs.readFileSync("build/lang/"+c+".js","utf8").replace("APL=","var APL=")+";return APL")();
 const codes=fs.readFileSync("build/lang/lang.h","utf8").match(/"[\w-]+"/g).map(x=>x.slice(1,-1)).filter(c=>!only.length||only.includes(c));
 if(out)fs.mkdirSync(out,{recursive:true});
+const SIZES=(process.env.SIZES||"1540x700,390x844").split(",").map(x=>x.split("x").map(Number));   /* windows, e.g. SIZES=820x1180,320x568 */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function server(posted){
  const ds4={slot:1,addr:"AA:BB:CC:00:00:01",profile:"DualShock 4",vid:"054c",pid:"09cc",lx:96,ly:110,rx:150,ry:120,l2:0,r2:140,buttons:["cross","r1"],battery:70,charging:true},
   gen={slot:2,addr:"AA:BB:CC:00:00:02",profile:"8BitDo Pro 2",vid:"2dc8",pid:"6006",lx:128,ly:128,rx:128,ry:128,l2:0,r2:0,buttons:[],battery:45},
-  state={version:"1.0.3",running:true,bluetooth:"ok",pairing:0,pads:[ds4,gen],paired:[{...ds4,le:false,connected:true},{...gen,le:false,connected:true},{addr:"AA:BB:CC:00:00:03",profile:"Xbox",vid:"045e",pid:"0b13",le:true,connected:false}]},
+  state={version:"v2",running:true,bluetooth:"ok",pairing:0,pads:[ds4,gen],paired:[{...ds4,le:false,connected:true},{...gen,le:false,connected:true},{addr:"AA:BB:CC:00:00:03",profile:"Xbox",vid:"045e",pid:"0b13",le:true,connected:false}]},
   bt={shared:1,windows:0,guard:1,btyield:0,pending:0,stopping:0,listen:0,func:0,nfunc:2,pauses:1,left:0,auto:0,sys_ev:0,sys_acl:4,own_ev:17,own_acl:20138};
- let seq=0,test=0;const m={bt,state,log:"[ 1] linha\n"};
+ let seq=0,test=0;const m={bt,state,log:"[ 1] linha\n",ov:{on:0,pos:7,size:1,op:100,run:0,ov:null}};
  const srv=http.createServer((q,r)=>{
   if(q.url==="/")return q.socket.end(page);
   if(q.url.startsWith("/idiomas/")){r.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8"});return r.end(fs.readFileSync("build/lang"+q.url.slice(8)))}
-  if(q.url.startsWith("/visual/")&&fs.existsSync("src"+q.url)){r.writeHead(200,{"Content-Type":q.url.endsWith("jpg")?"image/jpeg":"font/woff"});return r.end(fs.readFileSync("src"+q.url))}
+  if(q.url.startsWith("/visual/")&&fs.existsSync("src"+q.url)){r.writeHead(200,{"Content-Type":q.url.endsWith("jpg")?"image/jpeg":q.url.endsWith("webp")?"image/webp":"font/woff"});return r.end(fs.readFileSync("src"+q.url))}
   const w=q.url.split("?")[0].split("/").at(-1);
   if(q.method==="POST")posted.push(q.url);
   if(w==="testmode")test=q.url.endsWith("on=0")?0:1;
   if(w==="log"){r.writeHead(200,{"Content-Type":"text/plain; charset=utf-8"});return r.end(m.log)}
-  const ans={state,btsys:bt,send:{send:4},sticks:{st:[4,0,100,6,0,100]},bind:{mode:"auto"},touchpad:{tp:2},btfunc:{btfunc:2},btlink:{btlink:2},ds4rate:{ds4:1},testmode:{on:test,left:100},
+  const ans={state,btsys:bt,send:{send:4},sticks:{st:[4,0,100,6,0,100]},bind:{mode:"auto"},touchpad:{tp:2},btfunc:{btfunc:2},btlink:{btlink:2},ds4rate:{ds4:1},overlay:m.ov,testmode:{on:test,left:100},
    precision:{seq:++seq,s:[128,126,140+seq%60,120,0,120],b:0,bs:0,sm:4,live:1,st:[4,0,100,6,0,100],ns:150,da:417,dm:3000,ca:80,cm:390,bp:12,rp:3,bm:4,lk:0,hz:250,iavg:4010,imin:3120,imax:5690}};
   r.writeHead(200,{"Content-Type":"application/json"});r.end(JSON.stringify(ans[w]||{ok:1}))});
  return new Promise(res=>srv.listen(0,"127.0.0.1",()=>res({srv,m})));
@@ -72,6 +73,9 @@ async function one(b,code,size){
   const tab=async t=>{await pg.click("nav button[data-t="+t+"]");await sleep(phone?500:350)};
   await see("pads");await pg.click("#tstart");await sleep(400);await see("test");await pg.click("#tstop");await sleep(300);
   await tab("prec");await sleep(500);await see("prec");
+  await tab("ov");await see("ov");
+  for(const [i,x] of [{on:1,run:2},{run:4},{run:5},{run:9,ov:{st:1,why:0}},{ov:{st:2,why:0}},{ov:{st:3,why:0}},{ov:{st:4,why:0}},{on:0,run:0,ov:{st:5,why:1}},{ov:{st:5,why:2}},{ov:{st:5,why:4}}].entries()){
+   const was=await pg.textContent("#ovst");Object.assign(m.ov,x);await sleep(1150);await see("ov"+i);if(was===await pg.textContent("#ovst")&&i!==2)found.push("overlay: the same line for state "+i)}
   await tab("conn");await see("conn");
   for(const w of [{why:4,left:2,total:2},{why:5,left:9,total:10,seen:0},{why:6,left:28,total:30},{why:3,left:30,total:30},{why:6,left:8,total:10,seen:1}]){Object.assign(m.bt,{guard:3,windows:m.bt.windows+1,seen:0},w);await sleep(1150);await see("window"+w.why+(w.seen?"s":""))}
   Object.assign(m.bt,{guard:2,left:0,why:0,seen:0});m.state.pads=[];await sleep(1150);await see("idle");
@@ -91,8 +95,8 @@ async function one(b,code,size){
 }
 (async()=>{
  const exe=process.env.CHROMIUM||(fs.existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined),b=await chromium.launch({...(exe?{executablePath:exe}:{}),args:["--no-sandbox"]});
- const jobs=[];for(const c of codes)for(const s of [[1540,700],[390,844]])jobs.push([c,s]);
+ const jobs=[];for(const c of codes)for(const s of SIZES)jobs.push([c,s]);
  let bad=0;const run=async()=>{for(let j;(j=jobs.shift());){const f=await one(b,...j);if(f.length){bad+=f.length;console.log(j[0]+" "+j[1].join("x")+"\n  "+f.join("\n  "))}}};
  try{await Promise.all([run(),run(),run(),run()])}finally{await b.close()}
- console.log(codes.length+" languages, two windows: "+(bad?bad+" problems":"all right"));process.exitCode=bad?1:0;
+ console.log(codes.length+" languages, "+SIZES.length+" windows: "+(bad?bad+" problems":"all right"));process.exitCode=bad?1:0;
 })();
