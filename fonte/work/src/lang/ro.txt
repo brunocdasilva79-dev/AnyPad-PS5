@@ -236,6 +236,31 @@
 236|Nu s-au putut crea controlere virtuale.
 237|Bluetooth nu răspunde.
 238|Conexiunea Bluetooth s-a pierdut.
+239|Overlay
+240|Controlerul pe ecran
+241|Poziție
+242|Dimensiune
+243|Mic
+244|Mediu
+245|Mare
+246|Opacitate
+247|Ca să-l muți, atinge un colț sau o latură a televizorului.
+248|Cum se folosește
+249|Pornește overlay-ul și deschide un joc. Controlerul apare în câteva secunde.
+250|Ține apăsat L3 + R3 timp de 1 secundă ca să-l ascunzi sau să-l arăți. Merge cu controlerul PS4 și cu DualSense.
+251|Este o noutate în teste: dacă ceva nu merge bine, ecranul PS5 poate reporni, iar overlay-ul se oprește singur.
+252|Pornește-l ca să vezi controlerul mișcându-se peste orice joc.
+253|Ecranul PS5 a repornit, iar overlay-ul a fost oprit.
+254|PS5 s-a blocat data trecută, iar overlay-ul a fost oprit.
+255|Overlay-ul nu a putut intra în joc și a fost oprit.
+256|Pornește-l din nou ca să mai încerci o dată.
+257|Se pornește…
+258|Niciun încărcător de payload nu a răspuns. Deschide elfldr pe PS5 și pornește din nou overlay-ul.
+259|Overlay-ul nu s-a deschis. Oprește-l și pornește-l din nou.
+260|Apare în joc.
+261|Ascuns. Ține apăsat L3 + R3 ca să-l arăți.
+262|Se intră în joc…
+263|Pornit. Deschide un joc ca să vezi controlerul.
 n1|AnyPad: oprit pentru că PS5 a intrat în modul repaus.
 n2|AnyPad: jurnalul nu s-a putut deschide (eroare %d).
 n3|AnyPad: se caută %d s. Pune controlerul în modul de asociere.

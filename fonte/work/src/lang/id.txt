@@ -236,6 +236,31 @@
 236|Tidak bisa membuat controller virtual.
 237|Bluetooth tidak merespons.
 238|Koneksi Bluetooth terputus.
+239|Overlay
+240|Controller di layar
+241|Posisi
+242|Ukuran
+243|Kecil
+244|Sedang
+245|Besar
+246|Opasitas
+247|Untuk memindahkannya, ketuk sudut atau sisi TV.
+248|Cara pakai
+249|Nyalakan overlay dan buka game. Controller muncul dalam beberapa detik.
+250|Tahan L3 + R3 selama 1 detik untuk menyembunyikan atau menampilkannya. Bisa dipakai dengan controller PS4 dan DualSense.
+251|Ini fitur baru yang masih diuji: jika ada masalah, layar PS5 bisa dimulai ulang, dan overlay mati sendiri.
+252|Nyalakan untuk melihat controller bergerak di atas game apa pun.
+253|Layar PS5 dimulai ulang, dan overlay dimatikan.
+254|PS5 macet terakhir kali, dan overlay dimatikan.
+255|Overlay tidak bisa masuk ke game dan dimatikan.
+256|Nyalakan lagi untuk mencoba sekali lagi.
+257|Menyalakan…
+258|Tidak ada pemuat payload yang menjawab. Buka elfldr di PS5 lalu nyalakan lagi.
+259|Overlay tidak terbuka. Matikan lalu nyalakan lagi.
+260|Tampil di game.
+261|Tersembunyi. Tahan L3 + R3 untuk menampilkannya.
+262|Masuk ke game…
+263|Menyala. Buka game untuk melihat controller.
 n1|AnyPad: berhenti karena PS5 masuk ke mode istirahat.
 n2|AnyPad: tidak bisa membuka log (kesalahan %d).
 n3|AnyPad: mencari selama %d dtk. Atur controller ke mode pemasangan.

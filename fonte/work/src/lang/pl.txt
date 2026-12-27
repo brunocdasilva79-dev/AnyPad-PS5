@@ -236,6 +236,31 @@
 236|Nie udało się utworzyć wirtualnych kontrolerów.
 237|Bluetooth nie odpowiada.
 238|Utracono połączenie Bluetooth.
+239|Nakładka
+240|Kontroler na ekranie
+241|Położenie
+242|Rozmiar
+243|Mały
+244|Średni
+245|Duży
+246|Krycie
+247|Aby go przenieść, dotknij rogu lub boku telewizora.
+248|Jak używać
+249|Włącz nakładkę i uruchom grę. Kontroler pojawi się po kilku sekundach.
+250|Przytrzymaj L3 + R3 przez 1 sekundę, aby go ukryć lub pokazać. Działa z kontrolerem PS4 i DualSense.
+251|To nowość w fazie testów: jeśli coś pójdzie nie tak, ekran PS5 może uruchomić się ponownie, a nakładka sama się wyłączy.
+252|Włącz, aby widzieć ruchy kontrolera nad dowolną grą.
+253|Ekran PS5 uruchomił się ponownie i nakładka została wyłączona.
+254|Ostatnim razem konsola się zawiesiła i nakładka została wyłączona.
+255|Nakładka nie mogła wejść do gry i została wyłączona.
+256|Włącz ją ponownie, aby spróbować jeszcze raz.
+257|Włączanie…
+258|Żaden program ładujący payloady nie odpowiedział. Otwórz elfldr na PS5 i włącz nakładkę ponownie.
+259|Nakładka się nie otworzyła. Wyłącz ją i włącz ponownie.
+260|Widoczny w grze.
+261|Ukryty. Przytrzymaj L3 + R3, aby go pokazać.
+262|Wchodzenie do gry…
+263|Włączono. Uruchom grę, aby zobaczyć kontroler.
 n1|AnyPad: zatrzymany, bo PS5 przeszło w tryb spoczynku.
 n2|AnyPad: nie udało się otworzyć logu (błąd %d).
 n3|AnyPad: szukanie przez %d s. Przełącz kontroler w tryb parowania.

@@ -239,6 +239,31 @@
 236|Não foi possível criar controles virtuais.
 237|O Bluetooth não responde.
 238|A conexão com o Bluetooth caiu.
+239|Overlay
+240|Controle na tela
+241|Posição
+242|Tamanho
+243|Pequeno
+244|Médio
+245|Grande
+246|Opacidade
+247|Para mudar o lugar, toque em um canto ou lado da TV.
+248|Como usar
+249|Ligue o overlay e abra um jogo. O controle aparece em alguns segundos.
+250|Segure L3 + R3 por 1 segundo para esconder ou mostrar. Funciona com o controle de PS4 e o DualSense.
+251|É uma novidade em teste: se algo der errado, a tela do PS5 pode reiniciar, e o overlay se desliga sozinho.
+252|Ligue para ver o controle se mexendo por cima de qualquer jogo.
+253|A tela do PS5 reiniciou, e o overlay foi desligado.
+254|O PS5 travou da última vez, e o overlay foi desligado.
+255|O overlay não conseguiu entrar no jogo e foi desligado.
+256|Ligue de novo para tentar outra vez.
+257|Ligando…
+258|Nenhum carregador de payload respondeu. Abra o elfldr no PS5 e ligue de novo.
+259|O overlay não abriu. Desligue e ligue de novo.
+260|Aparecendo no jogo.
+261|Escondido. Segure L3 + R3 para mostrar.
+262|Entrando no jogo…
+263|Ligado. Abra um jogo para ver o controle.
 n1|AnyPad: parou porque o PS5 entrou em repouso.
 n2|AnyPad: não foi possível abrir o log (erro %d).
 n3|AnyPad: buscando por %d s. Coloque o controle em modo de pareamento.

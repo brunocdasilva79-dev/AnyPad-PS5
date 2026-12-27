@@ -7,6 +7,7 @@ s|Pulsa|Presiona
 s|pulsa|presiona
 s|Pulsar|Presionar
 s|pulsado|presionado
+s|pulsados|presionados
 s|Aprieta|Presiona
 s|móvil|celular
 s|joystick|stick
@@ -34,6 +35,11 @@ s|comprueba|revisa
 213|El PS5 encontró el DualSense.
 236|No se pudieron crear controles virtuales.
 238|Se perdió la conexión Bluetooth.
+253|La pantalla del PS5 se reinició y el overlay se desactivó.
+254|El PS5 se bloqueó la última vez y el overlay se desactivó.
+255|El overlay no pudo entrar en el juego y se desactivó.
+258|Ningún cargador de payloads respondió. Abre elfldr en el PS5 y actívalo de nuevo.
+259|El overlay no se abrió. Desactívalo y vuelve a activarlo.
 n1|AnyPad: se detuvo porque el PS5 entró en modo de reposo.
 n2|AnyPad: no se pudo abrir el registro (error %d).
 n5|AnyPad: no se pudo iniciar. Puede que ya esté abierto (error %d).

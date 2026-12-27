@@ -121,7 +121,7 @@ static void waiting(void)
     for (i = 0; i < 19; i++) { fx_pump_sleep(); CHECK(g_sel_us == PUMP_FAST_US); arrived(); }
     CHECK(g_sel == 19 && !logged("ends the wait"));
     fx_pump_sleep(); arrived();
-    CHECK(g_sel == SEL_PROVEN && logged("usb: 1.0.3 the chip's signal ends the wait"));
+    CHECK(g_sel == SEL_PROVEN && logged("usb: v2 the chip's signal ends the wait"));
     fx_pump_sleep(); CHECK(g_sel_us == PUMP_SLOW_US); arrived();
     g_mode = 0; for (i = 0; i < 5000; i++) fx_pump_sleep();         /* nothing comes for 5 s */
     CHECK(g_sel == SEL_PROVEN && g_nusleep == 0);

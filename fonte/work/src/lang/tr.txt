@@ -236,6 +236,31 @@
 236|Sanal kontrolcü oluşturulamadı.
 237|Bluetooth yanıt vermiyor.
 238|Bluetooth bağlantısı koptu.
+239|Overlay
+240|Ekranda kontrolcü
+241|Konum
+242|Boyut
+243|Küçük
+244|Orta
+245|Büyük
+246|Opaklık
+247|Yerini değiştirmek için TV'nin bir köşesine veya kenarına dokun.
+248|Nasıl kullanılır
+249|Overlay'i aç ve bir oyun başlat. Kontrolcü birkaç saniye içinde görünür.
+250|Gizlemek veya göstermek için L3 + R3'ü 1 saniye basılı tut. PS4 kontrolcüsü ve DualSense ile çalışır.
+251|Bu, hâlâ denenen yeni bir özellik: bir şey ters giderse PS5'in ekranı yeniden başlayabilir ve overlay kendiliğinden kapanır.
+252|Kontrolcünün hareketlerini her oyunun üzerinde görmek için aç.
+253|PS5'in ekranı yeniden başladı ve overlay kapatıldı.
+254|PS5 geçen sefer dondu ve overlay kapatıldı.
+255|Overlay oyuna giremedi ve kapatıldı.
+256|Bir daha denemek için yeniden aç.
+257|Açılıyor…
+258|Hiçbir payload yükleyicisi yanıt vermedi. PS5'te elfldr'yi çalıştır ve overlay'i yeniden aç.
+259|Overlay açılmadı. Kapatıp yeniden aç.
+260|Oyunda görünüyor.
+261|Gizli. Göstermek için L3 + R3'ü basılı tut.
+262|Oyuna giriliyor…
+263|Açık. Kontrolcüyü görmek için bir oyun başlat.
 n1|AnyPad: PS5 dinlenme moduna geçtiği için durdu.
 n2|AnyPad: günlük açılamadı (hata %d).
 n3|AnyPad: %d sn aranıyor. Kontrolcüyü eşleştirme moduna al.

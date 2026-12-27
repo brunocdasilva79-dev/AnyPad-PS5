@@ -40,6 +40,18 @@ SECTIONS {
   . = 0x163e0;
   .fxlo6 : { *(.text.fx_route) }
   ASSERT(. <= 0x171d0, "Web routes do not fit")
+  /* v2: the payload SDK's own kernel helpers (kernel_get/set_ucred_*id .. get_proc_filedesc,
+   * kernel_get_proc_file .. set_proc_jaildir, mdbg_*): nothing calls them (checked over the whole
+   * image: no call, no address, no exported name) */
+  . = 0x1b500;
+  .fxlo8 : { *(.text.lo_open .text.ov_alive .text.ov_note .text.ov_load .text.ov_say .text.ov_feed) }
+  ASSERT(. <= 0x1b9b0, "The overlay's feed does not fit")
+  . = 0x1bd00;
+  .fxlo9 : { *(.text.api_overlay .text.route .text.ov_close) }
+  ASSERT(. <= 0x1c130, "The overlay's settings do not fit")
+  . = 0x1f170;
+  .fxloa : { *(.text.ov_launch .text.ov_tick) }
+  ASSERT(. <= 0x1f510, "The overlay's launcher does not fit")
   . = 0x1f620;
   .fx : { *(.text .text.*) }
   ASSERT(. <= 0x24000, "Controller changes exceed the text segment")

@@ -1,0 +1,85 @@
+/*
+ * AnyPad: the controller on the screen, over any game.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * What the three parts say to each other, always inside the console (127.0.0.1, UDP):
+ *   AnyPad (the panel and the controllers)  -> drawing part : PadMsg, one per change
+ *   overlay program (reads overlay.cfg)     -> drawing part : CfgMsg, twice a second
+ *   drawing part (lives in the system UI)   -> program      : StatMsg, once a second
+ * inject.c has its own copy of PadMsg (test_v2.c compares both, so this file is C and C++).
+ */
+#pragma once
+
+#include <assert.h>
+#include <stdint.h>
+
+#define OV_VERSION "v2"
+#define OV_DRAW_PORT 39140
+#define OV_CTL_PORT 39141
+
+#define OV_PAD_MAGIC 0x31645041u  /* "APd1" */
+#define OV_CFG_MAGIC 0x31635041u  /* "APc1" */
+#define OV_STAT_MAGIC 0x31735041u /* "APs1" */
+/* AnyPad to the program, these four bytes alone */
+#define OV_BYE_MAGIC 0x31625041u  /* "APb1": AnyPad closes, and the overlay with it */
+#define OV_STAY_MAGIC 0x31735942u /* "BYs1": another AnyPad is here: never mind the goodbye */
+
+/* the PC tests put these two somewhere else */
+#ifndef OV_DATA_DIR
+#define OV_DATA_DIR "/data/anypad"
+#define OV_TMP_DIR "/system_tmp"
+#endif
+#ifndef OV_CFG_FILE
+#define OV_CFG_FILE OV_DATA_DIR "/overlay.cfg"
+#endif
+#define OV_TRY_FILE OV_DATA_DIR "/overlay.try"
+#define OV_LOG_FILE OV_DATA_DIR "/anypad.log"
+#define OV_STATUS_FILE OV_TMP_DIR "/anypad_overlay.st"
+#define OV_MARKER_FILE OV_TMP_DIR "/anypad_overlay.pid"
+#define OV_DRAW_LOG OV_TMP_DIR "/anypad_overlay.log"
+#define OV_STAGE_FILE OV_TMP_DIR "/anypad_overlay.stage"
+
+/* the buttons, with the same bits as the PS5's own controller library */
+enum {
+    OB_CREATE = 0x1, OB_L3 = 0x2, OB_R3 = 0x4, OB_OPTIONS = 0x8,
+    OB_UP = 0x10, OB_RIGHT = 0x20, OB_DOWN = 0x40, OB_LEFT = 0x80,
+    OB_L2 = 0x100, OB_R2 = 0x200, OB_L1 = 0x400, OB_R1 = 0x800,
+    OB_TRIANGLE = 0x1000, OB_CIRCLE = 0x2000, OB_CROSS = 0x4000, OB_SQUARE = 0x8000,
+    OB_PS = 0x10000, OB_TOUCH = 0x100000,
+};
+
+typedef struct PadMsg {
+    uint32_t magic;
+    uint8_t slot;          /* 0 to 3 */
+    uint8_t on;            /* 0: this controller left */
+    uint8_t touch;         /* bit 0 and bit 1: a finger on the touchpad */
+    uint8_t home;          /* 1: AnyPad turns this controller's L3 + R3 into the PS button */
+    uint32_t buttons;
+    uint8_t lx, ly, rx, ry, l2, r2, zero2[2];
+    uint16_t x[2], y[2];   /* the fingers, on 1920 x 1080 */
+} PadMsg;
+static_assert(sizeof(PadMsg) == 28, "PadMsg");
+
+/* where the controller stays: the order of the page's little screen */
+enum { OV_TL, OV_T, OV_TR, OV_L, OV_R, OV_BL, OV_B, OV_BR, OV_POSITIONS };
+
+typedef struct CfgMsg {
+    uint32_t magic;
+    uint8_t on, pos, size, opacity; /* size 0 to 2; opacity 20 to 100 */
+    uint32_t stamp;                 /* changes each time the settings are saved */
+} CfgMsg;
+static_assert(sizeof(CfgMsg) == 12, "CfgMsg");
+
+enum { OV_ST_NOGAME, OV_ST_SHOWN, OV_ST_HIDDEN, OV_ST_LOADING };
+
+typedef struct StatMsg {
+    uint32_t magic;
+    int32_t pid;           /* the system UI's */
+    uint8_t state;         /* OV_ST_* */
+    uint8_t source;        /* 0 to 3: AnyPad's controller; 4: the PS5's; 255: none yet */
+    uint8_t direct;        /* 1: drawn from the UI's own update; 0: from the spare thread */
+    uint8_t zero;
+    uint32_t frames;
+    uint16_t width, height;
+} StatMsg;
+static_assert(sizeof(StatMsg) == 20, "StatMsg");

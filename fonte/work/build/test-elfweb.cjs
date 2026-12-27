@@ -2,7 +2,7 @@
 // opened by a browser. Usage, from fonte/work, after reproduzir.sh (which runs the --http part):
 //   node build/test-elfweb.cjs [--http]        --http: only the requests, no Playwright needed
 const fs=require('fs'),http=require('http'),zlib=require('zlib'),{spawn}=require('child_process'),ONLY=process.argv.includes('--http');
-const ELF='build/AnyPad-PS5-1.0.3.elf',DIR='build/webdir',URL0='http://127.0.0.1:8095',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ELF='build/AnyPad-PS5-v2.elf',DIR='build/webdir',URL0='http://127.0.0.1:8095',sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const UA='Mozilla/5.0 (PlayStation; PlayStation 5/13.60) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 let ok=0,bad=0;const T=(c,n,x)=>{c?ok++:(bad++,console.log('FAIL',n,x===undefined?'':JSON.stringify(x)))};
 let slowest=0;                            // ms: a connection that finds no room in the server's queue waits a second
@@ -19,8 +19,8 @@ const saved=()=>{try{return fs.readFileSync(DIR+'/lang','utf8').trim()}catch(e){
   for(const f of files){const a=await get('/idiomas/'+f);T(a.s===200&&/^text\/javascript/.test(a.h['content-type'])&&zlib.gunzipSync(a.b).equals(fs.readFileSync('build/lang/'+f)),f,[a.s,a.h['content-type']])}
   for(const p of ['/idiomas/','/idiomas/pt-BR.js','/idiomas/zz.js','/idiomas/en.jsx','/idiomas/EN.js','/idiomas/en','/idiomas/en.js/','/idiomas/'+'a'.repeat(240)+'.js']){const a=await get(p);T(a.s===404,'404 '+p.slice(0,30),a.s)}
   // the page's letters and backgrounds
-  const looks=fs.readdirSync('src/visual').filter(f=>/\.(woff|jpg)$/.test(f)),same=(f,a)=>a.s===200&&a.h['content-type']===(f.endsWith('jpg')?'image/jpeg':'font/woff')&&!a.h['content-encoding']&&a.b.equals(fs.readFileSync('src/visual/'+f));
-  T(looks.length===8,'8 letters and backgrounds',looks);
+  const looks=fs.readdirSync('src/visual').filter(f=>/\.(woff|jpg|webp)$/.test(f)),same=(f,a)=>a.s===200&&a.h['content-type']===(f.endsWith('jpg')?'image/jpeg':f.endsWith('webp')?'image/webp':'font/woff')&&!a.h['content-encoding']&&a.b.equals(fs.readFileSync('src/visual/'+f));
+  T(looks.length===14,'14 letters, backgrounds and pictures of the controller',looks);
   for(const f of looks){const a=await get('/visual/'+f);T(same(f,a),f,[a.s,a.h['content-type'],a.b.length])}
   for(const p of ['/visual/','/visual/inter-400','/visual/inter-400.woff/','/visual/Inter-400.woff','/visual/visual.py','/visual','/visual/'+'a'.repeat(240)]){const a=await get(p);T(a.s===404,'404 '+p.slice(0,30),a.s)}
   T((await get('/visual/inter-400.woff',{m:'POST',h:{'X-AnyPad':'1'}})).s===404,'letters are only read');
@@ -42,7 +42,7 @@ const saved=()=>{try{return fs.readFileSync(DIR+'/lang','utf8').trim()}catch(e){
    p.on('pageerror',e=>errs.push(e.message));p.on('requestfailed',r=>lost.push(r.url()));
    await p.goto(URL0+'/');const got=await p.evaluate(()=>LANG);T(got===want,loc+' opens in '+want,got);
    await sleep(3600);T(saved()===want,loc+': the notices follow the page',saved());
-   for(const t of ['pads','prec','conn','sys']){await p.evaluate(t=>show(t),t);await sleep(250)}
+   for(const t of ['pads','prec','ov','conn','sys']){await p.evaluate(t=>show(t),t);await sleep(250)}
    T(!errs.length,loc+': no page errors',errs);T(!lost.some(u=>/idiomas|visual/.test(u)),loc+': the files loaded',lost);
    T(await p.evaluate(()=>document.fonts.ready.then(()=>[400,600,700].every(w=>[...document.fonts].some(f=>f.family==='AnyUI'&&+f.weight===w&&f.status==='loaded')))),loc+': the page has its letters');
    if(loc==='fr-CA'){await p.evaluate(()=>show('sys'));await p.selectOption('#lang','de');await sleep(1500);T(await p.evaluate(()=>LANG)==='de'&&saved()==='de','the picker changes the page and the notices',saved());

@@ -23,7 +23,7 @@
 #include <unistd.h>
 
 #define BASE ((uint8_t *)0x200000000ULL)
-#define SPAN 0x200000
+#define SPAN 0x400000
 
 static const char *g_dir;
 static int bsd_errno;

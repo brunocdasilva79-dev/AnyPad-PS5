@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 python3 -I lang/lang.py index.html ../build/lang
 python3 -I visual/visual.py index.html ../build/lang
-gcc-14 -I../build/lang -Wa,-I../build/lang -fcf-protection=none -fno-stack-clash-protection -U_FORTIFY_SOURCE -std=c11 -Wall -Wextra -Werror -Oz -fPIE -fvisibility=hidden -ffreestanding \
+gcc-14 -I../build/lang -Wa,-I../build/lang -Wa,-I../../base -fcf-protection=none -fno-stack-clash-protection -U_FORTIFY_SOURCE -std=c11 -Wall -Wextra -Werror -Oz -fPIE -fvisibility=hidden -ffreestanding \
    -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables -mno-red-zone \
    -fno-jump-tables -ffunction-sections -fdata-sections -fno-strict-aliasing \
    -fno-toplevel-reorder -c inject.c -o ../build/controller.o
@@ -26,6 +26,7 @@ ld -static -T link.ld -e fx_generic_setup -o ../build/controller.elf ../build/co
   --defsym=fx6_db_find=0x5490 --defsym=fx6_addr_str=0x4d50 --defsym=got_ioctl=0x2bcc0 --defsym=fx6_xfer_start=0x13400 \
   --defsym=fx6_g_ctx=0x646f0 --defsym=fx6_op_diag=0x12980 \
   --defsym=fx6_syscall=0x16320 --defsym=fx6_host_close=0xa0b0 --defsym=fx6_op_close=0x12470 --defsym=fx6_reap=0x13140 \
-  --defsym=fx6_web_poll=0xf260 --defsym=fx6_g_log=0x64170 --defsym=got_fflush=0x2bb48 --defsym=got_signal=0x2bde8
+  --defsym=fx6_web_poll=0xf260 --defsym=fx6_g_log=0x64170 --defsym=got_fflush=0x2bb48 --defsym=got_signal=0x2bde8 \
+  --defsym=got_bind=0x2bc08 --defsym=got_send=0x2bc20
 
-python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-1.0.3.elf
+python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-v2.elf
