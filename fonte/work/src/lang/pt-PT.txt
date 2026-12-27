@@ -113,3 +113,4 @@ n12|AnyPad %s\nSite: %s (ou Multimédia > AnyPad)
 n14|AnyPad: comando %d desligado.
 n15|AnyPad: a ligação Bluetooth caiu.
 n16|AnyPad: prima de novo o botão PS do DualSense.
+n17|AnyPad: o Bluetooth da PS5 bloqueou. Reinicie a PS5.

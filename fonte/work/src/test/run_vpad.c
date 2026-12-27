@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 #include <sys/mman.h>
 #include <time.h>
 
@@ -79,6 +80,33 @@ static void stub_notify(const char *fmt, ...)
     va_end(ap);
     g_nnotes++;
 }
+/* 1.0.3: fix6's raw system call (0x16320), as the PS5 answers it: the errno comes back as a
+ * positive number. g_sysmode: 0 select() is refused, 1 a transfer ended, 2 the time is over. */
+static int g_sysmode, g_nsel, g_nsys, g_sel_fd = -1, g_rtprio = 767, g_rtset; static long g_sel_us;
+static void (*g_sig[32])(int);
+static long stub_syscall(long n, long a, long b, long c, long d, long e)
+{
+    g_nsys++;
+    if (n == 93) {                                      /* select(nfds, rd, wr, ex, timeout) */
+        uint64_t *rd = (uint64_t *)b, *wr = (uint64_t *)c;
+        int fd = (int)a - 1;
+        g_nsel++; g_sel_fd = fd; g_sel_us = ((long *)e)[1];
+        (void)d;
+        if (!g_sysmode) return 78;                      /* ENOSYS */
+        rd[0] = rd[1] = wr[0] = wr[1] = 0;
+        if (g_sysmode == 1) { wr[fd >> 6] = 1ull << (fd & 63); return 1; }
+        return 0;
+    }
+    if (n == 466) {                                     /* rtprio_thread(function, lwpid, rtp) */
+        uint16_t *t = (uint16_t *)c;
+        if (a == 0) { t[0] = 2; t[1] = (uint16_t)g_rtprio; } else { g_rtset = t[0] << 16 | t[1]; g_rtprio = t[1]; }
+        return 0;
+    }
+    return 78;
+}
+static void (*stub_signal(int n, void (*h)(int)))(int) { g_sig[n & 31] = h; return SIG_DFL; }
+static int g_nflush;
+static int stub_fflush(FILE *f) { (void)f; g_nflush++; return 0; }
 static int stub_insert(int handle, const void *data) { (void)handle; memcpy(&g_sent, data, 4); memcpy(g_sticks, (const uint8_t *)data + 4, 4); g_nsent++; return 0; }
 
 static void jmp_to(uint8_t *at, void *target)          /* movabs rax, target; jmp rax */
@@ -279,7 +307,8 @@ typedef void (*pump_sleep_t)(void);
 static int in_new(uint64_t va)
 {
     return (va >= NEW_LO && va < 0x24000) || (va >= 0x1e75 && va < 0x30e0) || (va >= 0x30e5 && va < 0x4d43) ||
-           (va >= 0x14e26 && va < 0x1504a);
+           (va >= 0x14e26 && va < 0x1504a) || (va >= 0x10e80 && va < 0x1151b) || (va >= 0x155c0 && va < 0x15970) ||
+           (va >= 0x163e0 && va < 0x171d0);
 }
 static int fix17(const char *dir)
 {
@@ -293,7 +322,7 @@ static int fix17(const char *dir)
            (unsigned long long)seal, (unsigned long long)le_cmd, (unsigned long long)le_meta, (unsigned long long)pump);
     CHECK(seal >= NEW_LO && seal < 0x24000 && target(0x1331, 1) == seal, "both PS4 report builders call fx_ds4_seal");
     CHECK(in_new(le_cmd) && in_new(le_meta) && le_cmd != 0xcec1 && le_meta != 0x70c6 &&
-          pump >= NEW_LO && pump < 0x24000 && BASE[0x127a5] == 0x90 && BASE[0x127a7] == 0x90, "LE and USB calls go to the new code");
+          in_new(pump) && BASE[0x127a5] == 0x90 && BASE[0x127a7] == 0x90, "LE and USB calls go to the new code");
 
     /* the PS4 report, built by fix6's code */
     memset(b, 0xEE, sizeof b);
@@ -336,9 +365,15 @@ static int fix17(const char *dir)
     /* USB: shorter waits while reports come */
     GOT(0x2bcc8, stub_usleep);
     state(0, 0);
-    ((pump_sleep_t)(BASE + pump))(); CHECK(g_nus == 1 && g_us_last == 250, "after a report, the pump looks again in 0.25 ms");
-    { int k; for (k = 0; k < 4000; k++) ((pump_sleep_t)(BASE + pump))(); }
-    CHECK(g_us_last == 1000, "with no report for a while, 1 ms as before");
+    *(int *)(BASE + 0x646f0) = 9; g_sysmode = 1;                 /* 1.0.3: the chip's own signal ends the wait */
+    ((pump_sleep_t)(BASE + pump))();
+    CHECK(g_nsel == 1 && g_sel_fd == 9 && g_sel_us == 250 && !g_nus, "1.0.3: the wait is a select() on the chip, 0.25 ms at most until it has shown that it works");
+    g_sysmode = 0;                                                /* a PS5 that refuses it: as in 1.0.2 */
+    ((pump_sleep_t)(BASE + pump))(); CHECK(g_nsel == 2 && g_nus == 1 && g_us_last == 250, "select() refused: usleep, after a report 0.25 ms");
+    ((pump_sleep_t)(BASE + pump))(); CHECK(g_nsel == 2 && g_nus == 2, "...and it is not asked again");
+    *(int *)(BASE + 0x646f0) = 0;
+    { int k; for (k = 0; k < 40; k++) { g_ms += 26; ((pump_sleep_t)(BASE + pump))(); } }
+    CHECK(g_us_last == 1000, "with no report for a second, 1 ms as before");
     state(0, 0); ((pump_sleep_t)(BASE + pump))(); CHECK(g_us_last == 250, "a new report: 0.25 ms again");
     return fail;
 }
@@ -395,19 +430,19 @@ static int fix19(const char *dir)
     g_ms += 4000; st_now(1, 0, 100);
     g_ms += 4; n0 = g_nsent;
     for (i = 0; i < 5; i++) st_now(1, 0, (uint8_t)(110 + i));
-    CHECK(g_nsent == n0 + 1 && g_sticks[0] == 110, "5 reports at once: the first goes at once");
+    CHECK(g_nsent == n0 + 2 && g_sticks[0] == 111, "5 reports at once: two go at once (1.0.3: one in advance)");
     ((pump_sleep_t)(BASE + sleep))();
-    CHECK(g_nsent == n0 + 1, "the rest wait (4 ms not passed)");
+    CHECK(g_nsent == n0 + 2, "the rest wait (4 ms not passed)");
     g_ms += 4; ((pump_sleep_t)(BASE + sleep))();
-    CHECK(g_nsent == n0 + 2 && g_sticks[0] == 114, "4 ms later the pump's wait sends only the newest (3 never sent)");
-    ((pump_sleep_t)(BASE + sleep))(); CHECK(g_nsent == n0 + 2, "and nothing more");
+    CHECK(g_nsent == n0 + 3 && g_sticks[0] == 114, "4 ms later the pump's wait sends only the newest (2 never sent)");
+    ((pump_sleep_t)(BASE + sleep))(); CHECK(g_nsent == n0 + 3, "and nothing more");
     g_ms += 1000; st_now(1, 0, 128);
     req("GET", "/api/precision?slot=1&since=0");
-    CHECK(strstr(g_body, "\"sm\":0,") && strstr(g_body, "\"bp\":83,\"bm\":5,\"rp\":50,") && strstr(g_body, "\"dm\":4000,"),
-          "precision: 83 % in bunches, 5 at most, 50 % replaced, 4 ms the longest wait");
+    CHECK(strstr(g_body, "\"sm\":0,") && strstr(g_body, "\"bp\":83,\"bm\":5,\"rp\":33,") && strstr(g_body, "\"dm\":4000,"),
+          "precision: 83 % in bunches, 5 at most, 33 % replaced, 4 ms the longest wait");
     printf("   %s\n", strstr(g_body, "\"st\":"));
-    CHECK(NULL != strstr(g_body, "\"ns\":3,") && NULL != strstr(g_body, "\"lk\":0,\"lm\":-1,\"li\":0,\"sn\":0,\"ro\":-1,\"lp\":-1,\"qs\":-1,"),
-          "3 sent a second; no link known: mode, role and answers -1");
+    CHECK(NULL != strstr(g_body, "\"ns\":4,") && NULL != strstr(g_body, "\"lk\":0,\"lm\":-1,\"li\":0,\"sn\":0,\"ro\":-1,\"lp\":-1,\"qs\":-1,"),
+          "4 sent a second; no link known: mode, role and answers -1");
     /* a change of buttons never waits and is never lost */
     g_ms += 4; n0 = g_nsent;
     st_now(1, 0, 128); st_now(1, 0x4000, 128); st_now(1, 0, 128); st_now(1, 0, 90);
@@ -419,17 +454,17 @@ static int fix19(const char *dir)
       CHECK((f = fopen(p, "r")) && fgets(l, sizeof l, f) && strcmp(l, "1\n") == 0, "kept in /data/anypad/send"); if (f) fclose(f); }
     g_ms += 100; n0 = g_nsent;
     for (i = 0; i < 20; i++) { st_now(1, 0, (uint8_t)i); ((pump_sleep_t)(BASE + sleep))(); g_ms += 4; }
-    CHECK(g_nsent == n0 + 10, "a report every 4 ms: 10 of 20 reach the PS5 (one every 8 ms)");
-    st_now(1, 0x20, 0); CHECK(g_nsent == n0 + 11 && g_sent == 0x20, "a button still goes at once");
+    CHECK(g_nsent == n0 + 11, "a report every 4 ms: 11 of 20 reach the PS5 (one every 8 ms, one in advance)");
+    st_now(1, 0x20, 0); CHECK(g_nsent == n0 + 12 && g_sent == 0x20, "a button still goes at once");
     req("POST", "/api/send?v=3"); n0 = g_nsent;
     g_ms += 4; st_now(1, 0, 1); st_now(1, 0, 2); st_now(1, 0, 3);
     CHECK(g_nsent == n0 + 3, "v=3: every report as it comes (fix18)");
     req("POST", "/api/send?v=4"); CHECK(g_status == 200 && !strcmp(g_body,"{\"send\":4}"), "direct mode available");
     g_ms += 4; n0 = g_nsent;
     st_now(1,0,150); g_ms++; st_now(1,0,180); st_now(1,0,195);
-    CHECK(g_nsent==n0+1 && g_sticks[0]==150, "direct: wait until 2 ms, replace old report");
+    CHECK(g_nsent==n0+2 && g_sticks[0]==180, "direct: one in advance, the next waits until 2 ms");
     g_ms++; ((pump_sleep_t)(BASE + sleep))();
-    CHECK(g_nsent==n0+2 && g_sticks[0]==195, "direct: newest at 2 ms");
+    CHECK(g_nsent==n0+3 && g_sticks[0]==195, "direct: newest at 2 ms");
     {
       uint8_t st[0x40] = {0};
       on_state_t feed=(on_state_t)(BASE + 0x162d0);
@@ -724,9 +759,9 @@ static int fix22(const uint8_t *elf, const char *dir)
         uint64_t off = *(uint64_t *)(elf + 0x2d3b8 + i * 24), info = *(uint64_t *)(elf + 0x2d3b8 + i * 24 + 8);
         fn[i] = *(uint64_t *)(elf + 0x2d3b8 + i * 24 + 16);
         if (off != 0x2b1f8 + (uint64_t)i * 8 || info != 8) ok = 0;
-        if ((i == 0 || i == 1 || i == 3 || i == 4) ? !(fn[i] >= NEW_LO && fn[i] < 0x24000) : fn[i] != old_fn[i]) ok = 0;
+        if ((i == 2 || i == 6) ? fn[i] != old_fn[i] : !(in_new(fn[i]) && fn[i] != old_fn[i])) ok = 0;
     }
-    CHECK(ok, "RELA: cmd, acl_send, next_event, next_acl go to the new code; pump, close, diag as in fix6");
+    CHECK(ok, "RELA: cmd, acl_send, next_event, next_acl, close (1.0.3) go to the new code; pump, diag as in fix6");
     /* the table as the loader fills it; pump is a stub (nothing to reap here) */
     for (i = 0; i < 7; i++) *(uint64_t *)(BASE + 0x2b1f8 + i * 8) = (uint64_t)(BASE + fn[i]);
     for (i = 0; i < 7; i++) ops[i] = BASE + fn[i];
@@ -985,8 +1020,8 @@ static int fix23(const uint8_t *elf, const char *dir)
     CHECK(r == 1 && hci[1] == BASE + 0x646f0 && hci[0] == BASE + 0x2b1f8, "hci_usb_open opens the chip (ops, ctx)");
     CHECK(opened_on(2, 0x85, 0x84, 0x04), "automatic, other Marvell product: interface 2; events 0x85, ACL in 0x84, ACL out 0x04 (61 transfers)");
     CHECK(strstr(g_logall, "usb: HCI function 0: interface 0, events 0x82 (64 bytes), ACL in 0x81, ACL out 0x1\n"
-                           "usb: HCI function 1: interface 2, events 0x85 (64 bytes), ACL in 0x84, ACL out 0x4\n"
-                           "usb: AnyPad uses HCI function 1 of 2, interface 2 (automatic: on this chip the system uses the first)\n") &&
+                           "usb: HCI function 1: interface 2, events 0x85 (64 bytes), ACL in 0x84, ACL out 0x4\n") &&
+          strstr(g_logall, "usb: AnyPad uses HCI function 1 of 2, interface 2 (automatic: on this chip the system uses the first)\n") &&
           strstr(g_logall, "usb: controller open beside the system: 40 event reads, 20 ACL reads"), "logged after fix6's list of the functions");
     printf("   log: %s\n", logline("AnyPad uses"));
     CHECK(*(int *)(BASE + 0x646f0 + 0x33f78) == 0x40 && *(int *)(BASE + 0x646f0 + 0x33f7c) == 2,
@@ -1067,6 +1102,7 @@ static int fix23b(void)
 #include "shared24.h"
 #include "shared26.h"
 #include "shared102.h"
+#include "shared103.h"
 #include "lang102.h"
 int main(int argc, char **argv)
 {
@@ -1098,6 +1134,9 @@ int main(int argc, char **argv)
     jmp_to(BASE + 0x13fe0, (void *)stub_notify);
     { void *p = (void *)stub_clock; memcpy(BASE + GOT_CLOCK, &p, 8); }
     { void *p = (void *)stub_insert; memcpy(BASE + GOT_INSERT, &p, 8); }
+    jmp_to(BASE + 0x16320, (void *)stub_syscall);           /* 1.0.3 */
+    { void *p = (void *)stub_signal; memcpy(BASE + 0x2bde8, &p, 8); }
+    { void *p = (void *)stub_fflush; memcpy(BASE + 0x2bb48, &p, 8); }
 
 #define CHECK(c, what) do { int ok_ = !!(c); printf("  %s  %s\n", ok_ ? "ok  " : "FAIL", what); if (!ok_) fail++; } while (0)
     for (i = 0; i < 2; i++) {               /* slot 0: DS4 mark (+0x54 = 1), slot 1: generic */
@@ -1137,6 +1176,7 @@ int main(int argc, char **argv)
     if (argc > 2) fail += fix24();
     if (argc > 2) fail += fix26();
     if (argc > 2) fail += fix102();
+    if (argc > 2) fail += fix103(elf);
     if (argc > 2) fail += lang102(elf, argv[2]);
     return fail ? 1 : 0;
 }

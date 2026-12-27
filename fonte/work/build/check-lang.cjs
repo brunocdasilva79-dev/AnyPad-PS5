@@ -6,19 +6,20 @@ const page=fs.readFileSync("build/web.bin"),out=process.argv[2],only=process.arg
 const PS5="Mozilla/5.0 (PlayStation; PlayStation 5/13.60) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const base=[];for(const l of fs.readFileSync("src/lang/pt-BR.txt","utf8").split("\n"))if(/^\d+\|/.test(l))base.push(l.slice(l.indexOf("|")+1));
 const key=s=>{let h=5381;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return((h>>>0)%1679616).toString(36)};   /* as L() */
-const texts=c=>c==="pt-BR"?{}:new Function(fs.readFileSync("build/lang/"+c+".js","utf8").replace("APL=","var APL=").replace("APF=","var APF=")+";return APL")();
+const texts=c=>c==="pt-BR"?{}:new Function(fs.readFileSync("build/lang/"+c+".js","utf8").replace("APL=","var APL=")+";return APL")();
 const codes=fs.readFileSync("build/lang/lang.h","utf8").match(/"[\w-]+"/g).map(x=>x.slice(1,-1)).filter(c=>!only.length||only.includes(c));
 if(out)fs.mkdirSync(out,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function server(posted){
  const ds4={slot:1,addr:"AA:BB:CC:00:00:01",profile:"DualShock 4",vid:"054c",pid:"09cc",lx:96,ly:110,rx:150,ry:120,l2:0,r2:140,buttons:["cross","r1"],battery:70,charging:true},
   gen={slot:2,addr:"AA:BB:CC:00:00:02",profile:"8BitDo Pro 2",vid:"2dc8",pid:"6006",lx:128,ly:128,rx:128,ry:128,l2:0,r2:0,buttons:[],battery:45},
-  state={version:"1.0.2",running:true,bluetooth:"ok",pairing:0,pads:[ds4,gen],paired:[{...ds4,le:false,connected:true},{...gen,le:false,connected:true},{addr:"AA:BB:CC:00:00:03",profile:"Xbox",vid:"045e",pid:"0b13",le:true,connected:false}]},
+  state={version:"1.0.3",running:true,bluetooth:"ok",pairing:0,pads:[ds4,gen],paired:[{...ds4,le:false,connected:true},{...gen,le:false,connected:true},{addr:"AA:BB:CC:00:00:03",profile:"Xbox",vid:"045e",pid:"0b13",le:true,connected:false}]},
   bt={shared:1,windows:0,guard:1,btyield:0,pending:0,stopping:0,listen:0,func:0,nfunc:2,pauses:1,left:0,auto:0,sys_ev:0,sys_acl:4,own_ev:17,own_acl:20138};
  let seq=0,test=0;const m={bt,state,log:"[ 1] linha\n"};
  const srv=http.createServer((q,r)=>{
   if(q.url==="/")return q.socket.end(page);
   if(q.url.startsWith("/idiomas/")){r.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8"});return r.end(fs.readFileSync("build/lang"+q.url.slice(8)))}
+  if(q.url.startsWith("/visual/")&&fs.existsSync("src"+q.url)){r.writeHead(200,{"Content-Type":q.url.endsWith("jpg")?"image/jpeg":"font/woff"});return r.end(fs.readFileSync("src"+q.url))}
   const w=q.url.split("?")[0].split("/").at(-1);
   if(q.method==="POST")posted.push(q.url);
   if(w==="testmode")test=q.url.endsWith("on=0")?0:1;

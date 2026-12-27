@@ -375,7 +375,7 @@ int main(void)
       { pad_state ps; int i;
         memset(&ps, 0, sizeof ps); ps.lx = ps.ly = ps.rx = ps.ry = 128;
         fx_on_state(NULL, 1, &ps); fx_pump_sleep(); CHECK(g_usleep_last == 250);
-        for (i = 0; i < 4000; i++) fx_pump_sleep();
+        for (i = 0; i < 40; i++) { g_us += 25001; fx_pump_sleep(); }     /* 1.0.3: a second by the clock */
         CHECK(g_usleep_last == 1000);
         fx_on_state(NULL, 1, &ps); fx_pump_sleep(); CHECK(g_usleep_last == 250); }
     }
@@ -442,10 +442,10 @@ int main(void)
       memset(&ps, 0, sizeof ps); ps.lx = ps.ly = ps.rx = ps.ry = 128;
       g_us += 100000; g_nvp = 0;
       fx_on_state(NULL, 3, &ps); ps.lx = 1; fx_on_state(NULL, 3, &ps); ps.lx = 2; fx_on_state(NULL, 3, &ps);
-      CHECK(g_nvp == 1 && g_vp_st[4] == 128);                  /* the first went, the newest waits */
+      CHECK(g_nvp == 2 && g_vp_st[4] == 1);                    /* two went (1.0.3: one in advance), the newest waits */
       g_nrm = 0; fx_vpad_remove(3); CHECK(g_nrm == 1 && g_rm_slot == 3);  /* gone: fix6 told */
-      g_us += 10000; fx_pump_sleep(); fx_pump(NULL,4); CHECK(g_nvp == 1 && g_npump == 1);   /* nothing left to send */
-      ps.lx = 9; fx_on_state(NULL, 3, &ps); CHECK(g_nvp == 2 && g_vp_st[4] == 9);       /* back: goes at once */
+      g_us += 10000; fx_pump_sleep(); fx_pump(NULL,4); CHECK(g_nvp == 2 && g_npump == 1);   /* nothing left to send */
+      ps.lx = 9; fx_on_state(NULL, 3, &ps); CHECK(g_nvp == 3 && g_vp_st[4] == 9);       /* back: goes at once */
       req("GET", "/api/precision?slot=9&since=0"); CHECK(g_resp_status == 400);
       req("GET", "/api/precision?slot=3&since=0");
       CHECK(strstr(g_resp_body, "\"lk\":0,\"lm\":-1,") != NULL && g_resp_body[strlen(g_resp_body) - 1] == '}');
@@ -470,9 +470,10 @@ int main(void)
         req("POST","/api/send?v=5");
         g_us+=100000; g_nvp=0;
         ps.rx=180; fx_on_state(NULL,2,&ps);
-        g_us+=1999; ps.rx=190; fx_on_state(NULL,2,&ps); fx_pump_sleep();
-        CHECK(g_nvp==1);
-        g_us++; fx_pump_sleep(); CHECK(g_nvp==2);
+        g_us+=1; ps.rx=185; fx_on_state(NULL,2,&ps); CHECK(g_nvp==2);     /* 1.0.3: one in advance */
+        g_us+=1998; ps.rx=190; fx_on_state(NULL,2,&ps); fx_pump_sleep();
+        CHECK(g_nvp==2);
+        g_us++; fx_pump_sleep(); CHECK(g_nvp==3); g_nvp=2;
         g_us++; ps.rx=128; fx_on_state(NULL,2,&ps);
         CHECK(g_nvp==3 && g_vp_st[6]==128);
         ps.ry=189; g_us+=2000; fx_on_state(NULL,2,&ps);
@@ -661,7 +662,7 @@ int main(void)
       g_now += 60000; fx_pump(h,4);
       CHECK(strstr(g_last_log, "bt system, a minute's sum: 9 events (connection 1, request 3, disconnection 1, security 1, replies 3, completed 0), 1 ACL (handle:count 00b:1 000:0 000:0)")
             && strstr(g_last_log, "replies to op:count 1405:2 0405:1 0000:0 0000:0;") && strstr(g_last_log, "5 pauses"));
-      strcpy(g_last_log, "-"); g_now += 60000; fx_pump(h,4); CHECK(strcmp(g_last_log, "-") == 0);   /* nothing new: no line */
+      strcpy(g_last_log, "-"); g_now += 60000; g_us += 2000000; fx_pump(h,4); CHECK(strcmp(g_last_log, "-") == 0);   /* nothing new: no line */
       /* btyield = 1: counted and logged, never a pause; a pause running ends */
       EV(0x04, 0x0a, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x08, 0x05, 0x00, 0x01);
       CHECK(NEV == 0);

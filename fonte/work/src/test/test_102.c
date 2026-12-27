@@ -316,13 +316,14 @@ static void languages(void)
     CHECK(lang_from(big, sizeof big) == 0);                           /* a broken file: Portuguese */
     for (i = 0; i < (int)sizeof big; i++) big[i] = 'a';
     CHECK(lang_from(big, sizeof big) == 0);
-    /* the text for a call of fix6's notify: only its own 15 change */
+    /* the text for a call of fix6's notify: only its own 15 change (the last two are AnyPad's) */
     CHECK(lang_from("en", 2) == 2);
     for (i = k = 0; i < (int)sizeof fx6_text_size; i++) {
         const char *t = fx_notice(fx6_text + i);
-        if (t != fx6_text + i) { CHECK(k < NOTES_N - 1 && i == k_notice_at[k] && t == notice(k)); k++; }
+        if (t != fx6_text + i) { CHECK(k < NOTES_N - 2 && i == k_notice_at[k] && t == notice(k)); k++; }
     }
-    CHECK(k == NOTES_N - 1);
+    CHECK(k == NOTES_N - 2);
+    CHECK(fx_notice(notice(NOTICE_STOPPED)) == notice(NOTICE_STOPPED) && NOTICE_STOPPED == NOTES_N - 1);
     CHECK(fx_notice(notice(NOTICE_AGAIN)) == notice(NOTICE_AGAIN));
     /* the last notice, from start to end */
     CHECK(notice(NOTICE_AGAIN)[got_strlen(notice(NOTICE_AGAIN)) + 1] != 0);

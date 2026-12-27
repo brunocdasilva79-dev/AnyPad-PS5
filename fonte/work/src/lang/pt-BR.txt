@@ -1,6 +1,6 @@
 # AnyPad: todos os textos do site, em português (Brasil). Uma linha por texto: número|texto
 # Os outros arquivos desta pasta têm os mesmos números com o texto de cada idioma.
-# {0} e {1} são valores; não mude. As linhas n1 a n16 são os avisos na tela do PS5 (%s e %d também são valores).
+# {0} e {1} são valores; não mude. As linhas n1 a n17 são os avisos na tela do PS5 (%s e %d também são valores).
 1|Controles
 2|Precisão
 3|Conectar
@@ -255,3 +255,4 @@ n13|AnyPad: o Bluetooth não responde.
 n14|AnyPad: controle %d desconectado.
 n15|AnyPad: a conexão com o Bluetooth caiu.
 n16|AnyPad: aperte de novo o botão PS do DualSense.
+n17|AnyPad: o Bluetooth do PS5 travou. Reinicie o PS5.

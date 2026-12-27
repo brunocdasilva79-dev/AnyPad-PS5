@@ -41,3 +41,4 @@ n7|AnyPad: no se pudieron crear controles virtuales.
 n8|AnyPad: no se pudo crear /data/anypad (error %d).
 n9|AnyPad %s: la página web no se inició. Consulta anypad.log.
 n15|AnyPad: se perdió la conexión Bluetooth.
+n17|AnyPad: el Bluetooth del PS5 dejó de funcionar. Reinicia el PS5.

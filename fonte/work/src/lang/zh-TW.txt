@@ -252,3 +252,4 @@ n13|AnyPad：藍牙沒有回應。
 n14|AnyPad：控制器 %d 已中斷連線。
 n15|AnyPad：藍牙連線已中斷。
 n16|AnyPad：請再按一次 DualSense 的 PS 按鍵。
+n17|AnyPad：PS5 的藍牙已停止運作。請重新啟動 PS5。

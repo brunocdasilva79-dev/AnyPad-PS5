@@ -53,7 +53,8 @@ def main():
         '.fxlo2': (0x30f0, 0x47d0),
         '.fxlo3': (0x47d0, 0x4d43),
         '.fxlo4': (0x14e26, 0x1504a),
-        '.fxlo5': (0x111b0, 0x1151b),
+        '.fxlo5': (0x10e80, 0x1151b),
+        '.fxlo7': (0x155c0, 0x15970),
         '.fxlo6': (0x163e0, 0x171d0),
         '.fx': (0x1f620, 0x24000),
     }
@@ -89,10 +90,11 @@ def main():
 
     for op, hooks in {
         'e9': {0x1e70:'fx_generic_setup',0x30e0:'fx_generic_parse',
-               0x14e20:'fx_log_read',0x162d0:'fx_on_state'},
+               0x14e20:'fx_log_read',0x162d0:'fx_on_state',0x16317:'fx_web_poll'},
         '67 e8': {0xbfbd:'fx_scan_enable',0x6d17:'fx_le_poll',
                  0x12bc:'fx_ds4_seal',0x1331:'fx_ds4_seal',0xcec1:'fx_le_send_cmd',
-                 0x70c6:'fx_le_meta',0x14c1c:'fx_bind',0x162ea:'fx_vpad_remove'},
+                 0x70c6:'fx_le_meta',0x14c1c:'fx_bind',0x162ea:'fx_vpad_remove',
+                 0x15db7:'fx_web_poll',0x161e1:'fx_close'},
         'e8': {0x127a0:'fx_pump_sleep',0x626d:'fx_pump',0x14b8e:'fx_log_open',
                0x14a63:'fx_log_close',0x14d4c:'fx_log_close',0x11fff:'fx_use_fn',
                0x12567:'fx_cmd_ioctl',0xf770:'fx_route_stub'}
@@ -104,10 +106,25 @@ def main():
         die("Unexpected instruction at 1405a")
     img[0x1805a:0x1805c] = bytes.fromhex('67e8')
     retarget(0x1405a, '67 e8', target('fx_notice_stub'))
+    # log_line's `call *fflush(%rip)` as well: the file is written at a calm moment
+    if img[0x4255:0x425b] != bytes.fromhex('ff15edb80200'):
+        die("Unexpected instruction at 255")
+    img[0x4255:0x4257] = bytes.fromhex('67e8')
+    retarget(0x255, '67 e8', target('fx_log_flush'))
+    # main's end: Bluetooth closes first (it still serves the page), then the page's server
+    retarget(0x161da, '48 8b 3d', 0x99038)
+    retarget(0x161e7, '48 8b 3d', 0x99118)
+    retarget(0x161ee, '67 e8', 0xfcf0)
+    # the web server's queue: a browser opens six connections at once, more than the 4 that listen() had
+    # room for; one that finds no room asks again only a second later
+    if img[0x131d9:0x131de] != bytes.fromhex('be04000000'):
+        die("Unexpected instruction at f1d9")
+    img[0x131da] = 16
     for code, sym in [(13,'fx_hci_none'),(14,'fx_hci_cc'),(15,'fx_hci_cs'),
                       (18,'fx_hci_none'),(20,'fx_hci_none')]:
         struct.pack_into('<i',img,0x34888+4*(code-1),target(sym)-0x30888)
-    for index,sym in [(0,'fx_op_cmd'),(1,'fx_op_acl_send'),(3,'fx_op_next_event'),(4,'fx_op_next_acl')]:
+    for index,sym in [(0,'fx_op_cmd'),(1,'fx_op_acl_send'),(3,'fx_op_next_event'),(4,'fx_op_next_acl'),
+                      (5,'fx_op_close')]:
         off = 0x2d3b8+index*24
         if struct.unpack_from('<QQ',img,off) != (0x2b1f8+index*8,8):
             die("USB table error")
@@ -116,7 +133,7 @@ def main():
         old = b'0.7.4-controle-fix23'
         if img[pos:pos+len(old)+1] != old+b'\0':
             die("Version marker error")
-        img[pos:pos+len(old)] = b'1.0.2'.ljust(len(old), b'\0')
+        img[pos:pos+len(old)] = b'1.0.3'.ljust(len(old), b'\0')
 
     bss, ro = sec['.fxbss'], sec['.fxro']
     if (bss['type'] != 8 or bss['addr'] != 0x99a80 or

@@ -252,3 +252,4 @@ n13|AnyPad: Bluetooth svarer ikke.
 n14|AnyPad: controller %d afbrudt.
 n15|AnyPad: Bluetooth-forbindelsen blev afbrudt.
 n16|AnyPad: tryk på PS-knappen på DualSense igen.
+n17|AnyPad: Bluetooth i PS5 er holdt op med at virke. Genstart PS5.

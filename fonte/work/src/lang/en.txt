@@ -252,3 +252,4 @@ n13|AnyPad: Bluetooth is not responding.
 n14|AnyPad: controller %d disconnected.
 n15|AnyPad: the Bluetooth connection was lost.
 n16|AnyPad: press the PS button on the DualSense again.
+n17|AnyPad: the PS5's Bluetooth has stopped working. Restart the PS5.

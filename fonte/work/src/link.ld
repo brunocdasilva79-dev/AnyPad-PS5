@@ -21,9 +21,20 @@ SECTIONS {
   . = 0x14e26;
   .fxlo4 : { *(.text.fx_le_send_cmd .text.fx_scan_enable .text.wanted_mode) }
   ASSERT(. <= 0x1504a, "LE hooks do not fit")
-  . = 0x111b0;
-  .fxlo5 : { *(.text.fx_pick_fn .text.fx_use_fn .text.fx_cmd_ioctl .text.own_answer) }
-  ASSERT(. <= 0x1151b, "USB interface choice does not fit")
+  /* 1.0.3: from 0x10e80 on: config_defaults and config_parse_combo, called by nobody */
+  . = 0x10e80;
+  .fxlo5 : {
+    *(.text.fx_pick_fn .text.fx_use_fn .text.fx_cmd_ioctl .text.own_answer)
+    *(.text.fx_crash .text.fx_close .text.fx_op_close)
+  }
+  ASSERT(. <= 0x1151b, "USB interface choice / closing does not fit")
+  /* 1.0.3: vpad_*physical and log_number, called by nobody; dlopen (0x15970) stays */
+  . = 0x155c0;
+  .fxlo7 : {
+    *(.text.fx_pump_sleep .text.chip_wait .text.look .text.arrived .text.sel_off)
+    *(.text.fx_log_flush .text.fx_web_poll .text.ps_stopped)
+  }
+  ASSERT(. <= 0x15970, "Waiting for the chip does not fit")
   /* 1.0.1: the payload SDK's own syscall stubs (ktrace .. 0x171d0, before _start) are
    * never called (libc comes through the GOT); dup at 0x163d0 is exported, so it stays. */
   . = 0x163e0;

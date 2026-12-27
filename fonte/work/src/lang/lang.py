@@ -15,7 +15,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LANGS = ('pt-BR pt-PT en es es-419 fr de it nl ru uk pl cs hu ro el tr ar sv da no fi ja ko '
          'zh-CN zh-TW th vi id').split()
 SAME = re.compile(r'AnyPad|PS5|DualSense|Language|\bPS\b|\bL[123]\b|\bR[123]\b|\bHz\b|\bms\b|\bs\b')
-FONT = set(map(chr, range(0x20, 0x7f))) | set(map(chr, range(0xa0, 0x100))) | set('\u2013\u2014\u2026')
 
 
 def neutral(t):
@@ -204,11 +203,8 @@ def main():
             elif marks(k, d[k]) != marks(k, base[k]):
                 bad.append('%s: %s: values differ: %s' % (code, k, d[k]))
         bad += ['%s: %s is not in pt-BR.txt' % (code, k) for k in d if k not in base]
-        got = ''.join(d.values())
         w = [(key(base[k]), d[k]) for k in base if k[0] != 'n' and k in d and d[k] != base[k]]
         js = 'APL={' + ','.join('%s:"%s"' % (h if h[0].isalpha() else '"' + h + '"', t.replace('\\', '\\\\').replace('"', '\\"')) for h, t in w) + '}'
-        if set(got) - FONT - set('\u201c\u201d\u201e\u25b3\u2713'):
-            js += ';APF=1'
         files[code] = js.encode()
     if bad:
         print('\n'.join(bad))

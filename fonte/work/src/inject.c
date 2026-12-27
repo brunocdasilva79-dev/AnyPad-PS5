@@ -1310,24 +1310,22 @@ void fx_le_meta(void *h, const unsigned char *ev, int len)
 }
 
 /* 3. The USB pump. With nothing to read, fix6's op_pump slept 1 ms before looking
- *    again, so a report could wait up to 1 ms in the chip's buffer. While pads are
- *    sending (any report in about the last second), look every 0.25 ms. */
+ *    again, so a report could wait up to 1 ms in the chip's buffer; fix17 made it 0.25 ms
+ *    while pads are sending. 1.0.3: the chip itself ends the wait (see fx_pump_sleep). */
 extern int (*const got_usleep)(unsigned) HIDDEN;
 #define PUMP_FAST_US  250
 #define PUMP_SLOW_US  1000
-#define PUMP_FAST_N   4000                  /* short waits after the last report */
-static int g_pump_fast;
-static void out_flush(long t);
+#define SENDING_US    1000000L          /* a pad is sending: a report within the last second */
+static long g_rep_t;                    /* us: the last report handed to the PS5 (0: none yet) */
 
-void fx_pump_sleep(void)
+/* 1.0.3: one loop does everything, and a report that came while it was busy with something
+ * slow (the PS5's log, the page, AnyPad's own log file: 0.5 to 2 ms each) had to wait. A
+ * pad that plays sends every 4 or 5 ms, so slow work has its turn right after a report was
+ * handed over, when the next one is still far. late: it has waited long enough. */
+static int calm(long t, int late)
 {
-    out_flush(now_us());                    /* a held state goes out when its time comes */
-    if (g_pump_fast > 0) {
-        g_pump_fast--;
-        got_usleep(PUMP_FAST_US);
-    } else {
-        got_usleep(PUMP_SLOW_US);
-    }
+    long d = t - g_rep_t;
+    return late || d < 1500 || d > 30000;
 }
 
 /* ---- fix19: the aim kept going for 50-70 ms after the stick was let go ---------
@@ -1388,6 +1386,8 @@ typedef struct {
     int      moving;                     /* right stick in the last delivered report */
     uint32_t b_sent;                    /* buttons of the last state sent */
     long     t_arr, t_sent;             /* us: when the waiting state came; the last send */
+    long     t_next;                    /* 1.0.3: us: the next state may go from here on */
+    long     t_due;                     /* us: the waiting state goes at this time at the latest */
 } out_slot;
 
 typedef struct {
@@ -1408,6 +1408,14 @@ typedef struct {
     int      exits;                     /* Exit Sniff sent on this link (at most 20) */
     unsigned qos_lat;                   /* us, as granted */
 } tune_slot;
+
+/* 1.0.3: what makes a report late, counted for a minute (one line in the log) */
+static struct {
+    unsigned waits, sig;                /* waits for the chip; ended by its signal */
+    unsigned held, over;                /* states held back; times the loop was away for over 1 ms */
+    unsigned gaps;                      /* reports that came after twice the usual time: one was lost */
+    long away, late, gap;               /* us, the longest: away from the chip; a wait that ended late; between reports */
+} g_mn;
 
 static out_slot  g_out[PREC_SLOTS];
 static diag_slot g_diag[PREC_SLOTS];
@@ -1451,15 +1459,28 @@ static void diag_arrive(diag_slot *d, long t)
     d->n++;
 }
 
+/* 1.0.3: the limit counts on average. Up to 1.0.2 a report that came a little early (the
+ * radio: 3 ms after one, 5 ms after the next) waited until the 4 ms were full.
+ * What the pad sends, in % of what the limit lets through:
+ *  - up to 110: one state in advance, so an early report goes at once. A pad of the same
+ *    rate as the limit is a little too fast now and then; that report is left out (the next
+ *    is 4 ms away and goes at once) instead of making all that follow it wait;
+ *  - above: the newest state, each time the limit lets one through, so nothing piles up. */
+static long out_rate(int slot, long gap) { return g_prec[slot].hz * gap / 10000; }
+
 static void out_send(int slot, out_slot *o, long t)
 {
     diag_slot *d = &g_diag[slot];
-    long t1, v;
+    long t1, v, gap = send_gap();
 
     o->has = 0;
     o->b_sent = o->c.ps.buttons;
     o->moving = o->c.ps.rx != 128 || o->c.ps.ry != 128;
     o->t_sent = t;
+    v = out_rate(slot, gap) < 110 ? t - gap : t;    /* one state in advance (see out_rate) */
+    if (o->t_next > v) v = o->t_next;
+    v += gap;
+    o->t_next = v < t + gap ? v : t + gap;
     fx6_vpad_update(slot, &o->c.ps);
     t1 = now_us();
     d->ns++;
@@ -1488,7 +1509,7 @@ static __attribute__((noinline)) void fine_curve(pad_state *p)
 static void out_put(int slot, const pad_state *ps, long t)
 {
     out_slot *o = &g_out[slot];
-    int gap = send_gap(), i;
+    int i;
 
     if (o->has) g_diag[slot].nr++;      /* the one waiting is replaced: never sent */
     for (i = 0; i < 0x2c; i++) o->c.raw[i] = ((const uint8_t *)ps)[i];
@@ -1497,9 +1518,15 @@ static void out_put(int slot, const pad_state *ps, long t)
     if (g_send == FINE) fine_curve(&o->c.ps);
     /* Prioritize one release, not every centred reading. A later flush must
      * never replay a superseded off-centre value. */
-    if (ps->buttons != o->b_sent || t - o->t_sent >= gap ||
-        (g_send >= QUICK && o->moving && ps->rx == 128 && ps->ry == 128))
+    if (ps->buttons != o->b_sent || t >= o->t_next ||
+        (g_send >= QUICK && o->moving && ps->rx == 128 && ps->ry == 128)) {
         out_send(slot, o, t);
+    } else {
+        long gap = send_gap(), r = out_rate(slot, gap);
+
+        o->t_due = r >= 90 && r < 110 ? t + gap + gap / 4 : o->t_next;
+        g_mn.held++;
+    }
 }
 
 /* 1.0.2: a lone Create/Options whose time comes between two reports: the pad's last
@@ -1517,14 +1544,113 @@ static void tp_tick(int s, long t)
     out_send(s, o, t);
 }
 
-static void out_flush(long t)
+/* Sends every held state whose time has come; returns the us until the next one's. */
+static long out_flush(long t)
 {
-    int s, gap = send_gap();
+    long next = PUMP_SLOW_US, d;
+    int s;
 
     for (s = 0; s < PREC_SLOTS; s++) {
         tp_tick(s, t);
-        if (g_out[s].has && t - g_out[s].t_sent >= gap) out_send(s, &g_out[s], t);
+        if (!g_out[s].has) continue;
+        d = g_out[s].t_due - t;
+        if (d <= 0) out_send(s, &g_out[s], t);
+        else if (d < next) next = d;
     }
+    return next;
+}
+
+/* ---- 1.0.3: the wait ends when the chip has something ------------------------------
+ *
+ * The kernel wakes whoever waits with select() on the chip's USB device the moment one of
+ * its transfers ends (FreeBSD's usb_poll for USB-FS). So a report is read as soon as it is
+ * there, not at the next look. How a PS5 does it is written nowhere, so select() has to
+ * prove itself: until then a wait is as short as before, and if the signal comes with
+ * nothing to read, does not come, or select() is refused, AnyPad looks every 0.25 ms. */
+extern long fx6_syscall(long number, long a, long b, long c, long d, long e) HIDDEN;
+extern uint8_t fx6_g_ctx[] HIDDEN;      /* usb_ctx; its first field is the device's descriptor */
+#define SYS_SELECT 93
+#define SEL_PROVEN 20
+#define SEL_BAD    50
+static int g_sel;                       /* -1: not usable; else waits the chip ended (up to SEL_PROVEN) */
+static int g_sel_idle;                  /* signals in a row with nothing to read */
+static int g_sel_miss;                  /* arrivals the wait slept through, less those it caught */
+static int g_sel_last;                  /* the last wait: 1 ended by the chip, 2 ran out, 0 counted */
+static long g_look_t;                   /* us: the last look at the chip (0: none) */
+
+static void sel_off(const char *why, long v)
+{
+    g_sel = -1;
+    log_line("usb: 1.0.3 no wait for the chip's signal (%s, %ld): looking every %d us", why, v, PUMP_FAST_US);
+}
+
+/* 1: it waited; 0: the caller has to */
+static int chip_wait(long us)
+{
+    int fd = *(int *)fx6_g_ctx, i, n;
+    uint64_t set[4] = { 0, 0, 0, 0 }, bit;      /* to read, to write: 128 descriptors each */
+    long tv[2], r;
+
+    if (g_sel < 0 || fd < 0 || fd > 127) return 0;
+    i = fd >> 6;
+    set[i] = set[i + 2] = bit = 1ull << (fd & 63);
+    tv[0] = 0;
+    tv[1] = us;
+    r = fx6_syscall(SYS_SELECT, fd + 1, (long)set, (long)(set + 2), 0, (long)tv);
+    n = !!(set[i] & bit) + !!(set[i + 2] & bit);
+    if (r == 0) {
+        g_sel_last = 2;
+        g_sel_idle = 0;
+    } else if (r == n && r < 3) {       /* an error is an errno, with both sets as they were */
+        g_sel_last = 1;
+        g_mn.sig++;
+        if (++g_sel_idle > 200) sel_off("always on", r);
+    } else if (r != 4) {                /* EINTR: AnyPad was asked to stop */
+        sel_off("errno", r);
+        return 0;
+    }
+    return 1;
+}
+
+/* something was read: did the wait end because of it? */
+static void arrived(void)
+{
+    if (g_sel_last == 1) {
+        g_sel_idle = 0;
+        if (g_sel_miss) g_sel_miss--;
+        if (g_sel >= 0 && g_sel < SEL_PROVEN && ++g_sel == SEL_PROVEN)
+            log_line("usb: 1.0.3 the chip's signal ends the wait");
+    } else if (g_sel_last == 2 && g_sel >= 0 && ++g_sel_miss > SEL_BAD) {
+        sel_off("missed", g_sel_miss);
+    }
+    g_sel_last = 0;
+}
+
+/* the chip is looked at now: how long was the loop away? */
+static void look(long t)
+{
+    long d = t - g_look_t;
+
+    if (g_look_t && t - g_rep_t < SENDING_US) {
+        if (d > g_mn.away) g_mn.away = d;
+        if (d > 1000) g_mn.over++;
+    }
+    g_look_t = t;
+}
+
+/* in place of op_pump's usleep(1000) */
+void fx_pump_sleep(void)
+{
+    long t = now_us(), us, next = out_flush(t), end;    /* a held state goes out when its time comes */
+
+    look(t);
+    us = t - g_rep_t < SENDING_US && g_sel < SEL_PROVEN ? PUMP_FAST_US : PUMP_SLOW_US;
+    if (next < us) us = next;
+    if (!chip_wait(us)) got_usleep((unsigned)us);
+    end = now_us();
+    g_mn.waits++;
+    if (end - t - us > g_mn.late) g_mn.late = end - t - us;
+    g_look_t = end;
 }
 
 static uint8_t *link_at(uint8_t *h, int s) { return h + LINK_BASE + (long)s * LINK_SIZE; }
@@ -1851,6 +1977,10 @@ static int g_ec_own, g_ec_false;
 static long g_ec_at[2], g_ec_busy, g_ec_own_t;
 static int window_open(int reason);
 static int lost_step(int hd, int reason, long t);
+/* 1.0.3: the PS5 no longer reads its controllers' data (see ps_stopped) */
+static int g_ps_dead;
+static long g_acl_t;                    /* ms: AnyPad's data reads began (0: looked at already) */
+static int g_acl_n;                     /* packets of the PS5's that were waiting for them */
 
 #define OP_READ_RSSI 0x1405
 int fx_op_cmd(void *ctx, unsigned op, const void *p, int len);
@@ -1894,7 +2024,6 @@ int fx_op_cmd(void *ctx, unsigned op, const void *p, int len);
 #define CTX_DD_OK   0x340bc             /* usb_ctx: the device descriptor was read */
 #define UCR_RT      13                  /* usb_ctl_request: ucr_request.bmRequestType */
 
-extern uint8_t fx6_g_ctx[] HIDDEN;
 extern void fx6_op_diag(void *ctx) HIDDEN;
 
 static int g_fn_set, g_fn_known;        /* btfunc: 0 automatic, 1 the first function, 2 the second */
@@ -1911,6 +2040,7 @@ static void reset_transport(void)
 {
     memset(g_rep_last, 0, sizeof g_rep_last);
     g_y_until = g_last_command = g_stop_check = g_recheck = 0;
+    g_acl_t = g_look_t = 0;
     g_wait_report = 0;
     g_resume_until = g_auto_after = 0;
     g_off_t = g_add_t = g_setup_t = 0;
@@ -1932,12 +2062,15 @@ static void reset_transport(void)
     }
 }
 
+static void first_open(void);
+
 void fx_pick_fn(uint8_t *f, int n)
 {
     const char *why = "automatic";
     int k = 0, i;
     uint8_t t;
 
+    first_open();
     reset_transport();
     if (!g_fn_known) { g_fn_set = read_num(FUNC_FILE, 2); g_fn_known = 1; }
     g_fn_n = n;
@@ -2113,6 +2246,10 @@ static void give_back(uint8_t *c, int ctx_n, int n, int first, int len)
     int i;
 
     *(int *)(c + ctx_n) = n;
+    if (ctx_n == CTX_NACL) {
+        g_acl_t = now_ms();
+        g_acl_n = 0;
+    }
     if (*(int *)(c + CTX_DEAD)) return;
     for (i = 0; i < n; i++)
         if (!c[CTX_BUSY + first + i]) fx6_xfer_start(c, first + i, len);
@@ -2212,7 +2349,7 @@ static void yield_start(uint8_t *h, unsigned code, int guard)
     int st, n;
 
     yld_known();
-    if (g_yld || g_y_until || !c || (st = own_state(h)) == 2) return;
+    if (g_yld || g_y_until || !c || (g_ps_dead && !guard) || (st = own_state(h)) == 2) return;
     n = *(int *)(c + CTX_NEV);
     if (n <= 0 || n > N_EVENT_RD) return;
     g_guard = guard;
@@ -2369,6 +2506,7 @@ int fx_op_next_event(void *ctx, uint8_t *out, int max)
         return 6;
     }
     n = fx6_op_next_event(ctx, out, max);
+    if (n > 0) arrived();
     if (n >= 2) sys_event(out, n);
     return n;
 }
@@ -2422,6 +2560,7 @@ static int window_signal(const uint8_t *p, int n)
 }
 
 static void channel_closed(unsigned hd, long t);
+static void ps_stopped(void);
 
 static void sys_acl(const uint8_t *p, int n, unsigned hd)
 {
@@ -2434,6 +2573,10 @@ static void sys_acl(const uint8_t *p, int n, unsigned hd)
     for (i = 8; i < 16; i++) v = v << 8 | (i < n ? p[i] : 0);
     if (sys_line_ok(t))
         log_line("bt system ACL: handle %#05x pb %u, %d bytes, channel %#06x: %016lx", hd, p[1] >> 4 & 3u, n, cid, v);
+    if (g_acl_t) {                      /* was it waiting? (see ps_stopped) */
+        if (t - g_acl_t > 5 || (!g_acl_n && cid != 1)) g_acl_t = 0;
+        else if (++g_acl_n > 1) ps_stopped();
+    }
     if (cid != 1 || !(i = window_signal(p, n))) return;
     if (i == WINDOW_CLOSE) {
         channel_closed(hd, t);
@@ -2450,6 +2593,7 @@ int fx_op_next_acl(void *ctx, uint8_t *out, int max)
     int n = fx6_op_next_acl(ctx, out, max), s;
     unsigned hd;
 
+    if (n > 0) arrived();
     if (n >= 4 && fx6_g_host) {
         hd = le16v(out) & 0xfff;
         s = link_slot(fx6_g_host, (int)hd, 0);
@@ -2551,14 +2695,24 @@ extern const char k_lang_js[] HIDDEN, k_notices[] HIDDEN;
 extern const char fx6_text[] HIDDEN;    /* the first of fix6's own notices */
 extern void fx6_notify(const char *fmt, ...) HIDDEN;
 
-/* fix6's notices, in the order of notes.bin (from fx6_text on); the last one is AnyPad's own. */
-static const uint16_t k_notice_at[NOTES_N - 1] = {
+/* fix6's notices, in the order of notes.bin (from fx6_text on); the last two are AnyPad's own. */
+static const uint16_t k_notice_at[NOTES_N - 2] = {
     0x0000, 0x04a9, 0x04eb, 0x0708, 0x0f35, 0x0f6b, 0x1520, 0x1aba,
     0x2272, 0x22a3, 0x293f, 0x2eef, 0x3284, 0x32d7, 0x32f9
 };
-enum { NOTICE_AGAIN = NOTES_N - 1 };      /* "press the DualSense's PS button again" */
+/* "press the DualSense's PS button again"; "the PS5's Bluetooth stopped, restart the PS5" */
+enum { NOTICE_AGAIN = NOTES_N - 2, NOTICE_STOPPED };
 
 static int g_lang, g_lang_known;        /* row of k_lang */
+
+/* 1.0.3: the page's letters and backgrounds, /visual/<file>, packed by src/visual/visual.py. */
+#include "visual.h"
+__asm__(".pushsection .rodata.visual,\"a\",@progbits\n"
+        ".hidden k_visual_bin\n"
+        ".globl k_visual_bin\n"
+        "k_visual_bin: .incbin \"visual.bin\"\n"
+        ".popsection\n");
+extern const char k_visual_bin[] HIDDEN;
 
 /* The row of the code that s holds before `end`, -1: none. */
 static int lang_row(const char *s, const char *end)
@@ -2603,7 +2757,7 @@ const char *fx_notice(const char *fmt)
 {
     int i;
 
-    for (i = 0; i < NOTES_N - 1; i++)
+    for (i = 0; i < NOTES_N - 2; i++)
         if (fmt == fx6_text + k_notice_at[i]) return notice(i);
     return fmt;
 }
@@ -2653,6 +2807,25 @@ __asm__(".pushsection .text.fx_notice_stub,\"ax\",@progbits\n"
 static const uint16_t k_win_ms[9] = { 0, 30000, 3000, 30000, 1500, 2500, 30000, 200, 10000 };
 static const char k_win_name[9][12] = { "", "retry", "early", "page", "turned off", "events", "request", "menu", "again" };
 
+/* 1.0.3: the user's second run of 1.0.2 (4011816): AnyPad had crashed while it closed (see
+ * fx_close), and since then the PS5 read the chip's events but no longer its data. Every
+ * controller that called the PS5 got no answer; two windows of 30 s each gave the chip to a
+ * PS5 that did not use it, and AnyPad's own pads waited all that time.
+ * How it shows: the PS5's read is always there first, so when AnyPad begins to read, a
+ * packet that was already waiting in the chip goes to the PS5. If AnyPad gets it (the first
+ * of a connection, and one more), nobody was reading. Only a restart of the PS5 helps:
+ * the user is told so once, and AnyPad stops handing the chip over and keeps listening.
+ * A controller that the PS5 adds after all takes it back. */
+static void ps_stopped(void)
+{
+    g_acl_t = 0;
+    if (g_ps_dead) return;
+    g_ps_dead = 1;
+    if (g_guard == GUARD_FULL) g_y_until = now_ms();        /* a window is of no use to it */
+    log_line("bt: 1.0.3 data for the PS5 was waiting in the chip: the PS5 no longer reads it and has to be restarted");
+    fx6_notify(notice(NOTICE_STOPPED));
+}
+
 static int window_open(int reason)
 {
     uint8_t *h = fx6_g_host, *c;
@@ -2660,7 +2833,7 @@ static int window_open(int reason)
     int n;
 
     yld_known();
-    if (!g_shared || g_yld || !h || !(c = *(uint8_t **)(h + H_CTX)) || *(int *)(c + CTX_DEAD) ||
+    if (!g_shared || g_yld || !h || (g_ps_dead && reason != WINDOW_PAGE) || !(c = *(uint8_t **)(h + H_CTX)) || *(int *)(c + CTX_DEAD) ||
         g_guard == GUARD_IDLE || own_state(h) == 2) return 0;
     if (g_guard != GUARD_FULL) {
         n = *(int *)(c + CTX_NACL);     /* the data first: what the PS5 waits for comes there */
@@ -2742,6 +2915,7 @@ static void controller_added(uint64_t dev, long t)
 
     g_dw_dev = dev;
     g_add_t = t ? t : 1;
+    g_ps_dead = 0;
     if (g_guard != GUARD_FULL || g_ds_reason == WINDOW_MENU) return;
     if (g_y_until > end || g_ds_reason == WINDOW_EVENTS) {
         g_y_until = end;
@@ -2901,7 +3075,7 @@ static int desired_guard(uint8_t *h, int st, long t, long us)
 {
     if (st == 2 || H_LE_SCANNING(h) || *(int *)(h + 0x7420)) return GUARD_OFF;
     if (!st) {
-        if (t < g_listen_end || !ds4_only(h)) return GUARD_OFF;
+        if (t < g_listen_end || g_ps_dead || !ds4_only(h)) return GUARD_OFF;
         return GUARD_IDLE;
     }
     int quiet = 0;
@@ -2937,7 +3111,7 @@ static void shared_tick(uint8_t *h, uint8_t *c, long t, long us)
         }
         if (g_win_ds4 && st) {
             window_over(t);
-            give_back(c, CTX_NACL, g_y_nacl, N_EVENT_RD, ACL_RD_LEN);
+            if (g_y_nacl) give_back(c, CTX_NACL, g_y_nacl, N_EVENT_RD, ACL_RD_LEN);
             g_y_nacl = 0;
             g_guard = GUARD_DS4;
             g_y_until = -1;
@@ -2989,6 +3163,10 @@ static void shared_tick(uint8_t *h, uint8_t *c, long t, long us)
     if (g_guard) verify_stopped(c, t);
 }
 
+#define CTX_ACL_IN  0x3418c             /* usb_ctx: ACL packets read so far */
+#define CTX_FIRST   0x34310             /* usb_ctx: the first transfer that ended */
+#define CTX_FIRST_B 0x3431c             /* usb_ctx: ... and its first bytes */
+
 /* after each pump: the pause's end, and once a minute a sum of what came */
 static void sys_tick(uint8_t *h, long us)
 {
@@ -2998,7 +3176,12 @@ static void sys_tick(uint8_t *h, long us)
 
     if (!g_fn_good && g_fn_pick) {      /* fix23: Bluetooth is up on the function picked: it stays */
         g_fn_good = g_fn_pick;
-        if (c) fx6_op_diag(c);
+        if (c) {
+            fx6_op_diag(c);
+            /* data on the signalling channel before the answer to AnyPad's first command */
+            if (g_shared && *(int *)(c + CTX_FIRST) >= N_EVENT_RD && *(int *)(c + CTX_ACL_IN) > 1 &&
+                le16v(c + CTX_FIRST_B + 6) == 1) ps_stopped();
+        }
     }
     if (g_shared && c && !*(int *)(c + CTX_DEAD)) {
         yld_known();
@@ -3030,6 +3213,11 @@ static void sys_tick(uint8_t *h, long us)
                      g_rep_basic, g_rep_full, g_rep_gap);
             g_rep_basic = g_rep_full = g_rep_gap = 0;
         }
+        if (us - g_rep_t < SENDING_US)
+            log_line("bt: 1.0.3 a minute: %u waits, %u ended by the chip, the longest %ld us late; away from the chip "
+                     "%ld us at most, %u times over 1 ms; %u states held back; %u reports lost on the way, the longest "
+                     "gap %ld us", g_mn.waits, g_mn.sig, g_mn.late, g_mn.away, g_mn.over, g_mn.held, g_mn.gaps, g_mn.gap);
+        memset(&g_mn, 0, sizeof g_mn);
         if (g_sys_ev + g_sys_acl != g_sum_seen) {
             g_sum_seen = g_sys_ev + g_sys_acl;
             log_line("bt system, a minute's sum: %u events (connection %u, request %u, disconnection %u, "
@@ -3047,10 +3235,44 @@ static void sys_tick(uint8_t *h, long us)
  * get their commands (not during a pause). */
 extern void fx6_pump(void *h, int wait_ms) HIDDEN;
 
+/* 1.0.3: AnyPad's log file. log_line wrote every line to the disk at once, 0.5 to 1 ms each,
+ * thirty in a row when a controller connects. While a pad is sending the lines are kept
+ * and written together at a calm moment, 20 ms later at most. */
+extern int (*const got_fflush)(FILE *) HIDDEN;
+extern FILE *fx6_g_log HIDDEN;          /* log_line's file; it changes when the log starts over */
+static long g_log_due;                  /* us: lines are waiting since then (0: none) */
+
+int fx_log_flush(FILE *f)
+{
+    long t = now_us();
+
+    if (t - g_rep_t < 30000) {
+        if (!g_log_due) g_log_due = t;
+        return 0;
+    }
+    g_log_due = 0;
+    return got_fflush(f);
+}
+
+/* web_poll, from main's loop and from the end of every pump: the page's requests as well. */
+extern void fx6_web_poll(void *w) HIDDEN;
+
+void fx_web_poll(void *w)
+{
+    static long last;
+    long t = now_us();
+
+    if (!calm(t, t - last > 10000)) return;
+    last = t;
+    fx6_web_poll(w);
+}
+
 void fx_pump(void *h, int wait_ms)
 {
-    long t;
+    long t = now_us();
 
+    look(t);
+    g_sel_last = 0;                     /* what the first look finds came while the loop was away */
     fx6_pump(h, wait_ms);
     t = now_us();
     out_flush(t);
@@ -3058,6 +3280,10 @@ void fx_pump(void *h, int wait_ms)
     sys_tick((uint8_t *)h, t);
     quiet_ds4((uint8_t *)h, t);
     if (!g_y_until && (!g_recheck || g_yld)) tune_tick((uint8_t *)h, t);
+    if (g_log_due && calm(t, t - g_log_due > 20000)) {
+        g_log_due = 0;
+        if (fx6_g_log) got_fflush(fx6_g_log);
+    }
 }
 
 static int api_link(int slot, char *out, int size)
@@ -3089,7 +3315,13 @@ void fx_on_state(void *ud, int slot, const pad_state *st)
         log_line("bt: 1.0 DS4 input after window %u, slot %d, delay %ld ms",
                  g_ds_n, slot, now_ms() - (g_resume_until - RESUME_GRACE_MS));
     }
-    g_pump_fast = PUMP_FAST_N;
+    if (slot >= 0 && slot < PREC_SLOTS && g_prec[slot].t_last) {
+        long d = t - g_prec[slot].t_last, usual = g_prec[slot].iavg;
+
+        if (d < SENDING_US && d > g_mn.gap) g_mn.gap = d;
+        if (usual > 0 && d * 5 > usual * 8 && d * 5 < usual * 13) g_mn.gaps++;    /* 1.6 to 2.6 times */
+    }
+    g_rep_t = t;
     fx_prec_record(slot, st, t);
     rumble_tick(t);
     st_load();
@@ -3139,6 +3371,119 @@ void fx_vpad_remove(int slot)
         p->hz = p->iavg = p->rmin = p->rmax = p->same = 0;
     }
     fx6_vpad_remove(slot);
+}
+
+/* ---- 1.0.3: AnyPad ends without harm -------------------------------------------------
+ *
+ * The logs of fix22..1.0.2 all begin with "stale lock, taking it over": AnyPad never came to
+ * its end. main frees the web page's server first and closes Bluetooth after it; with a pad
+ * connected host_close waits for the chip to say that the link is gone, and while it waits
+ * it serves the page: memory that is no longer there. AnyPad crashed every time it was
+ * closed with a pad connected (from the page, by rest mode or by a signal).
+ *  - A dead process leaves its 60 reads to the kernel, which takes them back one by one from
+ *    the endpoints the PS5 reads too. After that the PS5 no longer read its controllers' data
+ *    (see ps_stopped): neither the DualSense nor AnyPad's pads came back until a restart.
+ *  - The virtual pads, the lock and the PS5's credentials stayed as they were.
+ * Now main closes Bluetooth first (assemble.py swaps the two calls), the reads are taken
+ * back in one go as a window does it (which never harmed the PS5) before the device is
+ * closed, and if AnyPad crashes for any other reason, the chip is given back all the same. */
+extern void fx6_host_close(void *h) HIDDEN;
+extern void fx6_op_close(void *ctx) HIDDEN;
+extern int fx6_reap(void *ctx) HIDDEN;
+extern void (*(*const got_signal)(int, void (*)(int)))(int) HIDDEN;
+extern int (*const got_open)(const char *, int, ...) HIDDEN;
+#define N_XFER 62                       /* 40 for events, 20 for data, 2 to send */
+
+/* main's call to host_close, in web_stop's old place; g_web is still served meanwhile */
+void fx_close(uint8_t *h)
+{
+    int s;
+
+    g_yld = g_yld_known = 1;            /* no window and no guard from here on */
+    fx6_host_close(h);
+    fx6_g_host = 0;
+    for (s = 0; s < PREC_SLOTS; s++) fx_vpad_remove(s);     /* a pad whose goodbye never came */
+}
+
+/* the ops table's close: AnyPad ends, or opens the chip again */
+void fx_op_close(uint8_t *c)
+{
+    int i, n = 0;
+
+    if (*(int *)c >= 0 && !*(int *)(c + CTX_DEAD)) {
+        *(int *)(c + CTX_NEV) = *(int *)(c + CTX_NACL) = 0;
+        stop_reads(c, N_EVENT_RD, 20);
+        stop_reads(c, 0, N_EVENT_RD);
+        for (i = 0; (n = pending_reads(c, N_XFER)) != 0 && i < 30; i++) {
+            got_usleep(5000);
+            fx6_reap(c);
+        }
+        if (g_shared && g_fn_good) fx6_op_cmd(c, 0x1009, 0, 0);     /* Read BD_ADDR: as after g_kick */
+        log_line("usb: 1.0.3 the chip goes back to the PS5, %d of AnyPad's reads left", n);
+    }
+    fx6_op_close(c);
+}
+
+/* A crash: first the chip, then what is known about it. Nothing here may wait for a lock
+ * that the crash left closed: whatever happens, the process is gone after half a second. */
+#ifndef LOG_FILE
+#define LOG_FILE "/data/anypad/anypad.log"
+#endif
+void fx_crash(int sig)
+{
+    static int again;
+    static const long timer[4] = { 0, 0, 0, 500000 };
+    uint8_t *c = fx6_g_ctx, i;
+    uintptr_t base = (uintptr_t)fx6_now_ms, v;      /* it stands at the image's first byte */
+    char m[200];
+    const uintptr_t *sp = __builtin_frame_address(0);
+    int n, k, j;
+
+    if (again++) fx6_syscall(1 /* exit */, 1, 0, 0, 0, 0);
+    fx6_syscall(83 /* setitimer */, 0, (long)timer, 0, 0, 0);
+    if (*(int *)c > 0 && !*(int *)(c + CTX_DEAD)) {
+        for (i = N_XFER; i-- > 0;)
+            if (c[CTX_BUSY + i]) got_ioctl(*(int *)c, FS_STOP, &i);
+        got_usleep(60000);
+        fx6_op_close(c);
+    }
+    if (fx6_g_log) got_fflush(fx6_g_log);
+    k = got_open(LOG_FILE, 9 /* O_WRONLY | O_APPEND */);
+    n = snprintf(m, sizeof m, "[%8ld] 1.0.3 crashed: signal %d, code on the stack:", now_ms(), sig);
+    fx6_syscall(4 /* write */, k, (long)m, n, 0, 0);
+    /* the registers the signal saved and the callers' return addresses lie above this frame */
+    for (n = 0, j = 2; j < 700 && n < (int)sizeof m - 8; j++) {
+        v = sp[j] - base;
+        if (v - 1 < 0x23fff) n += snprintf(m + n, 8, " %x", (unsigned)v);
+    }
+    m[n++] = '\n';
+    fx6_syscall(4, k, (long)m, n, 0, 0);
+    for (k = 0; k < PREC_SLOTS; k++) fx6_vpad_remove(k);
+    fx6_syscall(1, 1, 0, 0, 0, 0);
+}
+
+/* once, before the chip is opened: the crash handler, and AnyPad's place in the line for the
+ * processor. A thread of the class most of the PS5's threads have (FIFO, 700 unless it says
+ * otherwise; smaller is more urgent) waits for one that is busy; AnyPad needs it for some
+ * 20 us per report and moves up. Any other class is only written down. */
+static void first_open(void)
+{
+    static const uint8_t k_sig[] = { 4, 6, 8, 10, 11, 12 };     /* ILL ABRT FPE BUS SEGV SYS */
+    static int done;
+    uint16_t rp[2] = { 0xffff, 0xffff }, up[2];
+    long r, s = -1;
+    unsigned i;
+
+    if (done) return;
+    done = 1;
+    for (i = 0; i < sizeof k_sig; i++) got_signal(k_sig[i], fx_crash);
+    r = fx6_syscall(466 /* rtprio_thread */, 0 /* look */, 0, (long)rp, 0, 0);
+    if (!r && (rp[0] == 2 || rp[0] == 10) && rp[1] > 500) {
+        up[0] = rp[0];
+        up[1] = 500;
+        s = fx6_syscall(466, 1 /* set */, 0, (long)up, 0, 0);
+    }
+    log_line("cpu: 1.0.3 class %u, priority %u (%ld)%s", rp[0], rp[1], r, s < 0 ? "" : s ? ", not raised" : ", now 500");
 }
 
 /* ---- who uses the pad: /data/anypad/bind_user -------------------------------
@@ -3300,6 +3645,17 @@ static void api_note(void *client, const char *ctype, const char *q)
     fx6_respond(client, 200, ctype, "{\"ok\":1}", 8);
 }
 
+static __attribute__((noinline)) int web_visual(void *client, const char *name)
+{
+    int i = 0;
+
+    while (i < VISUAL_N && strcmp(name, k_visual[i].name)) i++;
+    if (i == VISUAL_N) return 0;
+    fx6_respond(client, 200, i < VISUAL_PICTURES ? "image/jpeg" : "font/woff",
+                k_visual_bin + k_visual[i].off, k_visual[i].len);
+    return 1;
+}
+
 void fx_route(void *client, int status, const char *ctype, const char *body, long len, char *frame)
 {
     const char *path = frame - 0x1d0, *method = frame - 0x48;
@@ -3314,6 +3670,7 @@ void fx_route(void *client, int status, const char *ctype, const char *body, lon
             return;
         }
     }
+    if (get && strncmp(path, "/visual/", 8) == 0 && web_visual(client, path + 8)) return;
     if ((get && strcmp(path, "/api/lang") == 0) || (post && strncmp(path, "/api/lang?v=", 12) == 0)) {
         api_lang(client, ctype, path[9] ? path + 12 : 0);
         return;
@@ -3856,7 +4213,10 @@ static void dw_tick(const uint8_t *c)
             if (every < DW_FAST_US) every = DW_FAST_US;
             if (every > 100000) every = 100000;
         }
-        if (t - g_dw_t < every) return;
+        /* 1.0.3: right after a report if one is near: up to a quarter early, 2.5 ms late (what
+         * the PS5 does with its controller cannot wait longer). No pad sends during a window. */
+        if (t - g_dw_t < every - (t - g_rep_t < 1500 ? every / 4 : 0)) return;
+        if (g_guard != GUARD_FULL && !calm(t, t - g_dw_t > every + 2500)) return;
     }
     every = g_kl_learn;                 /* the first look? */
     kl_msgbuf_scan();

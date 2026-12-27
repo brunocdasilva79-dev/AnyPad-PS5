@@ -9,6 +9,7 @@ async function run(browser,width,height,mobile){
  const mocks={state,btsys:model,btfunc:{btfunc:2},bind:{mode:'auto'},send:{send:2},ds4rate:{ds4:8},touchpad:{tp:0},btlink:{btlink:0},sticks:{st:[0,0,100,0,0,100]}};
  const server=http.createServer((q,r)=>{
    if(q.url==='/')return q.socket.end(page);
+   if(q.url.startsWith('/visual/')&&fs.existsSync('src'+q.url)){r.writeHead(200,{'Content-Type':q.url.endsWith('jpg')?'image/jpeg':'font/woff'});return r.end(fs.readFileSync('src'+q.url))}
    if(q.url.startsWith('/idiomas/')){r.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});return r.end(fs.existsSync('build/lang'+q.url.slice(8))?fs.readFileSync('build/lang'+q.url.slice(8)):'')}
    let which=q.url.split('?')[0].split('/').at(-1);
    if(q.method==='POST'&&which!=='note'){

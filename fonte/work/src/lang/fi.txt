@@ -252,3 +252,4 @@ n13|AnyPad: Bluetooth ei vastaa.
 n14|AnyPad: ohjain %d ei ole enää yhteydessä.
 n15|AnyPad: Bluetooth-yhteys katkesi.
 n16|AnyPad: paina DualSensen PS-painiketta uudelleen.
+n17|AnyPad: PS5:n Bluetooth lakkasi toimimasta. Käynnistä PS5 uudelleen.

@@ -211,3 +211,20 @@ int (*const got_ioctl)(int, unsigned long, ...) = fake_ioctl;
 uint8_t fx6_g_ctx[0x34330] __attribute__((aligned(16)));
 int g_ndiag; void *g_diag_ctx;
 void fx6_op_diag(void *ctx) { g_ndiag++; g_diag_ctx = ctx; }
+/* 1.0.3: the raw system call, the end of the program and its log file */
+long (*g_sys_hook)(long, long, long, long, long, long);
+int g_nsys;
+long fx6_syscall(long n, long a, long b, long c, long d, long e) { g_nsys++; return g_sys_hook ? g_sys_hook(n, a, b, c, d, e) : 78; }
+int g_nhclose, g_nopclose, g_nreap, g_nwebpoll, g_nflush;
+int (*g_reap_hook)(void *);
+void (*g_hclose_hook)(void *);
+void fx6_host_close(void *h) { g_nhclose++; if (g_hclose_hook) g_hclose_hook(h); }
+void fx6_op_close(void *ctx) { (void)ctx; g_nopclose++; }
+int fx6_reap(void *ctx) { g_nreap++; return g_reap_hook ? g_reap_hook(ctx) : 0; }
+void fx6_web_poll(void *w) { (void)w; g_nwebpoll++; }
+FILE *fx6_g_log;
+static int fake_fflush(FILE *f) { (void)f; g_nflush++; return 0; }
+int (*const got_fflush)(FILE *) = fake_fflush;
+void (*g_sig[32])(int);
+static void (*fake_signal(int s, void (*h)(int)))(int) { g_sig[s & 31] = h; return 0; }
+void (*(*const got_signal)(int, void (*)(int)))(int) = fake_signal;

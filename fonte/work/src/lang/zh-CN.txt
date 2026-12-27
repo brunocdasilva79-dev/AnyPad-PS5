@@ -252,3 +252,4 @@ n13|AnyPad：蓝牙没有响应。
 n14|AnyPad：手柄 %d 已断开。
 n15|AnyPad：蓝牙连接已断开。
 n16|AnyPad：请再按一次 DualSense 的 PS 键。
+n17|AnyPad：PS5 的蓝牙已停止工作。请重新启动 PS5。

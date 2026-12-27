@@ -2,10 +2,11 @@
 // opened by a browser. Usage, from fonte/work, after reproduzir.sh (which runs the --http part):
 //   node build/test-elfweb.cjs [--http]        --http: only the requests, no Playwright needed
 const fs=require('fs'),http=require('http'),zlib=require('zlib'),{spawn}=require('child_process'),ONLY=process.argv.includes('--http');
-const ELF='build/AnyPad-PS5-1.0.2.elf',DIR='build/webdir',URL0='http://127.0.0.1:8095',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ELF='build/AnyPad-PS5-1.0.3.elf',DIR='build/webdir',URL0='http://127.0.0.1:8095',sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const UA='Mozilla/5.0 (PlayStation; PlayStation 5/13.60) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 let ok=0,bad=0;const T=(c,n,x)=>{c?ok++:(bad++,console.log('FAIL',n,x===undefined?'':JSON.stringify(x)))};
-const get=(path,o={})=>new Promise((res,rej)=>{const r=http.request(URL0+path,{method:o.m||'GET',headers:o.h||{},agent:false},a=>{const b=[];a.on('data',d=>b.push(d));a.on('end',()=>res({s:a.statusCode,h:a.headers,b:Buffer.concat(b)}))});r.on('error',rej);r.end()});
+let slowest=0;                            // ms: a connection that finds no room in the server's queue waits a second
+const get=(path,o={})=>new Promise((res,rej)=>{const t0=Date.now(),r=http.request(URL0+path,{method:o.m||'GET',headers:o.h||{},agent:false},a=>{const b=[];a.on('data',d=>b.push(d));a.on('end',()=>{slowest=Math.max(slowest,Date.now()-t0);res({s:a.statusCode,h:a.headers,b:Buffer.concat(b)})})});r.on('error',rej);r.end()});
 const saved=()=>{try{return fs.readFileSync(DIR+'/lang','utf8').trim()}catch(e){return ''}};
 (async()=>{
  fs.rmSync(DIR,{recursive:true,force:true});fs.mkdirSync(DIR);
@@ -17,9 +18,17 @@ const saved=()=>{try{return fs.readFileSync(DIR+'/lang','utf8').trim()}catch(e){
   const files=fs.readdirSync('build/lang').filter(f=>f.endsWith('.js'));T(files.length===28,'28 files',files.length);
   for(const f of files){const a=await get('/idiomas/'+f);T(a.s===200&&/^text\/javascript/.test(a.h['content-type'])&&zlib.gunzipSync(a.b).equals(fs.readFileSync('build/lang/'+f)),f,[a.s,a.h['content-type']])}
   for(const p of ['/idiomas/','/idiomas/pt-BR.js','/idiomas/zz.js','/idiomas/en.jsx','/idiomas/EN.js','/idiomas/en','/idiomas/en.js/','/idiomas/'+'a'.repeat(240)+'.js']){const a=await get(p);T(a.s===404,'404 '+p.slice(0,30),a.s)}
+  // the page's letters and backgrounds
+  const looks=fs.readdirSync('src/visual').filter(f=>/\.(woff|jpg)$/.test(f)),same=(f,a)=>a.s===200&&a.h['content-type']===(f.endsWith('jpg')?'image/jpeg':'font/woff')&&!a.h['content-encoding']&&a.b.equals(fs.readFileSync('src/visual/'+f));
+  T(looks.length===8,'8 letters and backgrounds',looks);
+  for(const f of looks){const a=await get('/visual/'+f);T(same(f,a),f,[a.s,a.h['content-type'],a.b.length])}
+  for(const p of ['/visual/','/visual/inter-400','/visual/inter-400.woff/','/visual/Inter-400.woff','/visual/visual.py','/visual','/visual/'+'a'.repeat(240)]){const a=await get(p);T(a.s===404,'404 '+p.slice(0,30),a.s)}
+  T((await get('/visual/inter-400.woff',{m:'POST',h:{'X-AnyPad':'1'}})).s===404,'letters are only read');
+  {const t=Date.now(),q=[...looks,...looks,...looks,...looks];let good=0;const n=q.length;await Promise.all([1,2,3,4,5,6].map(async()=>{let f;while(f=q.pop()){const a=await get('/visual/'+f);good+=same(f,a)}}));
+   T(good===n,'letters and backgrounds, six at a time',good);console.log(`${n} letters and backgrounds, six at a time: ${Date.now()-t} ms`)}
   // six at a time, as a browser asks; then more at once than the server has places for: the refused ones ask again
   {const t=Date.now(),q=files.concat(files,files);let good=0;const n=q.length;await Promise.all([1,2,3,4,5,6].map(async()=>{let f;while(f=q.pop()){const a=await get('/idiomas/'+f);good+=a.s===200&&zlib.gunzipSync(a.b).equals(fs.readFileSync('build/lang/'+f))}}));
-   T(good===n,'six at a time',good);console.log(`${n} files, six at a time: ${Date.now()-t} ms`)}
+   T(good===n,'six at a time',good);T(slowest<900,'nobody waits for a place in the queue',slowest);console.log(`${n} files, six at a time: ${Date.now()-t} ms`)}
   {const t=Date.now();let again=0;const one=async f=>{for(let i=0;i<40;i++){try{const a=await get('/idiomas/'+f);if(a.s===200&&zlib.gunzipSync(a.b).equals(fs.readFileSync('build/lang/'+f)))return 1;if(a.s===200)return 0}catch(e){}again++;await sleep(25)}return 0};
    const r=await Promise.all(files.slice(0,16).map(one));T(r.every(x=>x),'16 requests at once',r.filter(x=>!x).length);console.log(`16 at once: ${Date.now()-t} ms, ${again} asked again`)}
   // the setting
@@ -34,7 +43,8 @@ const saved=()=>{try{return fs.readFileSync(DIR+'/lang','utf8').trim()}catch(e){
    await p.goto(URL0+'/');const got=await p.evaluate(()=>LANG);T(got===want,loc+' opens in '+want,got);
    await sleep(3600);T(saved()===want,loc+': the notices follow the page',saved());
    for(const t of ['pads','prec','conn','sys']){await p.evaluate(t=>show(t),t);await sleep(250)}
-   T(!errs.length,loc+': no page errors',errs);T(!lost.some(u=>/idiomas/.test(u)),loc+': the file loaded',lost);
+   T(!errs.length,loc+': no page errors',errs);T(!lost.some(u=>/idiomas|visual/.test(u)),loc+': the files loaded',lost);
+   T(await p.evaluate(()=>document.fonts.ready.then(()=>[400,600,700].every(w=>[...document.fonts].some(f=>f.family==='AnyUI'&&+f.weight===w&&f.status==='loaded')))),loc+': the page has its letters');
    if(loc==='fr-CA'){await p.evaluate(()=>show('sys'));await p.selectOption('#lang','de');await sleep(1500);T(await p.evaluate(()=>LANG)==='de'&&saved()==='de','the picker changes the page and the notices',saved());
     await p.reload();await sleep(400);T(await p.evaluate(()=>LANG)==='de','the choice stays');await p.evaluate(()=>show('sys'));await p.selectOption('#lang','');await sleep(1500);T(await p.evaluate(()=>LANG)==='fr'&&saved()==='fr','Automatic goes back',saved())}
    await c.close()}

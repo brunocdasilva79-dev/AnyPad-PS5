@@ -1,6 +1,7 @@
 /* 1.0.2, in the built ELF: the language files, the language setting, and fix6's own notify()
  * with the text of every notice in every language. */
 #include "lang.h"
+#include "visual.h"
 
 static struct { int icon, target; char pad[0x25]; char text[0xc03]; } g_sent_note;     /* what the PS5 gets: text at 0x2d */
 static int g_nsent_note, g_note_align;
@@ -58,7 +59,7 @@ static void lang_file(const char *dir, char *out, size_t n)
 static int lang102(const uint8_t *elf, const char *dir)
 {
     /* fix6's notices as its calls give them: address, then d: a number, s: a name, 2: two names */
-    static const struct { uint32_t at; char v; } k[NOTES_N - 1] = {
+    static const struct { uint32_t at; char v; } k[NOTES_N - 2] = {
         { 0x2befa, 0 }, { 0x2c3a3, 'd' }, { 0x2c3e5, 'd' }, { 0x2c602, 'd' }, { 0x2ce2f, 'd' }, { 0x2ce65, 0 },
         { 0x2d41a, 0 }, { 0x2d9b4, 'd' }, { 0x2e16c, 's' }, { 0x2e19d, 's' }, { 0x2e839, 's' }, { 0x2ede9, '2' },
         { 0x2f17e, 0 }, { 0x2f1d1, 'd' }, { 0x2f1f3, 0 } };
@@ -98,6 +99,29 @@ static int lang102(const uint8_t *elf, const char *dir)
     req("POST", "/idiomas/en.js"); bad += g_status != 404;
     CHECK(!bad, "anything else under /idiomas/ is still not found");
 
+    /* 1.0.3: the page's letters and backgrounds, packed by visual.py */
+    char *v = slurp("build/lang/visual.bin", &nz);
+    for (i = bad = 0; v && i < VISUAL_N; i++) {
+        snprintf(path, sizeof path, "/visual/%.19s", k_visual[i].name);
+        g_len = -1;
+        req("GET", path);
+        m = k_visual[i].len;
+        if (g_status != 200 || g_len != m || m > (long)sizeof g_raw || memcmp(g_raw, v + k_visual[i].off, (size_t)m) ||
+            strcmp(g_ctype, strstr(path, ".jpg") ? "image/jpeg" : "font/woff")) {
+            printf("   %s: status %d, %ld bytes, %s\n", path, g_status, g_len, g_ctype);
+            bad++;
+        }
+    }
+    CHECK(v && !bad && VISUAL_N == 8 && k_visual[7].off + k_visual[7].len == nz, "8 letters and backgrounds, each with its own bytes and type");
+    bad = 0;
+    req("GET", "/visual/"); bad += g_status != 404;
+    req("GET", "/visual/inter-400"); bad += g_status != 404;
+    req("GET", "/visual/inter-400.woff?x"); bad += g_status != 404;
+    req("GET", "/visual/../../data/anypad/keys"); bad += g_status != 404;
+    req("POST", "/visual/inter-400.woff"); bad += g_status != 404;
+    CHECK(!bad, "anything else under /visual/ is not found");
+    CHECK(BASE[0xf1d9] == 0xbe && BASE[0xf1da] == 16 && !BASE[0xf1db], "the web server's queue has room for 16 connections");
+
     /* the setting: kept, written only when it changes, a bad code changes nothing */
     req("POST", "/api/lang?v=ja"); lang_file(dir, buf, sizeof buf);
     CHECK(g_status == 200 && !strcmp(g_body, "{\"lang\":\"ja\"}") && !strcmp(buf, "ja\n") && !strcmp(g_log, "web: lang ja"), "POST /api/lang?v=ja: kept in the file");
@@ -122,7 +146,7 @@ static int lang102(const uint8_t *elf, const char *dir)
         const char *t = notes + k_lang[i].notes;
         snprintf(path, sizeof path, "/api/lang?v=%s", k_lang[i].code);
         req("POST", path);
-        for (j = 0; j < NOTES_N - 1; j++, t += strlen(t) + 1) {
+        for (j = 0; j < NOTES_N - 2; j++, t += strlen(t) + 1) {           /* the last two are AnyPad's own */
             const char *fmt = (const char *)BASE + k[j].at;
             memset(&g_sent_note, 0x55, sizeof g_sent_note); g_nsent_note = 0; g_note_align = 0;
 #pragma GCC diagnostic push
@@ -130,7 +154,7 @@ static int lang102(const uint8_t *elf, const char *dir)
 #pragma GCC diagnostic ignored "-Wformat-security"
             if (k[j].v == 'd') { notify(fmt, 1234); snprintf(want, sizeof want, t, 1234); }
             else if (k[j].v == 's') { notify(fmt, "Pad %n 100%"); snprintf(want, sizeof want, t, "Pad %n 100%"); }
-            else if (k[j].v == '2') { notify(fmt, "1.0.2", "http://192.168.0.9:7777"); snprintf(want, sizeof want, t, "1.0.2", "http://192.168.0.9:7777"); }
+            else if (k[j].v == '2') { notify(fmt, "1.0.3", "http://192.168.0.9:7777"); snprintf(want, sizeof want, t, "1.0.3", "http://192.168.0.9:7777"); }
             else { notify(fmt); snprintf(want, sizeof want, t, 0); }
 #pragma GCC diagnostic pop
             if (g_nsent_note != 1 || !g_note_align) bad++;

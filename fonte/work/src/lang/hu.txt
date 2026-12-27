@@ -252,3 +252,4 @@ n13|AnyPad: a Bluetooth nem válaszol.
 n14|AnyPad: a(z) %d. kontroller lecsatlakozott.
 n15|AnyPad: megszakadt a Bluetooth-kapcsolat.
 n16|AnyPad: nyomd meg újra a DualSense PS gombját.
+n17|AnyPad: a PS5 Bluetooth-kapcsolata leállt. Indítsd újra a PS5-öt.
