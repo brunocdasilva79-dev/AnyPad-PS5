@@ -152,7 +152,7 @@ def main():
         old = b'0.7.4-controle-fix23'
         if img[pos:pos+len(old)+1] != old+b'\0':
             die("Version marker error")
-        img[pos:pos+len(old)] = b'v2'.ljust(len(old), b'\0')
+        img[pos:pos+len(old)] = b'v3'.ljust(len(old), b'\0')
 
     bss, ro = sec['.fxbss'], sec['.fxro']
     if (bss['type'] != 8 or bss['addr'] != 0x99a80 or
