@@ -6,24 +6,34 @@ deixar do seu jeito.
 
 Funciona no meu PS5 Slim, firmware 13.60.
 
-> ⚠️ **Atenção com o overlay (o controle ao vivo na tela).** Ele ainda está em teste e eu não recomendo
-> usar. Já travou o meu PS5 e deu kernel panic. Às vezes ele também nem aparece no jogo, só dá erro.
-> Deixa desligado. Se for tentar mesmo assim, desliga os outros overlays e salva o jogo antes.
+> ⚠️ **Overlay (controle ao vivo na tela): em teste, não recomendado.** Numa versão anterior ele já
+> derrubou o meu PS5 com kernel panic. Na v3, no meu PS5 Slim (13.60), o kernel panic não voltou, mas eu
+> ainda não testei em outros cenários. Deixe desligado e salve o jogo antes de ligar.
 
 ## Baixar
 
-A versão mais nova é a [v2](release/AnyPad-PS5-v2.elf), que ainda está em teste. Se você quer a que eu
-já testei no PS5, pega a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
+A versão mais nova é a [v3](release/AnyPad-PS5-v3.elf), em teste. Se quiser a que já foi bem testada no
+PS5, pega a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
 
 Também tem na página de [Releases](https://github.com/brunocdasilva79-dev/AnyPad-PS5/releases) e na
-pasta `release/`, junto com as antigas ([1.0.2](release/AnyPad-PS5-1.0.2.elf),
+pasta `release/`, junto com as antigas ([v2](release/AnyPad-PS5-v2.elf), [1.0.2](release/AnyPad-PS5-1.0.2.elf),
 [1.0.1](release/AnyPad-PS5-1.0.1.elf) e [1.0](release/AnyPad-PS5-1.0.elf)) e os
 [códigos SHA-256](release/SHA256.txt) pra conferir o arquivo.
 
-## O que mudou na v2
+## O que mudou na v3
 
-O desenho do controle foi refeito em 3D e ficou bem mais bonito. E chegou o tal overlay, que mostra o
-controle se mexendo por cima do jogo (o do aviso ali em cima).
+A v3 é a maior atualização até agora. O foco foi fazer muito mais controle funcionar e arrumar o overlay.
+
+- **Mais controles:** Xbox por cabo e Bluetooth (original, 360, One, Elite e Series X|S), PS1 e PS2 por
+  adaptador, DualShock 3 e 4, Switch Pro, Joy-Con no grip, adaptador de GameCube, dongles 2.4 GHz e XInput,
+  Stadia, Luna, Steam Controller e controles HID genéricos.
+- **Bluetooth genérico:** correções no pareamento que repetia, no travamento de 30 segundos e no direcional
+  e nos gatilhos que ficavam presos.
+- **Dongle Bluetooth USB:** se você tiver um, o AnyPad usa ele e não disputa o rádio com o DualSense.
+- **Overlay:** correções para ele ligar e para não derrubar a interface do PS5.
+- **Painel:** mensagens mais claras quando o overlay dá erro, e os 29 idiomas atualizados.
+
+A lista completa, com tudo que mudou desde a 1.0, está no [CHANGELOG](CHANGELOG.md).
 
 ![O controle na tela, por cima do jogo](docs/fotos/overlay-1-no-jogo.jpg)
 
@@ -33,7 +43,7 @@ controle se mexendo por cima do jogo (o do aviso ali em cima).
 | --- | --- |
 | ![Aba Overlay](docs/fotos/ps5-5-overlay.jpg) | ![Aba Controles](docs/fotos/ps5-1-controles.jpg) |
 
-O resto das novidades está nas [notas da v2](docs/LEIAME-v2.md).
+Da v2 ficaram o desenho novo do controle e o overlay. As notas dela estão em [docs/LEIAME-v2.md](docs/LEIAME-v2.md).
 
 ## Como usar
 

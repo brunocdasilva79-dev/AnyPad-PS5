@@ -34,4 +34,4 @@ ld -static -T link.ld -e fx_generic_setup -o ../build/controller.elf ../build/co
   --defsym=fx6_krootvnode=0x992a8 --defsym=fx6_ksec_flags=0x992b0 \
   --defsym=fx6_kinit_tail=0x19ef1 --defsym=fx6_kinit_fail=0x1a0cb
 
-python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-v2.elf
+python3 -I assemble.py ../../base/AnyPad-Controles-v3.elf ../build/controller.elf index.html ../build/AnyPad-PS5-v2.elf
