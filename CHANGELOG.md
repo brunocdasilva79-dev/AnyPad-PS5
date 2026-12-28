@@ -1,10 +1,10 @@
 # Histórico de mudanças
 
-## v3 (em teste)
+## v3
 
 A v3 é a maior atualização até agora. A ideia foi fazer funcionar muito mais controle e arrumar o overlay.
 
-Ainda não foi testada em todos os controles. Se algum não funcionar, manda o log (Sistema → Baixar log) que eu olho.
+Foi testada no meu PS5 Slim (13.60) e não deu kernel panic. Nem todos os controles listados foram testados de verdade. Se algum não funcionar, manda o log (Sistema → Baixar log) que eu olho.
 
 ### Overlay
 

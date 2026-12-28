@@ -6,14 +6,14 @@ deixar do seu jeito.
 
 Funciona no meu PS5 Slim, firmware 13.60.
 
-> ⚠️ **Overlay (controle ao vivo na tela): em teste, não recomendado.** Numa versão anterior ele já
-> derrubou o meu PS5 com kernel panic. Na v3, no meu PS5 Slim (13.60), o kernel panic não voltou, mas eu
-> ainda não testei em outros cenários. Deixe desligado e salve o jogo antes de ligar.
+> ⚠️ **Overlay (controle ao vivo na tela).** Numa versão anterior ele já derrubou o meu PS5 com kernel
+> panic. A v3 foi testada no meu PS5 Slim (13.60) e não deu kernel panic. Mesmo assim, salve o jogo antes
+> de ligar o overlay, porque ele mexe com a interface do console.
 
 ## Baixar
 
-A versão mais nova é a [v3](release/AnyPad-PS5-v3.elf), em teste. Se quiser a que já foi bem testada no
-PS5, pega a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
+A versão mais nova é a [v3](release/AnyPad-PS5-v3.elf), testada no meu PS5 Slim (13.60). Se quiser a
+1.0.3, que é a versão mais antiga e mais testada, pega a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
 
 Também tem na página de [Releases](https://github.com/brunocdasilva79-dev/AnyPad-PS5/releases) e na
 pasta `release/`, junto com as antigas ([v2](release/AnyPad-PS5-v2.elf), [1.0.2](release/AnyPad-PS5-1.0.2.elf),
