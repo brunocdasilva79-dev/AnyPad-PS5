@@ -260,7 +260,11 @@
 260|Tampil di game.
 261|Tersembunyi. Tahan L3 + R3 untuk menampilkannya.
 262|Masuk ke game…
-263|Menyala. Buka game untuk melihat controller.
+263|Gambar kontroler tidak merespons. Unduh log di tab Sistem.
+264|Overlay tidak dapat menampilkan kontroler. Unduh log di tab Sistem.
+265|Overlay belum mengonfirmasi tampilan setelah 20 detik. Unduh log di tab Sistem.
+266|Menunggu game terdeteksi.
+267|Menunggu respons dari overlay…
 n1|AnyPad: berhenti karena PS5 masuk ke mode istirahat.
 n2|AnyPad: tidak bisa membuka log (kesalahan %d).
 n3|AnyPad: mencari selama %d dtk. Atur controller ke mode pemasangan.

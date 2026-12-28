@@ -260,7 +260,11 @@
 260|Visas i spelet.
 261|Dold. Håll in L3 + R3 för att visa den.
 262|Går in i spelet…
-263|På. Öppna ett spel för att se handkontrollen.
+263|Handkontrollens ritning svarade inte. Ladda ner loggen på fliken System.
+264|Överlägget kunde inte visa handkontrollen. Ladda ner loggen på fliken System.
+265|Överlägget har inte bekräftat visningen efter 20 sekunder. Ladda ner loggen på fliken System.
+266|Väntar på att ett spel ska upptäckas.
+267|Väntar på svar från överlägget…
 n1|AnyPad: stoppades eftersom PS5 gick in i viloläge.
 n2|AnyPad: kunde inte öppna loggen (fel %d).
 n3|AnyPad: söker i %d s. Sätt handkontrollen i parkopplingsläge.

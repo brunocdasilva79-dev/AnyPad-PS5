@@ -260,7 +260,11 @@
 260|Đang hiện trong trò chơi.
 261|Đang ẩn. Giữ L3 + R3 để hiện.
 262|Đang vào trò chơi…
-263|Đã bật. Mở một trò chơi để thấy tay cầm.
+263|Bản vẽ tay cầm không phản hồi. Tải nhật ký trong thẻ Hệ thống.
+264|Lớp phủ không thể hiển thị tay cầm. Tải nhật ký trong thẻ Hệ thống.
+265|Lớp phủ vẫn chưa xác nhận hiển thị sau 20 giây. Tải nhật ký trong thẻ Hệ thống.
+266|Đang chờ phát hiện trò chơi.
+267|Đang chờ phản hồi từ lớp phủ…
 n1|AnyPad: đã dừng vì PS5 vào chế độ nghỉ.
 n2|AnyPad: không mở được nhật ký (lỗi %d).
 n3|AnyPad: đang tìm trong %d giây. Đặt tay cầm ở chế độ ghép đôi.

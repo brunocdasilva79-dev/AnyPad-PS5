@@ -10,6 +10,9 @@
  */
 #include "pui.hpp"
 
+#include <cstdio>
+#include <cstring>
+
 namespace anypad::pui {
 namespace {
 
@@ -20,7 +23,7 @@ constexpr const char* kUi2 = "Sce.PlayStation.PUI.UI2";
 MonoDomain* g_domain;
 MonoImage* g_pui;
 MonoMethod* g_find_scene;
-uint32_t g_scene;
+uint32_t g_root;
 
 using FloatSetter = void (*)(MonoObject*, float);
 using BoolSetter = void (*)(MonoObject*, bool);
@@ -57,7 +60,16 @@ MonoMethod* getter(MonoClass* c, const char* name) {
 }
 
 MonoMethod* setter(MonoClass* c, const char* name) {
-    MonoProperty* p = c ? mono_class_get_property_from_name(c, name) : nullptr;
+    if (!c)
+        return nullptr;
+    MonoProperty* p = mono_class_get_property_from_name(c, name);
+    MonoMethod* method = p ? mono_property_get_set_method(p) : nullptr;
+    if (method)
+        return method;
+    /* ImageBox inherits the layout and visibility properties from Widget.
+       Some runtimes only expose them on the declaring class. */
+    MonoClass* base = widget_class("Widget");
+    p = base && base != c ? mono_class_get_property_from_name(base, name) : nullptr;
     return p ? mono_property_get_set_method(p) : nullptr;
 }
 
@@ -94,7 +106,14 @@ bool child(const char* method, MonoObject* parent, MonoObject* widget) {
 } // namespace
 
 MonoImage* open_image(const char* path) {
-    MonoAssembly* a = g_domain ? mono_domain_assembly_open(g_domain, path) : nullptr;
+    if (!g_domain || !path)
+        return nullptr;
+    MonoAssembly* a = mono_domain_assembly_open(g_domain, path);
+    if (!a && std::strncmp(path, "/system_ex/common_ex/lib/", 25) == 0) {
+        char alt[160];
+        std::snprintf(alt, sizeof alt, "/system/common/lib/%s", path + 25);
+        a = mono_domain_assembly_open(g_domain, alt);
+    }
     return a ? mono_assembly_get_image(a) : nullptr;
 }
 
@@ -120,31 +139,43 @@ bool attach() {
 
     MonoClass* layers = mono_class_from_name(app, "Sce.Vsh.ShellUI.AppSystem", "LayerManager");
     g_find_scene = layers ? mono_class_get_method_from_name(layers, "FindContainerSceneByPath", 1) : nullptr;
-    if (!g_find_scene)
+    if (!g_find_scene) {
         log_line("FindContainerSceneByPath not found");
-    return g_find_scene != nullptr;
+        return false;
+    }
+    return true;
 }
 
-int look_for_game(void (*leaving)(MonoObject* old_root)) {
+MonoObject* game_root(void (*leaving)(MonoObject* old_root)) {
     if (!g_domain || !g_find_scene)
-        return -1;
-    MonoDomain* active = mono_domain_get();
-    void* args[1] = {mono_string_new(active ? active : g_domain, "Game")};
-    MonoObject* scene = invoke(g_find_scene, nullptr, args);
-    if (!scene)
-        return -1;
-    if (target(g_scene) == scene)
-        return 0;
-    leaving(root());
-    return hold(g_scene, scene) ? 1 : -1;
-}
-
-MonoObject* root() {
-    static MonoMethod* get;            /* asked on every drawing: found once */
+        return nullptr;
+    static MonoMethod* get;
     if (!get)
         get = getter(widget_class("Scene"), "RootWidget");
-    MonoObject* scene = target(g_scene);
-    return scene ? invoke(get, scene, nullptr) : nullptr;
+    MonoDomain* active = mono_domain_get();
+    if (!active) {
+        mono_thread_attach(g_domain);
+        active = g_domain;
+    }
+    void* args[1] = {mono_string_new(active, "Game")};
+    MonoObject* scene = invoke(g_find_scene, nullptr, args);
+    MonoObject* root = scene ? invoke(get, scene, nullptr) : nullptr;
+    MonoObject* old = target(g_root);
+    if (old == root)
+        return root;
+
+    /* A loading screen can be replaced without replacing the scene. Keep both
+       parents pinned until the last picture has been removed from the old one. */
+    uint32_t next = 0;
+    if (root && !hold(next, root)) {
+        release(next);
+        return nullptr;
+    }
+    if (old)
+        leaving(old);
+    release(g_root);
+    g_root = next;
+    return root;
 }
 
 float number(MonoObject* widget, const char* property) {

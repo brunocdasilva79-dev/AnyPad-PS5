@@ -260,7 +260,11 @@
 260|Näkyy pelissä.
 261|Piilotettu. Näytä se pitämällä L3 + R3 painettuna.
 262|Siirrytään peliin…
-263|Päällä. Avaa peli, niin näet ohjaimen.
+263|Ohjaimen piirros ei vastannut. Lataa loki Järjestelmä-välilehdeltä.
+264|Peittokuva ei voinut näyttää ohjainta. Lataa loki Järjestelmä-välilehdeltä.
+265|Peittokuva ei ole vahvistanut näyttöä 20 sekunnin jälkeen. Lataa loki Järjestelmä-välilehdeltä.
+266|Odotetaan pelin tunnistamista.
+267|Odotetaan vastausta peittokuvalta…
 n1|AnyPad: pysähtyi, koska PS5 siirtyi lepotilaan.
 n2|AnyPad: lokia ei voitu avata (virhe %d).
 n3|AnyPad: etsitään %d s. Aseta ohjain pariliitostilaan.

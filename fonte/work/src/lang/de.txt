@@ -260,7 +260,11 @@
 260|Im Spiel zu sehen.
 261|Ausgeblendet. Halte L3 + R3 gedrückt, um ihn einzublenden.
 262|Geht ins Spiel…
-263|Eingeschaltet. Öffne ein Spiel, um den Controller zu sehen.
+263|Die Controller-Zeichnung hat nicht geantwortet. Laden Sie das Protokoll im Tab System herunter.
+264|Das Overlay konnte den Controller nicht anzeigen. Laden Sie das Protokoll im Tab System herunter.
+265|Das Overlay hat die Anzeige nach 20 Sekunden noch nicht bestätigt. Laden Sie das Protokoll im Tab System herunter.
+266|Warten auf die Erkennung eines Spiels.
+267|Warten auf Antwort vom Overlay…
 n1|AnyPad: angehalten, weil die PS5 in den Ruhemodus ging.
 n2|AnyPad: Log konnte nicht geöffnet werden (Fehler %d).
 n3|AnyPad: suche %d s lang. Versetze den Controller in den Kopplungsmodus.

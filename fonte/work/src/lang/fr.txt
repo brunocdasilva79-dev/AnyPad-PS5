@@ -260,7 +260,11 @@
 260|Visible dans le jeu.
 261|Masquée. Maintenez L3 + R3 pour l'afficher.
 262|Entrée dans le jeu…
-263|Activé. Lancez un jeu pour voir la manette.
+263|Le dessin de la manette n'a pas répondu. Téléchargez le journal dans l'onglet Système.
+264|L'overlay n'a pas pu afficher la manette. Téléchargez le journal dans l'onglet Système.
+265|L'overlay n'a toujours pas confirmé l'affichage après 20 secondes. Téléchargez le journal dans l'onglet Système.
+266|En attente de la détection d'un jeu.
+267|En attente de réponse de l'overlay…
 n1|AnyPad : arrêté car la PS5 est passée en mode repos.
 n2|AnyPad : impossible d'ouvrir le journal (erreur %d).
 n3|AnyPad : recherche pendant %d s. Mettez la manette en mode association.

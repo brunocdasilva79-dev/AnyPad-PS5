@@ -260,7 +260,11 @@
 260|Visible en el juego.
 261|Oculto. Mantén pulsados L3 + R3 para mostrarlo.
 262|Entrando en el juego…
-263|Activado. Abre un juego para ver el mando.
+263|El dibujo del mando no respondió. Descarga el registro en la pestaña Sistema.
+264|El overlay no pudo mostrar el mando. Descarga el registro en la pestaña Sistema.
+265|El overlay aún no ha confirmado la visualización tras 20 segundos. Descarga el registro en la pestaña Sistema.
+266|Esperando a que se detecte un juego.
+267|Esperando respuesta del overlay…
 n1|AnyPad: parado porque la PS5 ha entrado en modo de reposo.
 n2|AnyPad: no se ha podido abrir el registro (error %d).
 n3|AnyPad: buscando durante %d s. Pon el mando en modo de emparejamiento.

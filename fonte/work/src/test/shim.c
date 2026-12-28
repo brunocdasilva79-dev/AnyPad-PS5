@@ -100,9 +100,10 @@ void k_push(int fd, const char *s)
     g_kq[fd] = realloc(g_kq[fd], g_kq_len[fd] + n);
     memcpy(g_kq[fd] + g_kq_len[fd], s, n); g_kq_len[fd] += n;
 }
+int (*g_open_hook)(const char *, int);
 static int fake_open(const char *p, int fl, ...)
 {
-    (void)fl;
+    if (g_open_hook) return g_open_hook(p, fl);
     if (strcmp(p, "/dev/klog") != 0) { g_kerrno = 2; return -1; }
     if (g_klog_err) { g_kerrno = g_klog_err; return -1; }
     g_kopen[KFD_KLOG] = 1; g_kport[KFD_KLOG] = 0;
@@ -123,7 +124,8 @@ static long fake_read(int fd, void *buf, size_t n)
     return (long)k;
 }
 long (*const got_read)(int, void *, size_t) = fake_read;
-static int fake_close(int fd) { if (fd >= 0 && fd < KFD_MAX) g_kopen[fd] = 0; g_nclose++; return 0; }
+int (*g_close_hook)(int);
+static int fake_close(int fd) { if (g_close_hook) return g_close_hook(fd); if (fd >= 0 && fd < KFD_MAX) g_kopen[fd] = 0; g_nclose++; return 0; }
 int (*const got_close)(int) = fake_close;
 int g_ktype[KFD_MAX];                    /* v2: 1 TCP, 2 UDP */
 static int fake_socket(int d, int t, int p)
@@ -271,3 +273,31 @@ int (*const got_fflush)(FILE *) = fake_fflush;
 void (*g_sig[32])(int);
 static void (*fake_signal(int s, void (*h)(int)))(int) { g_sig[s & 31] = h; return 0; }
 void (*(*const got_signal)(int, void (*)(int)))(int) = fake_signal;
+/* v2-fix4: USB / 2.4G / Xbox / external BT dongle shim symbols */
+void *(*const got_memcpy)(void *, const void *, size_t) = memcpy;
+int g_nvp_add, g_vp_add_slot = -1, g_vp_add_ret = 1;
+uint16_t g_vp_add_vid, g_vp_add_pid;
+char g_vp_add_name[64];
+int fx6_vpad_add(int slot, const void *info)
+{
+    const uint8_t *p = info;
+    g_nvp_add++;
+    g_vp_add_slot = slot;
+    if (p) {
+        g_vp_add_vid = (uint16_t)(p[0] | (p[1] << 8));
+        g_vp_add_pid = (uint16_t)(p[2] | (p[3] << 8));
+        const char *nm = *(const char *const *)(p + 8);
+        snprintf(g_vp_add_name, sizeof g_vp_add_name, "%s", nm ? nm : "");
+    }
+    return g_vp_add_ret;
+}
+int g_nhpg;
+int fx6_host_pad_get(void *h, int slot, void *info, void *st)
+{ (void)h; (void)slot; (void)info; (void)st; g_nhpg++; return 0; }
+uint8_t fx6_k_profiles[4 * 0x40];
+const void *fx6_profile_find(unsigned vid, unsigned pid)
+{
+    if (vid == 0x045e && (pid == 0x02e0 || pid == 0x02fd || pid == 0x0b05 || pid == 0x0b13 || pid == 0x0b20 || pid == 0x0b22))
+        return fx6_k_profiles + 2 * 0x40;
+    return NULL;
+}

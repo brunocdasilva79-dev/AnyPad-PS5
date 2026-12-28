@@ -149,6 +149,9 @@ int sceKernelGetAppInfo(pid_t pid, app_info_t* info) {
 
 namespace common_fps::ps5 {
 void clear_shellui_hook_protocol_files() noexcept {}
+ShellUiHookPollResult apply_shellui_hook_request(pid_t, const ShellUiHookRequest&, ShellUiHookPatchReport&, ShellUiHookAck*) noexcept {
+    return ShellUiHookPollResult::NoRequest;
+}
 ShellUiHookPollResult poll_and_apply_shellui_hook(pid_t, ShellUiHookPatchReport&) noexcept { return ShellUiHookPollResult::NoRequest; }
 StableInjectionResult inject_shellui_stable(pid_t pid, const uint8_t* elf, size_t size, StableInjectionMode) noexcept {
     StableInjectionResult r;

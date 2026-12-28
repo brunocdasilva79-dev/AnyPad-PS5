@@ -15,6 +15,7 @@ along with this program; see the file COPYING. If not, see
 <http://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
@@ -87,11 +88,13 @@ pt_trace_me(void) {
 
 int
 pt_attach(pid_t pid) {
+  int status = 0;
+
   if(sys_ptrace(PT_ATTACH, pid, 0, 0) == -1) {
     return -1;
   }
 
-  if(waitpid(pid, 0, 0) < 0) {
+  if(waitpid(pid, &status, 0) < 0 || !WIFSTOPPED(status)) {
     return -1;
   }
 
@@ -177,7 +180,26 @@ pt_await_exec(pid_t pid) {
 }
 
 int
-pt_step(int pid) {
+pt_lwpinfo(pid_t pid, void *info, size_t size) {
+  return sys_ptrace(PT_LWPINFO, pid, (caddr_t)info, (int)size);
+}
+
+
+lwpid_t
+pt_get_lwp(pid_t pid) {
+  struct ptrace_lwpinfo info;
+
+  memset(&info, 0, sizeof(info));
+  if(pt_lwpinfo(pid, &info, sizeof(info)) == 0 && info.pl_lwpid > 0) {
+    return info.pl_lwpid;
+  }
+
+  return pid;
+}
+
+
+int
+pt_step(pid_t pid) {
   if(sys_ptrace(PT_STEP, pid, (caddr_t)1, 0)) {
     return -1;
   }
@@ -224,6 +246,18 @@ pt_setregs(pid_t pid, const struct reg *r) {
 }
 
 
+int
+pt_getfpregs(pid_t pid, struct fpreg *r) {
+  return sys_ptrace(PT_GETFPREGS, pid, (caddr_t)r, 0);
+}
+
+
+int
+pt_setfpregs(pid_t pid, const struct fpreg *r) {
+  return sys_ptrace(PT_SETFPREGS, pid, (caddr_t)r, 0);
+}
+
+
 
 int
 pt_copyin(pid_t pid, const void* buf, intptr_t addr, size_t len) {
@@ -233,6 +267,20 @@ pt_copyin(pid_t pid, const void* buf, intptr_t addr, size_t len) {
     .piod_addr = (void*)buf,
     .piod_len = len};
   return sys_ptrace(PT_IO, pid, (caddr_t)&iod, 0);
+}
+
+
+int
+pt_copyin_code(pid_t pid, const void* buf, intptr_t addr, size_t len) {
+  struct ptrace_io_desc iod = {
+    .piod_op = PIOD_WRITE_I,
+    .piod_offs = (void*)addr,
+    .piod_addr = (void*)buf,
+    .piod_len = len};
+  if(sys_ptrace(PT_IO, pid, (caddr_t)&iod, 0) == 0 && iod.piod_len == len) {
+    return 0;
+  }
+  return pt_copyin(pid, buf, addr, len);
 }
 
 
@@ -295,13 +343,48 @@ pt_getlong(pid_t pid, intptr_t addr) {
 }
 
 
+static int
+pt_step_lwp(pid_t pid, lwpid_t tid) {
+  int status = 0;
+  int deliver = 0;
+  int tries;
+
+  if(sys_ptrace(PT_STEP, tid, (caddr_t)1, 0) == -1) {
+    return -1;
+  }
+
+  for(tries = 0; tries < 64; tries++) {
+    struct ptrace_lwpinfo info;
+    int sig;
+
+    if(waitpid(pid, &status, 0) < 0 || !WIFSTOPPED(status)) {
+      return -1;
+    }
+
+    memset(&info, 0, sizeof(info));
+    if(pt_lwpinfo(pid, &info, sizeof(info)) != 0 || info.pl_lwpid == tid) {
+      return 0;
+    }
+
+    sig = WSTOPSIG(status);
+    deliver = (sig == SIGSTOP || sig == SIGTRAP) ? 0 : sig;
+    if(sys_ptrace(PT_CONTINUE, pid, (caddr_t)1, deliver) == -1) {
+      return -1;
+    }
+  }
+
+  return -1;
+}
+
+
 long
 pt_call(pid_t pid, intptr_t addr, ...) {
   struct reg jmp_reg;
   struct reg bak_reg;
+  lwpid_t tid = pt_get_lwp(pid);
   va_list ap;
 
-  if(pt_getregs(pid, &bak_reg)) {
+  if(pt_getregs(tid, &bak_reg)) {
     return -1;
   }
 
@@ -317,22 +400,24 @@ pt_call(pid_t pid, intptr_t addr, ...) {
   jmp_reg.r_r9  = va_arg(ap, uint64_t);
   va_end(ap);
 
-  if(pt_setregs(pid, &jmp_reg)) {
+  if(pt_setregs(tid, &jmp_reg)) {
     return -1;
   }
 
-  // single step until the function returns
+  // single step strictly on the saved LWP until the function returns
   while(jmp_reg.r_rsp <= bak_reg.r_rsp) {
-    if(pt_step(pid)) {
+    if(pt_step_lwp(pid, tid)) {
+      (void)pt_setregs(tid, &bak_reg);
       return -1;
     }
-    if(pt_getregs(pid, &jmp_reg)) {
+    if(pt_getregs(tid, &jmp_reg)) {
+      (void)pt_setregs(tid, &bak_reg);
       return -1;
     }
   }
 
-  // restore registers
-  if(pt_setregs(pid, &bak_reg)) {
+  // restore registers on the exact same LWP
+  if(pt_setregs(tid, &bak_reg)) {
     return -1;
   }
 
@@ -345,6 +430,7 @@ pt_syscall(pid_t pid, int sysno, ...) {
   intptr_t addr = pt_resolve(pid, "HoLVWNanBBc");
   struct reg jmp_reg;
   struct reg bak_reg;
+  lwpid_t tid;
   va_list ap;
 
   if(!addr) {
@@ -353,7 +439,8 @@ pt_syscall(pid_t pid, int sysno, ...) {
     addr += 0xa;
   }
 
-  if(pt_getregs(pid, &bak_reg)) {
+  tid = pt_get_lwp(pid);
+  if(pt_getregs(tid, &bak_reg)) {
     return -1;
   }
 
@@ -370,22 +457,24 @@ pt_syscall(pid_t pid, int sysno, ...) {
   jmp_reg.r_r9  = va_arg(ap, uint64_t);
   va_end(ap);
 
-  if(pt_setregs(pid, &jmp_reg)) {
+  if(pt_setregs(tid, &jmp_reg)) {
     return -1;
   }
 
-  // single step until the function returns
+  // single step strictly on the saved LWP until the syscall returns
   while(jmp_reg.r_rsp <= bak_reg.r_rsp) {
-    if(pt_step(pid)) {
+    if(pt_step_lwp(pid, tid)) {
+      (void)pt_setregs(tid, &bak_reg);
       return -1;
     }
-    if(pt_getregs(pid, &jmp_reg)) {
+    if(pt_getregs(tid, &jmp_reg)) {
+      (void)pt_setregs(tid, &bak_reg);
       return -1;
     }
   }
 
-  // restore registers
-  if(pt_setregs(pid, &bak_reg)) {
+  // restore registers on the exact same LWP
+  if(pt_setregs(tid, &bak_reg)) {
     return -1;
   }
 

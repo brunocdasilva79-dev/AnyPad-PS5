@@ -59,12 +59,8 @@ bool attach();
 MonoImage* open_image(const char* path);
 MonoImage* toolkit();
 
-/*
- * The scene of the running game: -1 no game, 0 the same as before, 1 a new one. Before it moves on
- * to a new one, `leaving` gets the old one's widget (or null), to take the pictures off it.
- */
-int look_for_game(void (*leaving)(MonoObject* old_root));
-MonoObject* root();                      /* the widget everything is put on */
+/* Follow the actual parent of the pictures, even if only the root of Game changes. */
+MonoObject* game_root(void (*leaving)(MonoObject* old_root));
 float number(MonoObject* widget, const char* property);
 
 /* A picture on the screen, held so that the collector never moves it. */

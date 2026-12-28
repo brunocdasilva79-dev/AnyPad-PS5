@@ -260,7 +260,11 @@
 260|Apare în joc.
 261|Ascuns. Ține apăsat L3 + R3 ca să-l arăți.
 262|Se intră în joc…
-263|Pornit. Deschide un joc ca să vezi controlerul.
+263|Desenul controllerului nu a răspuns. Descărcați jurnalul în fila Sistem.
+264|Suprapunerea nu a putut afișa controllerul. Descărcați jurnalul în fila Sistem.
+265|Suprapunerea nu a confirmat afișarea după 20 de secunde. Descărcați jurnalul în fila Sistem.
+266|Se așteaptă detectarea unui joc.
+267|Se așteaptă răspuns de la suprapunere…
 n1|AnyPad: oprit pentru că PS5 a intrat în modul repaus.
 n2|AnyPad: jurnalul nu s-a putut deschide (eroare %d).
 n3|AnyPad: se caută %d s. Pune controlerul în modul de asociere.

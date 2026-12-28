@@ -260,7 +260,11 @@
 260|Showing in the game.
 261|Hidden. Hold L3 + R3 to show it.
 262|Getting into the game…
-263|On. Open a game to see the controller.
+263|The controller drawing did not respond. Download the log in the System tab.
+264|The overlay could not display the controller. Download the log in the System tab.
+265|The overlay has not confirmed display after 20 seconds. Download the log in the System tab.
+266|Waiting for a game to be detected.
+267|Waiting for a response from the overlay…
 n1|AnyPad: stopped because the PS5 went into rest mode.
 n2|AnyPad: could not open the log (error %d).
 n3|AnyPad: searching for %d s. Put the controller in pairing mode.

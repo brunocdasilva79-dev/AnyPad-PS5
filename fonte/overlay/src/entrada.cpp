@@ -24,16 +24,52 @@
 
 namespace anypad {
 
-void log_line(const char* fmt, ...) {
-    FILE* f = fopen(OV_DRAW_LOG, "a");
-    if (!f)
+namespace {
+
+int g_draw_fd = -1;
+
+sockaddr_in here(int port) {
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons((uint16_t)port);
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    return a;
+}
+
+template <typename T>
+void send_ctl(const T& msg) {
+    if (g_draw_fd < 0)
         return;
+    const sockaddr_in program = here(OV_CTL_PORT);
+    sendto(g_draw_fd, &msg, sizeof msg, 0, reinterpret_cast<const sockaddr*>(&program), sizeof program);
+}
+
+/* Going back from this thread can bring the console down: when something fails, stay here, asleep. */
+[[noreturn]] void park(const char* why);
+
+} // namespace
+
+namespace desenho {
+int draw_socket() noexcept { return g_draw_fd; }
+} // namespace desenho
+
+void log_line(const char* fmt, ...) {
+    LogMsg msg{};
+    msg.magic = OV_LOG_MAGIC;
+    msg.pid = getpid();
     va_list ap;
     va_start(ap, fmt);
-    vfprintf(f, fmt, ap);
+    vsnprintf(msg.line, sizeof msg.line, fmt, ap);
     va_end(ap);
-    fputc('\n', f);
-    fclose(f);
+    if (g_draw_fd >= 0) {
+        send_ctl(msg);
+    }
+#ifndef PS5
+    if (FILE* f = fopen(OV_DRAW_LOG, "a")) {
+        fprintf(f, "%s\n", msg.line);
+        fclose(f);
+    }
+#endif
 }
 
 static const char* g_stage = "start";
@@ -41,10 +77,19 @@ static const char* g_stage = "start";
 /* how far the start went, for the log of the overlay program if the interface goes down */
 void record_stage(const char* stage) {
     g_stage = stage;
+    if (g_draw_fd >= 0) {
+        StageMsg msg{};
+        msg.magic = OV_STAGE_MAGIC;
+        msg.pid = getpid();
+        snprintf(msg.stage, sizeof msg.stage, "%.47s", stage ? stage : "");
+        send_ctl(msg);
+    }
+#ifndef PS5
     if (FILE* f = fopen(OV_STAGE_FILE, "w")) {
         fprintf(f, "%d %.40s\n", (int)getpid(), stage);
         fclose(f);
     }
+#endif
 }
 
 uint32_t now_ms() {
@@ -56,19 +101,10 @@ uint32_t now_ms() {
 
 namespace {
 
-/* Going back from this thread can bring the console down: when something fails, stay here, asleep. */
 [[noreturn]] void park(const char* why) {
     log_line("stopped: %s (at %s); nothing is drawn", why, g_stage);
     for (;;)
         usleep(1000000);
-}
-
-sockaddr_in here(int port) {
-    sockaddr_in a{};
-    a.sin_family = AF_INET;
-    a.sin_port = htons((uint16_t)port);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    return a;
 }
 
 } // namespace
@@ -81,19 +117,25 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
     const int fd = socket(AF_INET, SOCK_DGRAM, 0);
     sockaddr_in mine = here(OV_DRAW_PORT), program = here(OV_CTL_PORT);
     if (fd < 0 || bind(fd, reinterpret_cast<sockaddr*>(&mine), sizeof mine) < 0) {
-        log_line("the drawing is already here");
+        if (fd >= 0)
+            close(fd);
         for (;;)
             usleep(1000000);
     }
     timeval wait{};
     wait.tv_usec = 33000;
-    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait) < 0)
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait) < 0) {
+        close(fd);
         park("receive timeout");
+    }
+    g_draw_fd = fd;
 
     record_stage("entry");
     log_line("AnyPad overlay " OV_VERSION " in the interface, pid %d", (int)getpid());
+    record_stage("pictures_check");
     if (!desenho::write_pictures())
         park("pictures");
+    record_stage("pictures_ready");
 
     bool ready = false;
     for (int i = 0; i < 60 && !(ready = pui::attach()); ++i)
@@ -101,20 +143,36 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
     if (!ready)
         park("interface toolkit");
 
+    record_stage("hook_start");
     bool direct = false;
     if (!gancho::install(direct))
         park("no way to draw");
     record_stage("ready");
     log_line("drawing %s", direct ? "on the interface's own update" : "from the spare thread");
 
+    ReadyMsg ready_msg{};
+    ready_msg.magic = OV_READY_MAGIC;
+    ready_msg.pid = getpid();
+    send_ctl(ready_msg);
+    {
+        StatMsg s0{};
+        s0.magic = OV_STAT_MAGIC;
+        s0.pid = getpid();
+        s0.direct = direct;
+        desenho::status(s0);
+        sendto(fd, &s0, sizeof s0, 0, reinterpret_cast<sockaddr*>(&program), sizeof program);
+    }
+#ifndef PS5
     if (FILE* f = fopen(OV_MARKER_FILE, "w")) {
         fprintf(f, "%d\n", (int)getpid());
         fclose(f);
     }
+#endif
 
     uint32_t told = 0, drew = 0;
+    int ready_repeats = 3;
     for (;;) {
-        unsigned char m[64];
+        unsigned char m[128];
         const long n = recv(fd, m, sizeof m, 0);
         if (n > 0)
             desenho::heard(m, n);
@@ -125,6 +183,10 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
         }
         if (now - told >= 1000) {
             told = now;
+            if (ready_repeats > 0) {
+                --ready_repeats;
+                send_ctl(ready_msg);
+            }
             StatMsg s{};
             s.magic = OV_STAT_MAGIC;
             s.pid = getpid();

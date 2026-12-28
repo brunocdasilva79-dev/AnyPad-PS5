@@ -83,6 +83,11 @@ int main(int argc, char** argv) {
     CHECK(!pui::attach());
     falso::g_has_dlls = true;
     CHECK(pui::attach());
+    falso::g_base_properties = getenv("OV_TEST_WIDGET_BASE") != nullptr;
+    if (!pui::setters()) {
+        fprintf(stderr, "FAILED: missing image properties, base only = %d\n", falso::g_base_properties);
+        return 1;
+    }
 
     /* no game: nothing anywhere */
     run(30);
@@ -114,7 +119,7 @@ int main(int argc, char** argv) {
     CHECK(stat().state == OV_ST_SHOWN);
     run(20);
     NEAR(pic(ARTE_CORPO).op, 1, .003);
-    CHECK(falso::handles_open() == all + 1);         /* and the scene */
+    CHECK(falso::handles_open() == all + 1);         /* and their parent */
 
     /* bottom right, 364 wide, with the margins */
     const float k = 364 / ARTE_W;
@@ -348,12 +353,22 @@ int main(int argc, char** argv) {
     falso::close_game_softly();
     run(1);
     CHECK(stat().state == OV_ST_NOGAME);
-    CHECK(falso::handles_open() == 1);
+    CHECK(falso::handles_open() == 0);
     run(100);
     falso::open_game(1920, 1080);
     run(60);
     CHECK(stat().state == OV_ST_SHOWN);
     CHECK(falso::pictures() == all);
+
+    /* A new root in the same scene, including a change halfway through building. */
+    falso::replace_game_root(3840, 2160);
+    run(3);
+    CHECK(stat().state == OV_ST_LOADING && falso::pictures() == 12);
+    falso::replace_game_root(1920, 1080);
+    run(60);
+    CHECK(stat().state == OV_ST_SHOWN && pic(ARTE_CORPO).vis);
+    CHECK(falso::pictures() == all && falso::handles_open() == all + 1);
+    CHECK(falso::g_wrong == 0);
 
     /* from one game straight into another, with another screen size */
     falso::close_game_softly();
@@ -364,6 +379,18 @@ int main(int argc, char** argv) {
     CHECK(falso::handles_open() == all + 1);
     CHECK(stat().width == 3840);
     in_place(pic(ARTE_CORPO), ARTE_CORPO, 3840 - 728 - 88, 2160 - 546 - 64, .7f, __LINE__);  /* the same part of the screen */
+    /* Some UI versions report zero size during layout. Don't inherit 4K bounds
+       and keep the same widgets when the real dimensions arrive. */
+    falso::replace_game_root(0, 0);
+    run(60);
+    CHECK(stat().width == 1920 && stat().height == 1080 && pic(ARTE_CORPO).vis);
+    const int loads_before_resize = falso::g_loads;
+    falso::resize_game_root(1280, 720);
+    run(60);
+    CHECK(stat().width == 1280 && stat().height == 720 && pic(ARTE_CORPO).vis);
+    CHECK(falso::g_loads == loads_before_resize);
+    in_place(pic(ARTE_CORPO), ARTE_CORPO, (1920 - 364 - 44) * 2.f/3, (1080 - 273 - 32) * 2.f/3,
+             .35f * 2.f/3, __LINE__);
     falso::close_game_softly();
     falso::open_game(1920, 1080);
     run(60);
@@ -380,6 +407,16 @@ int main(int argc, char** argv) {
     falso::g_fail_append = false;
     run(400);
     CHECK(stat().state == OV_ST_SHOWN);
+
+    /* A rejected picture on the loading screen must not delay a fresh root. */
+    falso::g_fail_append = true;
+    falso::replace_game_root(1920, 1080);
+    run(4);
+    CHECK(stat().state == OV_ST_LOADING && falso::pictures() == 0);
+    falso::g_fail_append = false;
+    falso::replace_game_root(1920, 1080);
+    run(60);
+    CHECK(stat().state == OV_ST_SHOWN && pic(ARTE_CORPO).vis && falso::pictures() == all);
 
     /* the PS5's controller: lost, shared, another user */
     g_pad.fails = true;

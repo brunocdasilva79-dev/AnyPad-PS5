@@ -260,7 +260,11 @@
 260|Oyunda görünüyor.
 261|Gizli. Göstermek için L3 + R3'ü basılı tut.
 262|Oyuna giriliyor…
-263|Açık. Kontrolcüyü görmek için bir oyun başlat.
+263|Kumanda çizimi yanıt vermedi. Sistem sekmesinden günlüğü indirin.
+264|Katman kumandayı görüntüleyemedi. Sistem sekmesinden günlüğü indirin.
+265|Katman 20 saniye sonra görüntüyü hâlâ doğrulamadı. Sistem sekmesinden günlüğü indirin.
+266|Bir oyunun algılanması bekleniyor.
+267|Katmandan yanıt bekleniyor…
 n1|AnyPad: PS5 dinlenme moduna geçtiği için durdu.
 n2|AnyPad: günlük açılamadı (hata %d).
 n3|AnyPad: %d sn aranıyor. Kontrolcüyü eşleştirme moduna al.

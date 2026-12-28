@@ -27,6 +27,11 @@ ld -static -T link.ld -e fx_generic_setup -o ../build/controller.elf ../build/co
   --defsym=fx6_g_ctx=0x646f0 --defsym=fx6_op_diag=0x12980 \
   --defsym=fx6_syscall=0x16320 --defsym=fx6_host_close=0xa0b0 --defsym=fx6_op_close=0x12470 --defsym=fx6_reap=0x13140 \
   --defsym=fx6_web_poll=0xf260 --defsym=fx6_g_log=0x64170 --defsym=got_fflush=0x2bb48 --defsym=got_signal=0x2bde8 \
-  --defsym=got_bind=0x2bc08 --defsym=got_send=0x2bc20
+  --defsym=got_bind=0x2bc08 --defsym=got_send=0x2bc20 \
+  --defsym=got_memcpy=0x2bb58 --defsym=fx6_vpad_add=0x147a0 --defsym=fx6_host_pad_get=0x96c0 \
+  --defsym=fx6_profile_find=0xf80 --defsym=fx6_k_profiles=0x2ab00 \
+  --defsym=fx6_ktext_base=0x99280 --defsym=fx6_kdata_base=0x99288 --defsym=fx6_kallproc=0x992a0 \
+  --defsym=fx6_krootvnode=0x992a8 --defsym=fx6_ksec_flags=0x992b0 \
+  --defsym=fx6_kinit_tail=0x19ef1 --defsym=fx6_kinit_fail=0x1a0cb
 
 python3 -I assemble.py ../../base/AnyPad-Controles-Fix23.elf ../build/controller.elf index.html ../build/AnyPad-PS5-v2.elf
