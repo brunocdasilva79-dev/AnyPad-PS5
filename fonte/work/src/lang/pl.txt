@@ -260,7 +260,11 @@
 260|Widoczny w grze.
 261|Ukryty. Przytrzymaj L3 + R3, aby go pokazać.
 262|Wchodzenie do gry…
-263|Włączono. Uruchom grę, aby zobaczyć kontroler.
+263|Rysunek kontrolera nie odpowiedział. Pobierz dziennik w zakładce System.
+264|Nakładka nie mogła wyświetlić kontrolera. Pobierz dziennik w zakładce System.
+265|Nakładka nadal nie potwierdziła wyświetlania po 20 sekundach. Pobierz dziennik w zakładce System.
+266|Oczekiwanie na wykrycie gry.
+267|Oczekiwanie na odpowiedź nakładki…
 n1|AnyPad: zatrzymany, bo PS5 przeszło w tryb spoczynku.
 n2|AnyPad: nie udało się otworzyć logu (błąd %d).
 n3|AnyPad: szukanie przez %d s. Przełącz kontroler w tryb parowania.

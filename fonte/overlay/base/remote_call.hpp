@@ -12,9 +12,10 @@ namespace common_fps::ps5 {
 
 /*
  * Call a function while the target is already ptrace-attached. The remote
- * bootstrap must execute INT3 before returning. Match the hardware-stable
- * v1.0.0 pt_call2 contract by preserving the stopped target thread's RSP and
- * RBP; the original register set is restored before this function returns.
+ * bootstrap must execute INT3 before returning. When stack_top is non-zero,
+ * the call executes on that dedicated aligned scratch stack so the stopped
+ * thread's stack and x86-64 red zone are never modified. Original GPR and FP
+ * register sets are restored before this function returns.
  */
 [[nodiscard]] long call_until_breakpoint_on_target_stack(
     pid_t pid,
@@ -24,6 +25,10 @@ namespace common_fps::ps5 {
     std::uint64_t arg2 = 0,
     std::uint64_t arg3 = 0,
     std::uint64_t arg4 = 0,
-    std::uint64_t arg5 = 0) noexcept;
+    std::uint64_t arg5 = 0,
+    std::uintptr_t stack_top = 0,
+    bool* fpregs_saved = nullptr,
+    bool* trap_hit = nullptr,
+    int* stop_signal = nullptr) noexcept;
 
 } // namespace common_fps::ps5

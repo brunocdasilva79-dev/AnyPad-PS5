@@ -19,9 +19,12 @@ struct Look { bool there = false, vis = false; float x = 0, y = 0, w = 0, h = 0,
 
 extern int g_wrong, g_calls, g_loads;
 extern bool g_has_domain, g_has_dlls, g_fail_append;
+extern bool g_base_properties;
 extern Pad g_pad;
 
 void open_game(float w, float h);
+void replace_game_root(float w, float h);
+void resize_game_root(float w, float h);
 void close_game();
 void close_game_softly();
 int handles_open();

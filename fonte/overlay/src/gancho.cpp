@@ -15,10 +15,13 @@
 #include "hook_protocol.hpp"
 #include "pui.hpp"
 
+#include <arpa/inet.h>
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 using namespace common_fps;
@@ -44,7 +47,7 @@ void anypad_update_trampoline() {
 void application_update_hook(MonoObject* instance);
 
 constexpr std::size_t kAbsoluteJumpSize = 14;
-constexpr std::size_t kAtomicPatchSize = 16;
+constexpr std::size_t kAtomicPatchSize = kShellUiHookPatchSize;
 constexpr std::size_t kTrampolineCapacity = 128;
 
 void encode_absolute_jump(
@@ -127,6 +130,42 @@ std::size_t decode_relocatable_instruction(
 
     const std::uint8_t opcode = code[cursor++];
 
+    /* 2-byte / 3-byte VEX prefix (AVX/Mono LLVM prologues: vzeroupper, vxorps, vmovaps, etc.) */
+    if (opcode == 0xc5 || opcode == 0xc4) {
+        const std::size_t vex_bytes = (opcode == 0xc5) ? 1U : 2U;
+        if (cursor + vex_bytes >= available)
+            return 0;
+        const std::uint8_t map = (opcode == 0xc5) ? 1U : (code[cursor] & 0x1fU);
+        cursor += vex_bytes;
+        const std::uint8_t vop = code[cursor++];
+        if (vop == 0x77) /* vzeroupper / vzeroall */
+            return cursor;
+        if (map != 1U)
+            return 0;
+        if (vop != 0x10 && vop != 0x11 && vop != 0x28 && vop != 0x29 &&
+            vop != 0x57 && vop != 0x6e && vop != 0x6f && vop != 0x7e &&
+            vop != 0x7f && vop != 0xd6 && vop != 0xef)
+            return 0;
+        if (cursor >= available)
+            return 0;
+        const std::uint8_t modrm = code[cursor++];
+        const std::uint8_t mod = static_cast<std::uint8_t>(modrm >> 6);
+        const std::uint8_t rm = static_cast<std::uint8_t>(modrm & 7U);
+        if (mod != 3 && rm == 4) {
+            if (cursor >= available) return 0;
+            const std::uint8_t sib = code[cursor++];
+            if (mod == 0 && (sib & 7U) == 5) {
+                if (cursor + 4U > available) return 0;
+                cursor += 4U;
+            }
+        } else if (mod == 0 && rm == 5) {
+            return 0; /* RIP-relative */
+        }
+        if (mod == 1) { if (cursor + 1U > available) return 0; cursor += 1U; }
+        else if (mod == 2) { if (cursor + 4U > available) return 0; cursor += 4U; }
+        return cursor;
+    }
+
     if ((opcode >= 0x50 && opcode <= 0x5f) || opcode == 0x90)
         return cursor;
 
@@ -136,8 +175,16 @@ std::size_t decode_relocatable_instruction(
             ? cursor + immediate
             : 0;
     }
-    if (opcode == 0x6a)
+    if (opcode == 0x6a || (opcode >= 0xb0 && opcode <= 0xb7) ||
+        opcode == 0x04 || opcode == 0x0c || opcode == 0x24 ||
+        opcode == 0x2c || opcode == 0x34 || opcode == 0x3c || opcode == 0xa8) {
         return cursor + 1U <= available ? cursor + 1U : 0;
+    }
+    if (opcode == 0x05 || opcode == 0x0d || opcode == 0x25 ||
+        opcode == 0x2d || opcode == 0x35 || opcode == 0x3d || opcode == 0xa9) {
+        const std::size_t immediate = operand16 ? 2U : 4U;
+        return cursor + immediate <= available ? cursor + immediate : 0;
+    }
 
     if (opcode >= 0xb8 && opcode <= 0xbf) {
         const std::size_t immediate = rex_w ? 8U : (operand16 ? 2U : 4U);
@@ -154,22 +201,37 @@ std::size_t decode_relocatable_instruction(
 
     std::size_t immediate = 0;
     bool has_modrm = false;
+    bool check_f6_f7_imm = false;
+    bool check_ff_group = false;
 
     switch (opcode) {
-    case 0x01: case 0x03: case 0x09: case 0x0b:
-    case 0x21: case 0x23: case 0x29: case 0x2b:
-    case 0x31: case 0x33: case 0x39: case 0x3b:
-    case 0x63: case 0x85: case 0x87: case 0x89:
-    case 0x8b: case 0x8d:
+    case 0x00: case 0x01: case 0x02: case 0x03:
+    case 0x08: case 0x09: case 0x0a: case 0x0b:
+    case 0x20: case 0x21: case 0x22: case 0x23:
+    case 0x28: case 0x29: case 0x2a: case 0x2b:
+    case 0x30: case 0x31: case 0x32: case 0x33:
+    case 0x38: case 0x39: case 0x3a: case 0x3b:
+    case 0x63: case 0x84: case 0x85: case 0x87:
+    case 0x88: case 0x89: case 0x8a: case 0x8b: case 0x8d:
+    case 0xd0: case 0xd1: case 0xd2: case 0xd3:
         has_modrm = true;
         break;
-    case 0x80: case 0x82: case 0x83: case 0xc6:
+    case 0x6b: case 0x80: case 0x82: case 0x83:
+    case 0xc0: case 0xc1: case 0xc6:
         has_modrm = true;
         immediate = 1;
         break;
-    case 0x81: case 0xc7:
+    case 0x69: case 0x81: case 0xc7:
         has_modrm = true;
         immediate = operand16 ? 2U : 4U;
+        break;
+    case 0xf6: case 0xf7:
+        has_modrm = true;
+        check_f6_f7_imm = true;
+        break;
+    case 0xfe: case 0xff:
+        has_modrm = true;
+        check_ff_group = true;
         break;
     case 0x0f: {
         if (cursor >= available)
@@ -177,9 +239,20 @@ std::size_t decode_relocatable_instruction(
         const std::uint8_t second = code[cursor++];
         if (second >= 0x80 && second <= 0x8f)
             return 0;
+        if (second >= 0xc8 && second <= 0xcf) /* bswap r32/r64 */
+            return cursor;
         if (second == 0x1e || second == 0x1f ||
+            (second >= 0x10 && second <= 0x17) ||
+            second == 0x28 || second == 0x29 ||
+            second == 0x2e || second == 0x2f ||
+            (second >= 0x40 && second <= 0x4f) ||
+            (second >= 0x54 && second <= 0x5f) ||
+            second == 0x6e || second == 0x6f ||
+            second == 0x7e || second == 0x7f ||
+            second == 0xaf ||
             second == 0xb6 || second == 0xb7 ||
-            second == 0xbe || second == 0xbf) {
+            second == 0xbe || second == 0xbf ||
+            second == 0xd6 || second == 0xef) {
             has_modrm = true;
             break;
         }
@@ -194,7 +267,17 @@ std::size_t decode_relocatable_instruction(
 
     const std::uint8_t modrm = code[cursor++];
     const std::uint8_t mod = static_cast<std::uint8_t>(modrm >> 6);
+    const std::uint8_t reg = static_cast<std::uint8_t>((modrm >> 3) & 7U);
     const std::uint8_t rm = static_cast<std::uint8_t>(modrm & 7U);
+
+    if (check_f6_f7_imm && reg <= 1U) {
+        immediate = (opcode == 0xf6) ? 1U : (operand16 ? 2U : 4U);
+    }
+    if (check_ff_group) {
+        /* Allow inc(0), dec(1), push(6); reject indirect call/jmp(2..5) */
+        if (reg != 0U && reg != 1U && reg != 6U)
+            return 0;
+    }
 
     if (mod != 3 && rm == 4) {
         if (cursor >= available)
@@ -269,6 +352,31 @@ bool read_exact_file(const char* path, T& value) noexcept {
     return count == sizeof(value);
 }
 
+ShellUiHookRequest g_pending_request{};
+bool g_has_pending_request = false;
+
+bool send_hook_request_udp(const ShellUiHookRequest& request) noexcept {
+    const int fd = desenho::draw_socket();
+    if (fd < 0)
+        return false;
+    sockaddr_in program{};
+    program.sin_family = AF_INET;
+    program.sin_port = htons((uint16_t)OV_CTL_PORT);
+    program.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    const ssize_t sent = sendto(
+        fd, &request, sizeof(request), 0,
+        reinterpret_cast<const sockaddr*>(&program), sizeof(program));
+    return sent == static_cast<ssize_t>(sizeof(request));
+}
+
+bool send_hook_request(const ShellUiHookRequest& request) noexcept {
+    g_pending_request = request;
+    g_has_pending_request = true;
+    if (send_hook_request_udp(request))
+        return true;
+    return write_exact_file(kShellUiHookRequestPath, request);
+}
+
 bool publish_hook_request(
     std::uint8_t* method,
     const std::array<std::uint8_t, kAtomicPatchSize>& expected,
@@ -297,9 +405,7 @@ bool publish_hook_request(
     request.checksum = shellui_hook_request_checksum(request);
     nonce = request.nonce;
 
-    return write_exact_file(
-        kShellUiHookRequestPath,
-        request);
+    return send_hook_request(request);
 }
 
 bool wait_for_native_hook_ack(
@@ -362,6 +468,35 @@ bool wait_for_native_hook_ack(
     std::uint64_t nonce,
     ShellUiHookAck& ack) noexcept {
 
+    const int fd = desenho::draw_socket();
+    if (fd >= 0) {
+        int ticks = 0;
+        for (int attempt = 0; attempt < 600; ++attempt) {
+            unsigned char buf[128];
+            const ssize_t n = recv(fd, buf, sizeof(buf), 0);
+            if (n == static_cast<ssize_t>(sizeof(ShellUiHookAck))) {
+                ShellUiHookAck candidate{};
+                std::memcpy(&candidate, buf, sizeof(candidate));
+                if (candidate.magic == kShellUiHookAckMagic &&
+                    candidate.version == kShellUiHookProtocolVersion &&
+                    candidate.pid == pid &&
+                    candidate.nonce == nonce &&
+                    candidate.checksum == shellui_hook_ack_checksum(candidate)) {
+                    ack = candidate;
+                    return true;
+                }
+            } else if (n > 0) {
+                /* Preserve initial CfgMsg/PadMsg that arrive while hooking. */
+                desenho::heard(buf, static_cast<long>(n));
+                continue;
+            } else if (++ticks >= 6 && g_has_pending_request) {
+                ticks = 0;
+                (void)send_hook_request_udp(g_pending_request);
+            }
+        }
+        return false;
+    }
+
     for (int attempt = 0; attempt < 1000; ++attempt) {
         ShellUiHookAck candidate{};
         if (read_exact_file(kShellUiHookAckPath, candidate) &&
@@ -405,7 +540,7 @@ bool publish_main_thread_guard_request(
         request.nonce = 1;
     request.checksum = shellui_hook_request_checksum(request);
     nonce = request.nonce;
-    return write_exact_file(kShellUiHookRequestPath, request);
+    return send_hook_request(request);
 }
 
 MainThreadGuardResult install_main_thread_guard() {

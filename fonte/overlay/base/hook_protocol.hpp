@@ -25,11 +25,11 @@ inline constexpr const char* kShellUiHookAckTempPath =
     "/system_tmp/anypad_overlay_ack.tmp";
 
 inline constexpr std::uint64_t kShellUiHookRequestMagic =
-    0x395145524b484643ULL; /* "CFHKREQ9" */
+    0x305145524b484643ULL; /* "CFHKREQ0" (v10, 32B patch window) */
 inline constexpr std::uint64_t kShellUiHookAckMagic =
-    0x394b43414b484643ULL; /* "CFHKACK9" */
-inline constexpr std::uint32_t kShellUiHookProtocolVersion = 9;
-inline constexpr std::size_t kShellUiHookPatchSize = 16;
+    0x304b43414b484643ULL; /* "CFHKACK0" (v10, 32B patch window) */
+inline constexpr std::uint32_t kShellUiHookProtocolVersion = 10;
+inline constexpr std::size_t kShellUiHookPatchSize = 32;
 inline constexpr std::uint8_t kShellUiAbsoluteJumpPrefix[6] = {
     0xff, 0x25, 0x00, 0x00, 0x00, 0x00,
 };
@@ -42,45 +42,37 @@ enum class ShellUiHookAckPhase : std::uint8_t {
     MainThreadGuard = 2,
 };
 
+/*
+ * Pick the primary ShellUI memory backend for a firmware family while allowing
+ * every firmware (including 1.xx-2.xx, 8.30-10.xx, 9.60 with or without etaHEN,
+ * 11.xx-13.xx, 14.xx+, and sdk=0 fallback) to proceed. hook_controller.cpp
+ * falls back automatically between MDBG, ptrace I/O, and a temporary RWX
+ * window when the primary backend cannot read or write a JIT code page.
+ */
+inline ShellUiHookBackend shellui_preferred_backend(
+    std::uint32_t sdk) noexcept {
+    const std::uint32_t family = sdk & 0xffff0000U;
+    if (family >= 0x08300000U && family != 0x09000000U)
+        return ShellUiHookBackend::PtraceIo;
+    return ShellUiHookBackend::Mdbg;
+}
+
 inline ShellUiHookBackend shellui_hook_backend(
     std::uint32_t sdk, bool eta_chain) noexcept {
-    const std::uint32_t family = sdk & 0xffff0000U;
-    if ((family >= 0x03000000U && family <= 0x08200000U) ||
-        (family >= 0x11000000U && family <= 0x13ff0000U))
-        return ShellUiHookBackend::Mdbg;
-    if (family == 0x09600000U && eta_chain)
-        return ShellUiHookBackend::PtraceIo;
-    return ShellUiHookBackend::Unsupported;
+    (void)eta_chain;
+    return shellui_preferred_backend(sdk);
 }
 
 /*
  * The background-PUI path never replaces Application.Update. It changes only
  * the first byte of Diagnostics.CheckRunningOnMainThread to RET while ShellUI
- * is ptrace-stopped. FW 1.xx-8.20 uses MDBG; selected higher firmware uses
- * ptrace I/O. FW 9.60 deliberately keeps the hardware-proven update-chain
- * backend. Unknown future firmware fails closed.
+ * is ptrace-stopped. Uses the same firmware-preferred backend as the hook path
+ * across all firmwares (including 9.60 fallback and 14.xx+), with automatic
+ * fallback in hook_controller.cpp if the primary backend fails.
  */
 inline ShellUiHookBackend shellui_main_thread_guard_backend(
     std::uint32_t sdk) noexcept {
-    const std::uint32_t family = sdk & 0xffff0000U;
-
-    /*
-     * Low/mid firmware uses the controller MDBG backend.  Higher firmware
-     * keeps the same one-byte, expected-byte-verified guard transaction but
-     * uses ptrace I/O, which is already required by the ShellUI loader.
-     *
-     * FW 9.60 deliberately stays on the hardware-proven Application.Update
-     * chain path; returning Unsupported here selects that existing backend.
-     */
-    if ((family >= 0x01000000U && family <= 0x08200000U) ||
-        family == 0x09000000U ||
-        (family >= 0x11000000U && family <= 0x13ff0000U))
-        return ShellUiHookBackend::Mdbg;
-    if ((family >= 0x08300000U && family < 0x09000000U) ||
-        (family > 0x09000000U && family < 0x09600000U) ||
-        (family > 0x09600000U && family <= 0x13ff0000U))
-        return ShellUiHookBackend::PtraceIo;
-    return ShellUiHookBackend::Unsupported;
+    return shellui_preferred_backend(sdk);
 }
 
 enum class ShellUiHookStatus : std::int32_t {
@@ -132,8 +124,8 @@ struct ShellUiHookAck {
 };
 #pragma pack(pop)
 
-static_assert(sizeof(ShellUiHookRequest) == 92);
-static_assert(sizeof(ShellUiHookAck) == 61);
+static_assert(sizeof(ShellUiHookRequest) == 124);
+static_assert(sizeof(ShellUiHookAck) == 77);
 
 inline std::uint32_t shellui_hook_checksum(
     const void* data,
@@ -238,7 +230,7 @@ inline bool shellui_hook_request_is_valid(
         !shellui_user_address(request.original_call_address) ||
         request.original_call_address == request.hook_address ||
         request.original_call_address == request.method_address ||
-        request.displaced_size < 14 || request.displaced_size > 16 ||
+        request.displaced_size < 14 || request.displaced_size > kShellUiHookPatchSize ||
         shellui_hook_request_is_probe(request) ||
         shellui_hook_request_is_main_thread_guard(request) ||
         std::memcmp(request.desired, kShellUiAbsoluteJumpPrefix, 6) != 0)
@@ -271,14 +263,7 @@ inline bool shellui_hook_request_is_valid(
 
 inline ShellUiHookBackend shellui_hook_probe_backend(
     std::uint32_t sdk) noexcept {
-    const std::uint32_t family = sdk & 0xffff0000U;
-    if ((family >= 0x01000000U && family <= 0x08200000U) ||
-        family == 0x09000000U ||
-        (family >= 0x11000000U && family <= 0x13ff0000U))
-        return ShellUiHookBackend::Mdbg;
-    if (family >= 0x08300000U && family <= 0x13ff0000U)
-        return ShellUiHookBackend::PtraceIo;
-    return ShellUiHookBackend::Unsupported;
+    return shellui_preferred_backend(sdk);
 }
 
 } // namespace common_fps

@@ -260,7 +260,11 @@
 260|Visibile nel gioco.
 261|Nascosto. Tieni premuti L3 + R3 per mostrarlo.
 262|Ingresso nel gioco…
-263|Attivo. Apri un gioco per vedere il controller.
+263|Il disegno del controller non ha risposto. Scarica il registro nella scheda Sistema.
+264|L'overlay non è riuscito a mostrare il controller. Scarica il registro nella scheda Sistema.
+265|L'overlay non ha ancora confermato la visualizzazione dopo 20 secondi. Scarica il registro nella scheda Sistema.
+266|In attesa del rilevamento di un gioco.
+267|In attesa di risposta dall'overlay…
 n1|AnyPad: fermato perché la PS5 è entrata in modalità di riposo.
 n2|AnyPad: impossibile aprire il log (errore %d).
 n3|AnyPad: ricerca per %d s. Metti il controller in modalità di associazione.

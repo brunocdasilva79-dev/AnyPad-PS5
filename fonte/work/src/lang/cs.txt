@@ -260,7 +260,11 @@
 260|Zobrazuje se ve hře.
 261|Skryto. Zobrazíte ho podržením L3 + R3.
 262|Vstup do hry…
-263|Zapnuto. Otevřete hru a uvidíte ovladač.
+263|Vykreslení ovladače neodpovědělo. Stáhněte protokol na kartě Systém.
+264|Překrytí nedokázalo zobrazit ovladač. Stáhněte protokol na kartě Systém.
+265|Překrytí ani po 20 sekundách nepotvrdilo zobrazení. Stáhněte protokol na kartě Systém.
+266|Čekání na detekci hry.
+267|Čekání na odpověď překrytí…
 n1|AnyPad: zastaven, protože PS5 přešla do režimu klidu.
 n2|AnyPad: nepodařilo se otevřít log (chyba %d).
 n3|AnyPad: hledání %d s. Přepněte ovladač do režimu párování.

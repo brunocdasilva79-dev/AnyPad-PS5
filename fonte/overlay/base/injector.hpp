@@ -27,12 +27,15 @@ struct StableInjectionResult {
     bool remote_stager_ready = false;
     bool remote_functions_ready = false;
     bool target_stack_preserved = false;
+    bool fpregs_saved = false;
+    bool trap_hit = false;
     bool bootstrap_started = false;
     bool thread_start_requested = false;
     bool pthread_create_ok = false;
     bool detached = false;
     bool trace_continue_seen = false;
     bool trace_stop_seen = false;
+    int stop_signal = 0;
     int pthread_create_rc = -1;
     unsigned imports_resolved = 0;
     unsigned imports_unresolved = 0;

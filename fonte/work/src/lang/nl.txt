@@ -260,7 +260,11 @@
 260|Zichtbaar in de game.
 261|Verborgen. Houd L3 + R3 ingedrukt om hem te tonen.
 262|Gaat de game in…
-263|Aan. Open een game om de controller te zien.
+263|De controllertekening reageerde niet. Download het logboek op het tabblad Systeem.
+264|De overlay kon de controller niet weergeven. Download het logboek op het tabblad Systeem.
+265|De overlay heeft de weergave na 20 seconden nog niet bevestigd. Download het logboek op het tabblad Systeem.
+266|Wachten tot een game wordt gedetecteerd.
+267|Wachten op reactie van de overlay…
 n1|AnyPad: gestopt omdat de PS5 naar de rustmodus ging.
 n2|AnyPad: kan het log niet openen (fout %d).
 n3|AnyPad: zoekt %d s. Zet de controller in de koppelmodus.

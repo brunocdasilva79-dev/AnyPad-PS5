@@ -263,7 +263,11 @@
 260|Aparecendo no jogo.
 261|Escondido. Segure L3 + R3 para mostrar.
 262|Entrando no jogo…
-263|Ligado. Abra um jogo para ver o controle.
+263|O desenho do controle não respondeu. Baixe o log na aba Sistema.
+264|O overlay não conseguiu exibir o controle. Baixe o log na aba Sistema.
+265|O overlay ainda não confirmou a exibição após 20 segundos. Baixe o log na aba Sistema.
+266|Aguardando o jogo ser detectado.
+267|Aguardando resposta do overlay…
 n1|AnyPad: parou porque o PS5 entrou em repouso.
 n2|AnyPad: não foi possível abrir o log (erro %d).
 n3|AnyPad: buscando por %d s. Coloque o controle em modo de pareamento.

@@ -46,6 +46,12 @@ void clear_shellui_hook_protocol_files() noexcept;
  * Apply one Application.Update patch while SceShellUI is stopped.
  * No game process is written and unsupported firmware fails closed.
  */
+[[nodiscard]] ShellUiHookPollResult apply_shellui_hook_request(
+    pid_t shellui_pid,
+    const ShellUiHookRequest& request,
+    ShellUiHookPatchReport& report,
+    ShellUiHookAck* out_ack = nullptr) noexcept;
+
 [[nodiscard]] ShellUiHookPollResult poll_and_apply_shellui_hook(
     pid_t shellui_pid,
     ShellUiHookPatchReport& report) noexcept;

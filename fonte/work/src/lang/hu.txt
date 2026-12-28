@@ -260,7 +260,11 @@
 260|Látható a játékban.
 261|Elrejtve. A megjelenítéshez tartsd nyomva az L3 + R3 gombokat.
 262|Belépés a játékba…
-263|Bekapcsolva. Nyiss meg egy játékot, hogy lásd a kontrollert.
+263|A kontroller rajzolása nem válaszolt. Töltsd le a naplót a Rendszer fülön.
+264|A fedvény nem tudta megjeleníteni a kontrollert. Töltsd le a naplót a Rendszer fülön.
+265|A fedvény 20 másodperc után sem erősítette meg a megjelenítést. Töltsd le a naplót a Rendszer fülön.
+266|Várakozás a játék észlelésére.
+267|Várakozás a fedvény válaszára…
 n1|AnyPad: leállt, mert a PS5 pihenő üzemmódba lépett.
 n2|AnyPad: nem sikerült megnyitni a naplót (hiba: %d).
 n3|AnyPad: keresés %d mp-ig. Tedd a kontrollert párosítási módba.

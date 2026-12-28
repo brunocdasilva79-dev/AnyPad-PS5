@@ -63,7 +63,7 @@ static const char* const g_resolve_libraries[] = {
 };
 
 static int commonfps_trace_continue(pid_t pid) {
-    if (pt_continue(pid, SIGCONT) != 0)
+    if (pt_continue(pid, 0) != 0)
         return -1;
     g_trace_continued = true;
     return 0;
@@ -74,10 +74,22 @@ static int commonfps_trace_stop(pid_t pid) {
         return 0;
     if (kill(pid, SIGSTOP) != 0)
         return -1;
-    if (waitpid(pid, 0, 0) < 0)
-        return -1;
-    g_trace_stopped = true;
-    return 0;
+    for (int i = 0; i < 16; ++i) {
+        int status = 0;
+        if (waitpid(pid, &status, 0) < 0 || !WIFSTOPPED(status))
+            return -1;
+        const int sig = WSTOPSIG(status);
+        if (sig == SIGSTOP || sig == SIGTRAP) {
+            g_trace_stopped = true;
+            return 0;
+        }
+        /* Deliver unrelated async signal (e.g. Mono GC suspend) and wait for SIGSTOP */
+        if (pt_continue(pid, sig) != 0)
+            return -1;
+        if (kill(pid, SIGSTOP) != 0)
+            return -1;
+    }
+    return -1;
 }
 
 static intptr_t commonfps_resolve_external(pid_t pid, const char* name) {
@@ -361,7 +373,8 @@ intptr_t commonfps_stable_elfldr_load(pid_t pid, uint8_t* elf) {
 }
 
 intptr_t commonfps_stable_elfldr_payload_args(pid_t pid) {
-    return elfldr_payload_args(pid);
+    (void)pid;
+    return 0;
 }
 
 int commonfps_stable_trace_continue_seen(void) {

@@ -34,6 +34,7 @@ struct MonoObject {
 namespace falso {
 int g_wrong, g_calls, g_loads;
 bool g_has_domain = true, g_has_dlls = true, g_fail_append = false;
+bool g_base_properties = false;
 Pad g_pad;
 static MonoDomain dom;
 static MonoThread thr;
@@ -71,6 +72,19 @@ void open_game(float w, float h) {
 static void kill_tree(MonoObject* o) {
     o->dead = true;
     for (MonoObject* k : o->kids) kill_tree(k);
+}
+
+/* The Game scene can outlive the widget used during the loading screen. */
+void replace_game_root(float w, float h) {
+    kill_tree(scene->kids[0]);
+    MonoObject* r = fresh("Widget");
+    r->w = w; r->h = h; r->up = true;
+    scene->kids[0] = r;
+}
+
+void resize_game_root(float w, float h) {
+    scene->kids[0]->w = w;
+    scene->kids[0]->h = h;
 }
 
 void close_game() {
@@ -177,6 +191,8 @@ MonoMethod* mono_class_get_method_from_name(MonoClass* c, const char* name, int 
     return nullptr;
 }
 MonoProperty* mono_class_get_property_from_name(MonoClass* c, const char* name) {
+    if (g_base_properties && c->name == "ImageBox")
+        return nullptr;
     static const char* of_widget[] = {"X", "Y", "Width", "Height", "Opacity", "Visible", "Name"};
     if (c->name == "Scene" && !strcmp(name, "RootWidget"))
         return new MonoProperty{c->name, name};

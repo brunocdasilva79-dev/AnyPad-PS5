@@ -124,7 +124,8 @@ typedef struct {
     uint8_t role[ROLE_N];
     uint8_t invert[ROLE_N];
     uint32_t button_map[MAX_BUTTONS];
-    uint8_t trig_live[2];               /* 1.0.2: the L2, R2 axis was seen off zero */
+    uint8_t trig_live[2];               /* 1.0.2: the L2, R2 axis was seen moving */
+    uint8_t trig_base[2], trig_seen[2]; /* resting baseline for dummy 0x7f/0x80/0xff axes */
 } generic_ctx;
 
 _Static_assert(sizeof(generic_ctx) <= PROFILE_CTX_MAX, "generic context too large");
@@ -184,7 +185,7 @@ static void put_field(generic_ctx *g, uint32_t usage, uint16_t page, const hid_g
         if (u > g->nbuttons) g->nbuttons = u;
     }
     else if (pg == 0x0C && u == 0x223) slot = &g->home;
-    else if (pg == 0x0C && u == 0x224) slot = &g->back;
+    else if (pg == 0x0C && (u == 0x224 || u == 0xB2)) slot = &g->back;
     else if (pg == 0x0C && u == 0x40) slot = &g->menu;
 
     if (slot && !slot->present) *slot = f;
@@ -386,6 +387,17 @@ static void default_mapping(generic_ctx *g)
         g->role[ROLE_RY] = AX_RY;
         if (a[AX_Z].present && !a[AX_BRAKE].present) g->role[ROLE_L2] = AX_Z;
         if (a[AX_RZ].present && !a[AX_ACCEL].present) g->role[ROLE_R2] = AX_RZ;
+    } else if (a[AX_Z].present && a[AX_RX].present) {
+        g->role[ROLE_RX] = AX_Z;
+        g->role[ROLE_RY] = AX_RX;
+    } else if (a[AX_RX].present && a[AX_RZ].present) {
+        g->role[ROLE_RX] = AX_RX;
+        g->role[ROLE_RY] = AX_RZ;
+    }
+    if (g->role[ROLE_L2] == AX_NONE && g->role[ROLE_R2] == AX_NONE &&
+        a[AX_SLIDER].present && a[AX_DIAL].present) {
+        g->role[ROLE_L2] = AX_SLIDER;
+        g->role[ROLE_R2] = AX_DIAL;
     }
     if (a[AX_BRAKE].present) g->role[ROLE_L2] = AX_BRAKE;
     if (a[AX_ACCEL].present) g->role[ROLE_R2] = AX_ACCEL;
@@ -553,6 +565,8 @@ static void load_map(generic_ctx *g, uint16_t vid, uint16_t pid, const char *dir
     log_line("map %s loaded", path);
 }
 
+static void usb_apply_extra_map(generic_ctx *g, uint16_t vid, uint16_t pid);
+
 int fx_generic_setup(void *ctx, const uint8_t *desc, int len,
                      uint16_t vid, uint16_t pid, const char *map_dir)
 {
@@ -573,6 +587,7 @@ int fx_generic_setup(void *ctx, const uint8_t *desc, int len,
     }
     default_mapping(g);
     builtin_map(g, vid, pid);
+    usb_apply_extra_map(g, vid, pid);
     load_map(g, vid, pid, map_dir);
     log_line("generic %04x:%04x: %d buttons, axes%s%s%s%s%s%s%s%s, hat %s%s%s (fix7 reader)",
              vid, pid, g->nbuttons,
@@ -632,13 +647,24 @@ static int pressed(const uint8_t *d, const field *f)
     return get_bits(d, f) > (f->min > 0 ? f->min : 0);
 }
 
-/* 1.0.2: cheap pads announce analog L2/R2 but have only a button there: the axis stays
- * at 0 for ever, and games that read how far the trigger is pressed saw nothing. While
- * the axis was never seen off 0, the button counts as the trigger fully pressed. */
-static uint8_t trigger(uint8_t *live, uint8_t v, uint32_t button)
+/* 1.0.2: cheap pads announce analog L2/R2 but have only a button there, or leave a dummy
+ * axis resting at 0x80/0xff or with tiny ADC noise. Ignore resting baseline/noise until the
+ * axis moves meaningfully; once live, report what the axis sends (keeping 0x80/0xff baselines). */
+static uint8_t trigger(uint8_t *live, uint8_t *base, uint8_t *seen, uint8_t v, uint32_t button, int idle)
 {
-    if (v) *live = 1;
-    return button && !*live ? 255 : v;
+    if (!*seen) {
+        *seen = 1;
+        if (idle && !button && (v == 0x7f || v == 0x80 || v == 0xff)) *base = v;
+    }
+    if (!*live) {
+        if (*base == 0xff) { if (v < 0xff - 12) *live = 1; }
+        else if (*base >= 0x7f) { if (v > *base + 12) *live = 1; }
+        else if (v > 12) *live = 1;
+    }
+    if (!*live) return button ? 255 : 0;
+    if (*base == 0xff) return (uint8_t)(255 - v);
+    if (*base >= 0x7f) return v <= *base ? 0 : (uint8_t)(((unsigned)(v - *base) * 255u) / (unsigned)(255 - *base));
+    return v;
 }
 
 int fx_generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
@@ -684,9 +710,10 @@ int fx_generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
     }
     if (g->axis[AX_HAT].present && g->axis[AX_HAT].rid == rid && field_in(&g->axis[AX_HAT], len)) {
         const field *f = &g->axis[AX_HAT];
-        int32_t h = get_bits(d, f) - f->min;
+        int32_t raw = get_bits(d, f), span = f->max - f->min, h = raw - f->min;
         mask |= PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT;
-        if (f->max - f->min == 3) { if (h >= 0 && h < 4) b |= k_dirs4[h]; }
+        if (f->min == 0 && (span == 8 || span == 4)) h = raw - 1;
+        if (span == 3 || (f->min == 0 && span == 4)) { if (h >= 0 && h < 4) b |= k_dirs4[h]; }
         else if (h >= 0 && h < 8) b |= k_dirs[h];
         used = 1;
     }
@@ -739,8 +766,8 @@ int fx_generic_parse(void *ctx, const uint8_t *rep, int len, pad_state *st)
     }
     if (!used) return PARSE_NONE;
 
-    if (trig0) { mask |= PAD_L2; st->l2 = trigger(&g->trig_live[0], st->l2, b & PAD_L2); if (st->l2 > 0x20) b |= PAD_L2; }
-    if (trig1) { mask |= PAD_R2; st->r2 = trigger(&g->trig_live[1], st->r2, b & PAD_R2); if (st->r2 > 0x20) b |= PAD_R2; }
+    if (trig0) { mask |= PAD_L2; st->l2 = trigger(&g->trig_live[0], &g->trig_base[0], &g->trig_seen[0], st->l2, b & PAD_L2, b == 0); if (st->l2 > 0x20) b |= PAD_L2; }
+    if (trig1) { mask |= PAD_R2; st->r2 = trigger(&g->trig_live[1], &g->trig_base[1], &g->trig_seen[1], st->r2, b & PAD_R2, b == 0); if (st->r2 > 0x20) b |= PAD_R2; }
     st->buttons = (st->buttons & ~mask) | b;
     if (g->role[ROLE_L2] == AX_NONE && (mask & PAD_L2)) st->l2 = b & PAD_L2 ? 255 : 0;
     if (g->role[ROLE_R2] == AX_NONE && (mask & PAD_R2)) st->r2 = b & PAD_R2 ? 255 : 0;
@@ -764,6 +791,7 @@ static void *g_scan_host;
 enum { GUARD_OFF, GUARD_DS4, GUARD_IDLE, GUARD_FULL };
 static int g_guard;
 static int g_shared;                /* Marvell 1286:2059, HCI 0 shared with PS5 */
+static uint8_t g_le_0c;             /* last LE Create Connection returned 0x0c */
 static long g_listen_end;           /* saved pads can request a connection until then */
 static long g_last_command;
 #define LISTEN_MS 20000L
@@ -803,10 +831,29 @@ int fx_scan_enable(void *h, unsigned op, const uint8_t *p, int len)
 }
 
 /* Called by host_poll in place of le_poll: a change of mode while the scan
- * runs makes le_poll send the enable again, which brings the new parameters. */
+ * runs makes le_poll send the enable again, which brings the new parameters.
+ * Also keep Classic Inquiry off while a BLE link is connecting/pairing so the
+ * shared Marvell radio does not return 0x0c or starve SMP/GATT discovery. */
 void fx_le_poll(void *h, long now)
 {
+    uint8_t *hb = h;
     if (g_guard) return;
+    if (hb) {
+        for (int s = 0; s < 4; s++) {
+            uint8_t *L = hb + 0x5e0 + (long)s * 0x18e8;
+            if (*(int *)L && *(int *)(L + 0x11f0) && !*(int *)(L + 0x17d0)) {
+                if (*(int *)(hb + 0x7420)) {
+                    uint8_t z = 0;
+                    fx6_send_cmd(h, 0x0402, &z, 0);
+                    *(int *)(hb + 0x7420) = 0;
+                    *(long *)(hb + 0x7408) = 0;
+                }
+                if (*(long *)(hb + 0x7410) < now + 2500)
+                    *(long *)(hb + 0x7410) = now + 2500;
+                break;
+            }
+        }
+    }
     if (h == g_scan_host && H_LE_SCANNING(h) && g_scan_mode != SCAN_UNKNOWN &&
         wanted_mode(h) != g_scan_mode)
         H_T_SCAN(h) = 0;
@@ -1157,11 +1204,17 @@ extern uint8_t *fx6_g_host HIDDEN;      /* fix6's g_host (host_t *), NULL withou
 
 static long g_rumble_until[PREC_SLOTS];
 
+void usb_poll(long now, int allow_scan) HIDDEN;
+void usb_close_all(void) HIDDEN;
+int  usb_active_count(void) HIDDEN;
+int  usb_set_rumble(int slot, int strong, int weak) HIDDEN;
+
 static int rumble(int slot, int s, int w)
 {
     uint8_t out[6], *h = fx6_g_host;
     int i;
 
+    if (usb_set_rumble(slot, s, w)) return 1;
     if (!h) return 0;
     for (i = 0; i < 6; i++) out[i] = h[(long)slot * LINK_SIZE + LINK_OUT + i];
     out[0] = (uint8_t)s;
@@ -1644,7 +1697,9 @@ void fx_pump_sleep(void)
     long t = now_us(), us, next = out_flush(t), end;    /* a held state goes out when its time comes */
 
     look(t);
+    usb_poll(t, 0);
     us = t - g_rep_t < SENDING_US && g_sel < SEL_PROVEN ? PUMP_FAST_US : PUMP_SLOW_US;
+    if (usb_active_count() > 0 && us > 1000) us = 1000;
     if (next < us) us = next;
     if (!chip_wait(us)) got_usleep((unsigned)us);
     end = now_us();
@@ -1821,6 +1876,7 @@ void fx_hci_event(const uint8_t *ev, int n, uint8_t *h)
 /* fix6's pump reads each HCI event at rbp-0x520 (r14d bytes, host in rbx) and jumps
  * through its table; these entries come here first, keep every register fix6 uses,
  * and go on to fix6's own handler (0x7000: none; 0x7886; 0x7b14). */
+#if defined(__x86_64__)
 __asm__(".pushsection .text.fx_hci_stub,\"ax\",@progbits\n"
         ".globl fx_hci_none\n.hidden fx_hci_none\n"
         ".globl fx_hci_cc\n.hidden fx_hci_cc\n"
@@ -1859,6 +1915,7 @@ __asm__(".pushsection .text.fx_hci_stub,\"ax\",@progbits\n"
         "    pop %rax\n"
         "    jmp *%rax\n"
         ".popsection\n");
+#endif
 
 /* ---- fix22: the system's traffic on AnyPad's half of the chip -------------------
  *
@@ -2107,6 +2164,7 @@ void fx_pick_fn(uint8_t *f, int n)
 
 /* hci_usb_open calls this where it read f[0]: it needs f[0]'s interface in eax, its
  * ACL in and out endpoints in cx and its event endpoint in dl */
+#if defined(__x86_64__)
 __asm__(".pushsection .text.fx_use_fn,\"ax\",@progbits\n"
         ".globl fx_use_fn\n"
         ".hidden fx_use_fn\n"
@@ -2120,6 +2178,7 @@ __asm__(".pushsection .text.fx_use_fn,\"ax\",@progbits\n"
         "    pop %rbx\n"
         "    ret\n"
         ".popsection\n");
+#endif
 
 /* op_cmd's USB_DO_REQUEST: a command for the second function goes in the form of 2. */
 int fx_cmd_ioctl(int fd, unsigned long rq, uint8_t *req)
@@ -2386,13 +2445,45 @@ static void note_sent(unsigned op)
 }
 
 /* fix6's USB ops table (k_usb_ops, R_X86_64_RELATIVE entries) points here */
+static void note_sent(unsigned op);
 int fx_op_cmd(void *ctx, unsigned op, const void *p, int len)
 {
+    uint8_t *h = fx6_g_host, cp[25];
     int ok;
 
     if (!g_shared && g_fn_pick > 1 && !g_rt_ok && !g_rt_no21 && g_rt_sent++) g_rt ^= 1;
     if (g_y_until && (g_guard || (op != 0x200c && op != 0x200b && op != 0x1005)))
         yield_end(ctx, "AnyPad sends a command");
+    /* Marvell 1286:2059 rejects LE Create Connection (0x200d) and Classic auth/connect
+     * with 0x0c while Classic Inquiry (0x0401) or a stale LE scan/connect is active. */
+    if (op == 0x200d || op == 0x0405 || op == 0x0411) {
+        if (h && *(int *)(h + 0x7420)) {
+            fx6_op_cmd(ctx, 0x0402, 0, 0);
+            note_sent(0x0402);
+            *(int *)(h + 0x7420) = 0;
+            *(long *)(h + 0x7408) = 0;
+            *(long *)(h + 0x7410) = now_ms() + 3000;
+        }
+        if (op == 0x200d) {
+            g_scan_mode = SCAN_UNKNOWN;
+            if (g_le_0c) {
+                static const uint8_t off2[2] = { 0, 0 };
+                fx6_op_cmd(ctx, 0x200e, 0, 0);
+                note_sent(0x200e);
+                fx6_op_cmd(ctx, 0x200c, off2, 2);
+                note_sent(0x200c);
+                g_le_0c = 0;
+            }
+            if (p && len == 25) {
+                memcpy_small(cp, p, 25);
+                if (le16v(cp + 13) == 6 && le16v(cp + 15) == 6) {
+                    cp[15] = 12; cp[16] = 0;   /* 7.5..15.0 ms */
+                    cp[19] = 0x2c; cp[20] = 1; /* 3.0 s supervision timeout */
+                    p = cp;
+                }
+            }
+        }
+    }
     ok = fx6_op_cmd(ctx, op, p, len);
     if (!ok) return ok;
     g_last_command = now_ms();
@@ -2426,6 +2517,10 @@ static void sys_event(const uint8_t *ev, int n)
         op = le16v(code == 0x0E ? p + 1 : p + 2);
         if (h && code == 0x0E && op == OP_READ_RSSI && len >= 6)    /* n op(2) st hd(2) rssi */
             link_gone(h, le16v(p + 4) & 0xfff, p[3], t);
+        if (op == 0x200d) {
+            unsigned st = code == 0x0E ? (len > 3 ? p[3] : 0) : p[0];
+            g_le_0c = st == 0x0c;
+        }
         if (op && own_reply(op, t)) {           /* AnyPad's own, also while fix6's host_open runs (fix23) */
             own_answer(op, code == 0x0E && len >= 5 ? p : 0);
             if (h) g_oth_ev++;
@@ -2763,6 +2858,7 @@ const char *fx_notice(const char *fmt)
 }
 
 /* In place of notify's memset(message): its fmt is in r14 and is used only afterwards. */
+#if defined(__x86_64__)
 __asm__(".pushsection .text.fx_notice_stub,\"ax\",@progbits\n"
         ".globl fx_notice_stub\n"
         ".hidden fx_notice_stub\n"
@@ -2775,6 +2871,7 @@ __asm__(".pushsection .text.fx_notice_stub,\"ax\",@progbits\n"
         "    add $8, %rsp\n"
         "    ret\n"
         ".popsection\n");
+#endif
 
 /* ---- 1.0.2: out of the PS5's way in time ---------------------------------------------
  *
@@ -3293,7 +3390,9 @@ extern uint8_t fx6_g_slot[] HIDDEN;     /* 4 x 0x68: st +0, dev +0x10, +0x54 is 
 
 #ifndef OV_CFG_FILE
 #define OV_CFG_FILE "/data/anypad/overlay.cfg"
-#define OV_ST_FILE  "/system_tmp/anypad_overlay.st"
+#endif
+#ifndef OV_ST_FILE
+#define OV_ST_FILE  "/data/anypad/overlay.st"
 #endif
 #define OV_DRAW_PORT 39140
 #define OV_CTL_PORT  39141
@@ -3573,8 +3672,10 @@ void fx_web_poll(void *w)
     static long last;
     long t = now_us();
 
+    usb_poll(t, 0);
     if (!calm(t, t - last > 10000)) return;
     last = t;
+    usb_poll(t, 1);
     ov_tick(t);
     fx6_web_poll(w);
 }
@@ -3714,6 +3815,7 @@ void fx_close(uint8_t *h)
     int s;
 
     ov_close();
+    usb_close_all();
     g_yld = g_yld_known = 1;            /* no window and no guard from here on */
     fx6_host_close(h);
     fx6_g_host = 0;
@@ -3773,6 +3875,7 @@ void fx_crash(int sig)
     }
     m[n++] = '\n';
     fx6_syscall(4, k, (long)m, n, 0, 0);
+    usb_close_all();
     for (k = 0; k < PREC_SLOTS; k++) fx6_vpad_remove(k);
     fx6_syscall(1, 1, 0, 0, 0, 0);
 }
@@ -4166,6 +4269,7 @@ none:
 }
 
 /* web_poll calls respond(404) through this stub: hand fx_route web_poll's frame. */
+#if defined(__x86_64__)
 __asm__(".pushsection .text.fx_route_stub,\"ax\",@progbits\n"
         ".globl fx_route_stub\n"
         ".hidden fx_route_stub\n"
@@ -4173,6 +4277,7 @@ __asm__(".pushsection .text.fx_route_stub,\"ax\",@progbits\n"
         "    mov %rbp, %r9\n"
         "    jmp fx_route\n"
         ".popsection\n");
+#endif
 
 /* fix21's code lives in the rest of fix6's dead generic_parse body, after
  * fx_generic_parse (.fxlo2; the gap after .text is full). */
@@ -4572,6 +4677,12 @@ static void dw_line(char *line, size_t n, int old)
             ps_pad(dev, 1);
             if (!old) controller_added(dev, t);
         }
+    } else if (!old && got_strstr(line, "SCE_MBUS_EVENT_BT_UNKNOWN_DEVICE")) {
+        if (g_guard == GUARD_FULL && g_ds_reason != WINDOW_PAGE && !g_dw_dev && g_y_until > t + 400) {
+            g_y_until = t + 400;
+            g_ds_ms = g_y_until - g_win_t;
+            log_line("bt: unknown BT device rejected by PS5: ending window %u", g_ds_n);
+        }
     } else if (!old && g_ps_n + !g_ps_known && got_strstr(line, "[ReactPopupMenu : PopupModalScene] ->")) {
         window_open(WINDOW_MENU);                       /* a menu of the PS5's closes: it may be "turn off" */
         return;
@@ -4687,3 +4798,5 @@ int fx_log_close(int fd_unused)
 #ifdef __clang__
 #pragma clang section text=""
 #endif
+
+#include "usb_pads.c"

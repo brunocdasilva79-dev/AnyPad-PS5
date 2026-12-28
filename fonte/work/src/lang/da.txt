@@ -260,7 +260,11 @@
 260|Vises i spillet.
 261|Skjult. Hold L3 + R3 nede for at vise den.
 262|Går ind i spillet…
-263|Til. Åbn et spil for at se controlleren.
+263|Controllerens tegning svarede ikke. Hent loggen på fanen System.
+264|Overlejringen kunne ikke vise controlleren. Hent loggen på fanen System.
+265|Overlejringen har ikke bekræftet visningen efter 20 sekunder. Hent loggen på fanen System.
+266|Venter på, at et spil bliver fundet.
+267|Venter på svar fra overlejringen…
 n1|AnyPad: stoppede, fordi PS5 gik i hviletilstand.
 n2|AnyPad: kunne ikke åbne loggen (fejl %d).
 n3|AnyPad: søger i %d s. Sæt controlleren i parringstilstand.

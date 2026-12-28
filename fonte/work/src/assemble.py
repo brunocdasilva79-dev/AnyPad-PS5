@@ -62,7 +62,7 @@ def main():
         '.fx': (0x1f620, 0x24000),
     }
     sec = {s['name']:s for s in sections}
-    extra = sec.keys() - regions.keys() - {'','.fxro','.fxbss','.symtab','.strtab','.shstrtab'}
+    extra = sec.keys() - regions.keys() - {'','.fx2','.fxro','.fxbss','.symtab','.strtab','.shstrtab'}
     if extra:
         die(f"Unexpected sections {extra}")
 
@@ -80,9 +80,13 @@ def main():
 
     def target(sym):
         addr = syms[sym]
-        if not any(lo <= addr < lo+sec[k]['size'] for k,(lo,hi) in regions.items()):
-            die(f"{sym} is outside code")
-        return addr
+        if any(lo <= addr < lo+sec[k]['size'] for k,(lo,hi) in regions.items()):
+            return addr
+        if '.fx2' in sec:
+            s2 = sec['.fx2']
+            if s2['addr'] <= addr < s2['addr'] + s2['size']:
+                return addr
+        die(f"{sym} is outside code")
 
     def retarget(va, prefix, dest):
         prefix = bytes.fromhex(prefix)
@@ -97,7 +101,10 @@ def main():
         '67 e8': {0xbfbd:'fx_scan_enable',0x6d17:'fx_le_poll',
                  0x12bc:'fx_ds4_seal',0x1331:'fx_ds4_seal',0xcec1:'fx_le_send_cmd',
                  0x70c6:'fx_le_meta',0x14c1c:'fx_bind',0x162ea:'fx_vpad_remove',
-                 0x15db7:'fx_web_poll',0x161e1:'fx_close'},
+                 0x15db7:'fx_web_poll',0x161e1:'fx_close',
+                 0x105b2:'fx_host_pad_get',0x6644:'fx_profile_find',0xecdb:'fx_profile_find',
+                 0xa613:'fx_cod_is_gamepad'},
+        '0f 85': {0x19545:'fx_kernel_init_14xx'},
         'e8': {0x127a0:'fx_pump_sleep',0x626d:'fx_pump',0x14b8e:'fx_log_open',
                0x14a63:'fx_log_close',0x14d4c:'fx_log_close',0x11fff:'fx_use_fn',
                0x12567:'fx_cmd_ioctl',0xf770:'fx_route_stub'}
@@ -114,6 +121,15 @@ def main():
         die("Unexpected instruction at 255")
     img[0x4255:0x4257] = bytes.fromhex('67e8')
     retarget(0x255, '67 e8', target('fx_log_flush'))
+    # hci_usb_open's `call *open(%rip)`: allow an external USB Bluetooth dongle before /dev/ugen0.2
+    if img[0x15e6f:0x15e75] != bytes.fromhex('ff156b9d0100'):
+        die("Unexpected instruction at 11e6f")
+    img[0x15e6f:0x15e71] = bytes.fromhex('67e8')
+    retarget(0x11e6f, '67 e8', target('fx_bt_open'))
+    # api_state's `je 107d8` when g_host == NULL: still inspect slots 0..3 for USB/2.4G pads
+    if img[0x1451c:0x14522] != bytes.fromhex('0f84b6020000'):
+        die("Unexpected instruction at 1051c")
+    img[0x1451c:0x14522] = b'\x90' * 6
     # main's end: Bluetooth closes first (it still serves the page), then the page's server
     retarget(0x161da, '48 8b 3d', 0x99038)
     retarget(0x161e7, '48 8b 3d', 0x99118)
@@ -160,6 +176,23 @@ def main():
     img.extend(gz+typ)
     span = len(img)-0x68000
     struct.pack_into('<QQ',img,0xd0,span,span)
+    if '.fx2' in sec and sec['.fx2']['size'] > 0:
+        s2 = sec['.fx2']
+        if s2['addr'] != 0x280000 or not 0 < s2['size'] <= 0x20000:
+            die("Invalid layout for .fx2")
+        if 0x64000 + span > s2['addr']:
+            die("LOAD 2 overlaps .fx2")
+        print('.fx2', hex(s2['addr']), s2['size'], "free", 0x20000 - s2['size'])
+        fx2_off = (len(img) + 0x3fff) & ~0x3fff
+        img.extend(bytes(fx2_off - len(img)))
+        img.extend(data(s2))
+        if img[0x120:0x158] != bytes(56):
+            die("No room for PT_LOAD 3 header")
+        # Move PT_DYNAMIC (ph[3] @ 0xe8) to ph[4] @ 0x120 and insert PT_LOAD 3 (RX) at ph[3]
+        img[0x120:0x158] = img[0xe8:0x120]
+        struct.pack_into('<IIQQQQQQ', img, 0xe8,
+                         1, 5, fx2_off, s2['addr'], s2['addr'], s2['size'], s2['size'], 0x4000)
+        struct.pack_into('<H', img, 0x38, 5)
     img.extend(bytes((tail_start-len(img))%16))
     delta = len(img)-tail_start
     img.extend(tail)

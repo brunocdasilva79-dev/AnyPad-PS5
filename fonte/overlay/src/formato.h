@@ -17,9 +17,12 @@
 #define OV_DRAW_PORT 39140
 #define OV_CTL_PORT 39141
 
-#define OV_PAD_MAGIC 0x31645041u  /* "APd1" */
-#define OV_CFG_MAGIC 0x31635041u  /* "APc1" */
-#define OV_STAT_MAGIC 0x31735041u /* "APs1" */
+#define OV_PAD_MAGIC 0x31645041u   /* "APd1" */
+#define OV_CFG_MAGIC 0x31635041u   /* "APc1" */
+#define OV_STAT_MAGIC 0x31735041u  /* "APs1" */
+#define OV_READY_MAGIC 0x31725041u /* "APr1": drawing part ready in SceShellUI */
+#define OV_STAGE_MAGIC 0x31675041u /* "APg1": drawing part stage update */
+#define OV_LOG_MAGIC 0x316c5041u   /* "APl1": drawing part log line */
 /* AnyPad to the program, these four bytes alone */
 #define OV_BYE_MAGIC 0x31625041u  /* "APb1": AnyPad closes, and the overlay with it */
 #define OV_STAY_MAGIC 0x31735942u /* "BYs1": another AnyPad is here: never mind the goodbye */
@@ -34,10 +37,13 @@
 #endif
 #define OV_TRY_FILE OV_DATA_DIR "/overlay.try"
 #define OV_LOG_FILE OV_DATA_DIR "/anypad.log"
-#define OV_STATUS_FILE OV_TMP_DIR "/anypad_overlay.st"
+#ifndef OV_STATUS_FILE
+#define OV_STATUS_FILE OV_DATA_DIR "/overlay.st"
+#endif
 #define OV_MARKER_FILE OV_TMP_DIR "/anypad_overlay.pid"
 #define OV_DRAW_LOG OV_TMP_DIR "/anypad_overlay.log"
 #define OV_STAGE_FILE OV_TMP_DIR "/anypad_overlay.stage"
+#define OV_DIR_FILE OV_TMP_DIR "/anypad_overlay.dir"
 
 /* the buttons, with the same bits as the PS5's own controller library */
 enum {
@@ -83,3 +89,23 @@ typedef struct StatMsg {
     uint16_t width, height;
 } StatMsg;
 static_assert(sizeof(StatMsg) == 20, "StatMsg");
+
+typedef struct ReadyMsg {
+    uint32_t magic;
+    int32_t pid;
+} ReadyMsg;
+static_assert(sizeof(ReadyMsg) == 8, "ReadyMsg");
+
+typedef struct StageMsg {
+    uint32_t magic;
+    int32_t pid;
+    char stage[48];
+} StageMsg;
+static_assert(sizeof(StageMsg) == 56, "StageMsg");
+
+typedef struct LogMsg {
+    uint32_t magic;
+    int32_t pid;
+    char line[240];
+} LogMsg;
+static_assert(sizeof(LogMsg) == 248, "LogMsg");

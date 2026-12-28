@@ -35,6 +35,8 @@ namespace common_fps::ps5 {
 namespace {
 
 constexpr std::uint64_t kPtraceAuthId = 0x4800000000010003ULL;
+constexpr std::size_t kPs5PageSize = 0x4000;
+constexpr std::size_t kScratchStackSize = 0x10000;
 
 using RemotePthreadCreate = int (*)(
     std::uintptr_t*,
@@ -151,95 +153,137 @@ StableInjectionResult inject_shellui_stable(
                 break;
             result.elf_loaded = true;
 
-            const intptr_t payload_args =
-                commonfps_stable_elfldr_payload_args(shellui_pid);
-            if (payload_args <= 0)
-                break;
-            result.payload_args_ready = true;
+            /*
+             * AnyPad's drawing ELF ignores its thread argument (void*) and
+             * never touches rwpair/rwpipe/kpipe_addr. Do NOT call
+             * elfldr_payload_args(shellui_pid), which calls
+             * kernel_overlap_sockets() inside SceShellUI and can trigger a
+             * kernel panic on FW 13.60 (especially when SceShellUI closes or
+             * restarts and fdescfree closes the overlapped IPv6 sockets).
+             */
+            result.payload_args_ready = false;
 
             const std::size_t code_size = stager_size();
-            if (code_size == 0)
+            if (code_size == 0 || code_size > kPs5PageSize)
                 break;
 
-            const intptr_t remote_stager = pt_mmap(
-                shellui_pid,
-                0,
-                code_size,
-                PROT_READ | PROT_WRITE,
-                MAP_ANONYMOUS | MAP_PRIVATE,
-                -1,
-                0);
-            if (remote_stager <= 0)
-                break;
+            intptr_t remote_stager = 0;
+            intptr_t remote_functions = 0;
+            intptr_t remote_stack = 0;
+            bool call_trap_ok = false;
 
-            if (kernel_mprotect(
+            do {
+                remote_stager = pt_mmap(
                     shellui_pid,
-                    remote_stager,
-                    code_size,
-                    PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
-                break;
-            }
+                    0,
+                    kPs5PageSize,
+                    PROT_READ | PROT_WRITE,
+                    MAP_ANONYMOUS | MAP_PRIVATE,
+                    -1,
+                    0);
+                if (remote_stager <= 0)
+                    break;
 
-            if (pt_copyin(
+                if (pt_copyin(
+                        shellui_pid,
+                        reinterpret_cast<const void*>(&commonfps_stable_stager),
+                        remote_stager,
+                        code_size) != 0) {
+                    break;
+                }
+
+                if (kernel_mprotect(
+                        shellui_pid,
+                        remote_stager,
+                        kPs5PageSize,
+                        PROT_READ | PROT_EXEC) != 0) {
+                    break;
+                }
+                result.remote_stager_ready = true;
+
+                RemoteBootstrapFunctions functions{};
+                functions.elf_main = reinterpret_cast<void*>(entry);
+                functions.payload_args = nullptr;
+                functions.pthread_create_fn =
+                    reinterpret_cast<RemotePthreadCreate>(pthread_create);
+                functions.start_thread = result.thread_start_requested ? 1U : 0U;
+
+                remote_functions = pt_mmap(
                     shellui_pid,
-                    reinterpret_cast<const void*>(&commonfps_stable_stager),
-                    remote_stager,
-                    code_size) != 0) {
-                break;
-            }
-            result.remote_stager_ready = true;
+                    0,
+                    kPs5PageSize,
+                    PROT_READ | PROT_WRITE,
+                    MAP_ANONYMOUS | MAP_PRIVATE,
+                    -1,
+                    0);
+                if (remote_functions <= 0)
+                    break;
 
-            RemoteBootstrapFunctions functions{};
-            functions.elf_main = reinterpret_cast<void*>(entry);
-            functions.payload_args = reinterpret_cast<void*>(payload_args);
-            functions.pthread_create_fn =
-                reinterpret_cast<RemotePthreadCreate>(pthread_create);
-            functions.start_thread = result.thread_start_requested ? 1U : 0U;
+                if (pt_copyin(
+                        shellui_pid,
+                        &functions,
+                        remote_functions,
+                        sizeof(functions)) != 0) {
+                    break;
+                }
+                result.remote_functions_ready = true;
 
-            const intptr_t remote_functions = pt_mmap(
-                shellui_pid,
-                0,
-                sizeof(functions),
-                PROT_READ | PROT_WRITE,
-                MAP_ANONYMOUS | MAP_PRIVATE,
-                -1,
-                0);
-            if (remote_functions <= 0)
-                break;
-
-            if (pt_copyin(
+                remote_stack = pt_mmap(
                     shellui_pid,
-                    &functions,
-                    remote_functions,
-                    sizeof(functions)) != 0) {
-                break;
-            }
-            result.remote_functions_ready = true;
+                    0,
+                    kScratchStackSize,
+                    PROT_READ | PROT_WRITE,
+                    MAP_ANONYMOUS | MAP_PRIVATE,
+                    -1,
+                    0);
+                if (remote_stack <= 0)
+                    break;
 
-            /*
-             * Exact v1.0.0 pt_call2 parity: change RIP/arguments while
-             * preserving the stopped ShellUI thread's original RSP/RBP.
-             * The stager reaches INT3 before it can return.
-             */
-            result.target_stack_preserved = true;
-            (void)call_until_breakpoint_on_target_stack(
-                shellui_pid,
-                static_cast<std::uintptr_t>(remote_stager),
-                static_cast<std::uint64_t>(remote_functions));
-
-            RemoteBootstrapFunctions readback{};
-            readback.pthread_create_rc = -777;
-            if (pt_copyout(
+                result.target_stack_preserved = true;
+                (void)call_until_breakpoint_on_target_stack(
                     shellui_pid,
-                    remote_functions,
-                    &readback,
-                    sizeof(readback)) == 0 &&
-                readback.pthread_create_rc != -777) {
-                result.bootstrap_started = true;
-                result.pthread_create_rc = readback.pthread_create_rc;
-                result.pthread_create_ok =
-                    result.thread_start_requested &&
-                    readback.pthread_create_rc == 0;
+                    static_cast<std::uintptr_t>(remote_stager),
+                    static_cast<std::uint64_t>(remote_functions),
+                    0, 0, 0, 0, 0,
+                    static_cast<std::uintptr_t>(remote_stack) + kScratchStackSize,
+                    &result.fpregs_saved,
+                    &call_trap_ok,
+                    &result.stop_signal);
+                result.trap_hit = call_trap_ok;
+
+                if (!call_trap_ok)
+                    break;
+
+                RemoteBootstrapFunctions readback{};
+                readback.pthread_create_rc = -777;
+                if (pt_copyout(
+                        shellui_pid,
+                        remote_functions,
+                        &readback,
+                        sizeof(readback)) == 0 &&
+                    readback.pthread_create_rc != -777) {
+                    result.bootstrap_started = true;
+                    result.pthread_create_rc = readback.pthread_create_rc;
+                    result.pthread_create_ok =
+                        result.thread_start_requested &&
+                        readback.pthread_create_rc == 0;
+                }
+            } while (false);
+
+            if (call_trap_ok) {
+                if (remote_stack > 0)
+                    (void)pt_munmap(shellui_pid, remote_stack, kScratchStackSize);
+                if (remote_functions > 0)
+                    (void)pt_munmap(shellui_pid, remote_functions, kPs5PageSize);
+                if (remote_stager > 0)
+                    (void)pt_munmap(shellui_pid, remote_stager, kPs5PageSize);
+            } else if (!result.target_stack_preserved) {
+                if (remote_stack > 0)
+                    (void)pt_munmap(shellui_pid, remote_stack, kScratchStackSize);
+                if (remote_functions > 0)
+                    (void)pt_munmap(shellui_pid, remote_functions, kPs5PageSize);
+                if (remote_stager > 0)
+                    (void)pt_munmap(shellui_pid, remote_stager, kPs5PageSize);
             }
         } while (false);
 

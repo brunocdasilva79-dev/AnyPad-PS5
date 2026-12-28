@@ -17,9 +17,12 @@
 #include "controle_visto.h"
 #include "pui.hpp"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 extern "C" {
@@ -38,10 +41,32 @@ constexpr float kWidth[3] = {270, 364, 468};
 constexpr float kSideMargin = 44, kEndMargin = 32;
 constexpr float kFadeMs = 180, kGlowMs = 110;
 
-/* where the interface may read files from (never /data: that hangs the console) */
+/* where the interface may read files from (never /data: that hangs the console;
+   never /system_tmp: it fills up fast with PNGs and causes ENOSPC) */
 #ifndef OV_PICTURE_DIRS
-#define OV_PICTURE_DIRS "/Temp", "/download", "/system_tmp"
+#define OV_PICTURE_DIRS "/Temp", "/download"
 #endif
+
+struct ArteExport {
+    uint32_t magic;      /* "ARt1" */
+    uint32_t count;      /* ARTE_N */
+    uint32_t entry_size; /* sizeof(Arte) */
+    uint32_t reserved;
+    const Arte* table;
+};
+
+} // namespace
+
+extern "C" __attribute__((visibility("default")))
+const ArteExport anypad_arte_export = {
+    0x31745241u,
+    ARTE_N,
+    static_cast<uint32_t>(sizeof(Arte)),
+    0,
+    k_arte,
+};
+
+namespace {
 
 /* ---- what to draw */
 
@@ -67,6 +92,8 @@ int g_retry;                 /* drawings to wait after the interface refused a p
 bool g_named;                /* leftovers of an older copy were looked for */
 float g_k, g_left, g_top;    /* one unit of the art on the screen, and where the art begins */
 float g_width = 1920, g_height = 1080;
+bool g_size_pending;
+uint32_t g_size_checked;
 float g_fade;                /* 0 hidden, 1 shown */
 float g_glow[ARTE_KEYS + 4]; /* the keys, L1, R1, L3, R3 */
 bool g_hidden;               /* by L3 + R3 */
@@ -88,6 +115,7 @@ void take_down(MonoObject* root) {
             pui::remove_picture(root, s.handle);
     memset(g_shown, 0, sizeof g_shown);
     g_built = 0;
+    g_retry = 0;
     g_named = false;
     g_fade = 0;
 }
@@ -104,6 +132,19 @@ void work_out_place(const CfgMsg& c) {
     g_top = row == 0 ? end : row == 1 ? (g_height - h) / 2 : g_height - h - end;
 }
 
+/* The game root can exist before its first layout pass. Keep a neutral size
+   until the dimensions are available, instead of using the previous root's. */
+bool read_bounds(MonoObject* root, uint32_t now) {
+    g_size_checked = now;
+    const float w = pui::number(root, "Width"), h = pui::number(root, "Height");
+    g_size_pending = !(w >= 640 && h >= 360 && w <= 16384 && h <= 16384);
+    if (g_size_pending || (w == g_width && h == g_height))
+        return false;
+    g_width = w;
+    g_height = h;
+    return true;
+}
+
 /* A few pictures per drawing, so that the game's interface never stops for them. */
 bool build(MonoObject* root) {
     if (!pui::setters())
@@ -115,12 +156,11 @@ bool build(MonoObject* root) {
             pui::remove_named(root, id);
         }
         g_named = true;
-        const float w = pui::number(root, "Width"), h = pui::number(root, "Height");
-        if (w > 640 && h > 360) {
-            g_width = w;
-            g_height = h;
-        }
-        log_line("game scene %.0f x %.0f", (double)g_width, (double)g_height);
+        g_width = 1920;
+        g_height = 1080;
+        read_bounds(root, now_ms());
+        log_line("game scene %.0f x %.0f (layout v2-fix2%s)", (double)g_width, (double)g_height,
+                 g_size_pending ? ", waiting for size" : "");
     }
     work_out_place(g_seen);
     for (int n = 0; n < 4 && g_built < kPictures; ++n, ++g_built) {
@@ -301,23 +341,104 @@ bool read_pad(PadView& p) {
 
 } // namespace
 
+bool have_pictures(const char* d) {
+    for (int i = 0; i < ARTE_N; ++i) {
+        char path[140];
+        snprintf(path, sizeof path, "%s/anypad_%s.png", d, k_arte[i].name);
+        FILE* f = fopen(path, "rb");
+        if (!f)
+            return false;
+        const bool ok = fseek(f, 0, SEEK_END) == 0 && ftell(f) == static_cast<long>(k_arte[i].size);
+        fclose(f);
+        if (!ok)
+            return false;
+    }
+    return true;
+}
+
+static bool write_all_raw(int fd, const unsigned char* data, size_t size) {
+    for (size_t done = 0; done < size;) {
+        const ssize_t n = write(fd, data + done, size - done);
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            return false;
+        }
+        if (n == 0)
+            return false;
+        done += static_cast<size_t>(n);
+    }
+    return true;
+}
+
+static void unlink_pictures(const char* d, int upto) {
+    for (int i = 0; i < upto && i < ARTE_N; ++i) {
+        char path[140];
+        snprintf(path, sizeof path, "%s/anypad_%s.png", d, k_arte[i].name);
+        unlink(path);
+    }
+}
+
 bool write_pictures() {
+    char chosen[80]{};
+    if (FILE* f = fopen(OV_DIR_FILE, "r")) {
+        const bool got_dir = fgets(chosen, sizeof chosen, f) != nullptr;
+        fclose(f);
+        if (got_dir) {
+            chosen[strcspn(chosen, "\r\n")] = 0;
+            if (chosen[0] == '/' && strcmp(chosen, "/system_tmp") != 0 && have_pictures(chosen)) {
+                snprintf(g_dir, sizeof g_dir, "%s", chosen);
+                log_line("pictures ready in %s", chosen);
+                return true;
+            }
+        }
+    }
     static const char* const dirs[] = {OV_PICTURE_DIRS};
     for (const char* d : dirs) {
+        if (have_pictures(d)) {
+            snprintf(g_dir, sizeof g_dir, "%s", d);
+            log_line("pictures ready in %s", d);
+            return true;
+        }
+    }
+    /* Fallback: write directly to SceShellUI's /Temp or /download using raw POSIX I/O,
+       cleaning up partial files if a directory fails (never touch /system_tmp). */
+    for (const char* d : dirs) {
+        if (strcmp(d, "/system_tmp") == 0)
+            continue;
         bool ok = true;
+        int written = 0;
+        int err = 0;
         for (int i = 0; ok && i < ARTE_N; ++i) {
             char path[140];
             snprintf(path, sizeof path, "%s/anypad_%s.png", d, k_arte[i].name);
-            FILE* f = fopen(path, "wb");
-            ok = f && fwrite(k_arte[i].data, 1, k_arte[i].size, f) == k_arte[i].size;
-            if (f)
-                ok &= fclose(f) == 0;
+            const int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (fd < 0) {
+                ok = false;
+                err = errno;
+                break;
+            }
+            ++written;
+            const bool wrote = write_all_raw(fd, k_arte[i].data, k_arte[i].size);
+            if (!wrote)
+                err = errno;
+            (void)fchmod(fd, 0644);
+            const int close_rc = close(fd);
+            if (!wrote || close_rc != 0) {
+                ok = false;
+                if (wrote)
+                    err = errno;
+                break;
+            }
         }
         if (ok) {
             snprintf(g_dir, sizeof g_dir, "%s", d);
             log_line("pictures in %s", d);
             return true;
         }
+        unlink_pictures(d, written);
+        log_line("pictures: %s failed at %s (err %d)", d,
+                 written > 0 ? k_arte[written - 1].name : k_arte[0].name, err);
     }
     log_line("no folder for the pictures");
     return false;
@@ -361,14 +482,7 @@ void frame() {
         ms = 16;
     g_last = now;
 
-    const int game = pui::look_for_game(take_down);
-    if (game < 0) {
-        if (g_built)
-            take_down(pui::root());
-        g_state = OV_ST_NOGAME;
-        return;
-    }
-    MonoObject* root = pui::root();
+    MonoObject* root = pui::game_root(take_down);
     if (!root) {
         g_state = OV_ST_NOGAME;
         return;
@@ -416,7 +530,8 @@ void frame() {
         }
         return;
     }
-    if (moved) {
+    const bool resized = g_size_pending && now - g_size_checked >= 250 && read_bounds(root, now);
+    if (moved || resized) {
         work_out_place(cfg);
         for (int i = 0; i < kPictures; ++i)
             pui::size(g_shown[i].handle, art(i).w * g_k, art(i).h * g_k);

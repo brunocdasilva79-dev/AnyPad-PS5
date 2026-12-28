@@ -1440,7 +1440,17 @@ function ovPad(p){
 }
 function ovText(){
   const o=OV.ov||{};
+  const waiting=OV.on&&OV.run===9&&(o.st===2||!o.st);
+  if(!waiting||ovState.error){
+    ovState.waiting=null;
+  }else if(!ovState.waiting||ovState.waiting.pid!==o.pid||ovState.waiting.state!==o.st){
+    ovState.waiting={pid:o.pid,state:o.st,since:performance.now()};
+  }
   if(ovState.error)return [ovState.error,"bad"];
+  if(o.st===5&&(!OV.on||OV.run===9)){
+    if(o.why===2||o.why===5)return [L("O desenho do controle não respondeu. Baixe o log na aba Sistema."),"bad"];
+    if(OV.on)return [L("O overlay não conseguiu exibir o controle. Baixe o log na aba Sistema."),"bad"];
+  }
   if(!OV.on){
     if(o.st!==5)return [L("Ligue para ver o controle se mexendo por cima de qualquer jogo."),""];
     return [L(o.why===1?"A tela do PS5 reiniciou, e o overlay foi desligado.":o.why===4?"O PS5 travou da última vez, e o overlay foi desligado.":
@@ -1449,8 +1459,13 @@ function ovText(){
   if(OV.run>=1&&OV.run<=3)return [L("Ligando…"),""];
   if(OV.run===4)return [L("Nenhum carregador de payload respondeu. Abra o elfldr no PS5 e ligue de novo."),"bad"];
   if(OV.run!==9)return [L("O overlay não abriu. Desligue e ligue de novo."),"bad"];
-  return o.st===3?[L("Aparecendo no jogo."),"live"]:o.st===4?[L("Escondido. Segure L3 + R3 para mostrar."),""]:
-    o.st===2?[L("Entrando no jogo…"),""]:[L("Ligado. Abra um jogo para ver o controle."),"live"];
+  if(ovState.waiting&&performance.now()-ovState.waiting.since>=20000)
+    return [L("O overlay ainda não confirmou a exibição após 20 segundos. Baixe o log na aba Sistema."),"bad"];
+  if(o.st===3)return [L("Aparecendo no jogo."),"live"];
+  if(o.st===4)return [L("Escondido. Segure L3 + R3 para mostrar."),""];
+  if(o.st===2)return [L("Entrando no jogo…"),""];
+  if(o.st===1)return [L("Aguardando o jogo ser detectado."),""];
+  return [L("Aguardando resposta do overlay…"),""];
 }
 function ovShow(){
   const [text,cls]=ovText(),w=[270,364,468][OV.size],h=w*.75,box=ovDraw.box.style;
@@ -1505,7 +1520,7 @@ async function ovLoop(wait){
     const r=await api("GET","/api/overlay");
     if(rev===ovState.rev){Object.assign(OV,r);ovState.known=true;if(!ovState.saving)ovState.error=""}
   }catch(e){
-    if(!ovState.known)ovState.error=L("Sem resposta do AnyPad");
+    if(rev===ovState.rev&&!ovState.saving)ovState.error=L("Sem resposta do AnyPad");
   }
   ovState.asking=false;
   ovShow();

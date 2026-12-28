@@ -67,11 +67,12 @@ bool write_exact_file_atomic(
     return true;
 }
 
-void write_ack(
+void fill_ack(
     const ShellUiHookRequest& request,
-    const ShellUiHookPatchReport& report) noexcept {
+    const ShellUiHookPatchReport& report,
+    ShellUiHookAck& ack) noexcept {
 
-    ShellUiHookAck ack{};
+    ack = {};
     ack.pid = request.pid;
     ack.nonce = request.nonce;
     ack.status = static_cast<std::int32_t>(report.status);
@@ -92,10 +93,23 @@ void write_ack(
         report.observed.data(),
         report.observed.size());
     ack.checksum = shellui_hook_ack_checksum(ack);
-    (void)write_exact_file_atomic(
-        kShellUiHookAckTempPath,
-        kShellUiHookAckPath,
-        ack);
+}
+
+void write_ack(
+    const ShellUiHookRequest& request,
+    const ShellUiHookPatchReport& report,
+    ShellUiHookAck* out_ack) noexcept {
+
+    ShellUiHookAck ack{};
+    fill_ack(request, report, ack);
+    if (out_ack)
+        *out_ack = ack;
+    if (!out_ack) {
+        (void)write_exact_file_atomic(
+            kShellUiHookAckTempPath,
+            kShellUiHookAckPath,
+            ack);
+    }
 }
 
 } // namespace
@@ -118,8 +132,19 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
 
     /* Consume one complete request; short files are retried on the next poll. */
     (void)unlink(kShellUiHookRequestPath);
+    return apply_shellui_hook_request(shellui_pid, request, report, nullptr);
+}
 
+ShellUiHookPollResult apply_shellui_hook_request(
+    pid_t shellui_pid,
+    const ShellUiHookRequest& request,
+    ShellUiHookPatchReport& report,
+    ShellUiHookAck* out_ack) noexcept {
+
+    report = {};
     report.sdk_version = stable_sampler::firmware_sdk_version();
+    if (report.sdk_version == 0)
+        report.sdk_version = kernel_get_fw_version();
     report.method_address = request.method_address;
     report.displaced_size = request.displaced_size;
 
@@ -134,7 +159,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
             : shellui_hook_request_is_valid(request, shellui_pid));
     if (!valid) {
         report.status = ShellUiHookStatus::InvalidRequest;
-        write_ack(request, report);
+        write_ack(request, report, out_ack);
         return ShellUiHookPollResult::Failed;
     }
 
@@ -149,84 +174,181 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
             : shellui_hook_backend(report.sdk_version, report.eta_chain));
     if (backend == ShellUiHookBackend::Unsupported) {
         report.status = ShellUiHookStatus::UnsupportedFirmware;
-        write_ack(request, report);
+        write_ack(request, report, out_ack);
         return ShellUiHookPollResult::Failed;
     }
 
     const std::uint32_t firmware_family =
         report.sdk_version & 0xffff0000U;
-    const bool high_family =
-        firmware_family >= 0x11000000U && firmware_family <= 0x13ff0000U;
-    const bool fw_needs_mprotect =
-        (firmware_family == 0x09000000U || high_family) &&
-        backend == ShellUiHookBackend::Mdbg;
+    const ShellUiHookBackend primary = backend;
+    const ShellUiHookBackend secondary =
+        primary == ShellUiHookBackend::Mdbg
+            ? ShellUiHookBackend::PtraceIo
+            : ShellUiHookBackend::Mdbg;
+    const bool is_fw_900 = firmware_family == 0x09000000U;
+    const bool skip_direct_write = false; /* Always try primary -> secondary before RWX */
+    (void)is_fw_900;
 
-    report.backend = fw_needs_mprotect
-        ? "mdbg-rwx"
-        : (backend == ShellUiHookBackend::Mdbg ? "mdbg" : "ptrace-io");
+    report.backend = primary == ShellUiHookBackend::Mdbg ? "mdbg" : "ptrace-io";
 
-    const auto read_target = [&](void* destination, std::size_t size) {
-        if (backend == ShellUiHookBackend::Mdbg)
+    const auto read_with = [&](ShellUiHookBackend which,
+                               void* destination,
+                               std::size_t size) {
+        if (which == ShellUiHookBackend::Mdbg)
             return mdbg_copyout(shellui_pid,
                 static_cast<intptr_t>(request.method_address), destination, size);
         return pt_copyout(shellui_pid,
             static_cast<intptr_t>(request.method_address), destination, size);
     };
+    const auto write_with = [&](ShellUiHookBackend which,
+                                const std::uint8_t* src,
+                                intptr_t address,
+                                std::size_t size) {
+        if (which == ShellUiHookBackend::Mdbg)
+            return mdbg_copyin(shellui_pid, src, address, size);
+        return pt_copyin_code(shellui_pid, src, address, size);
+    };
+    const auto read_target = [&](void* destination,
+                                 std::size_t size,
+                                 bool track_backend) {
+        const int rc = read_with(primary, destination, size);
+        if (rc == 0)
+            return 0;
+        const int fallback_rc = read_with(secondary, destination, size);
+        if (fallback_rc == 0) {
+            if (track_backend) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg->pt"
+                    : "pt->mdbg";
+            }
+            return 0;
+        }
+        return rc;
+    };
     const auto write_target = [&](const std::uint8_t* bytes) {
         /*
-         * FW 9.00 and high firmware (e.g. 13.60) can read JIT code through MDBG
-         * but reject a write while the JIT page is RX. For these firmware families,
-         * temporarily make the code page RWX while ShellUI is stopped, write the bytes,
-         * then restore RX before verification. No game process memory is written.
+         * Try the firmware's preferred backend first (except FW 9.00 MDBG,
+         * which rejects writes while the JIT page is RX). If direct writes fail,
+         * fall back across MDBG / ptrace I/O and, while ShellUI is stopped,
+         * temporarily enable RWX on the code page and restore its original
+         * protection before verification. No game process memory is written.
          */
         const std::size_t offset =
             report.main_thread_guard ? 0U : (report.eta_chain ? 6U : 0U);
         const std::size_t size =
             report.main_thread_guard ? 1U :
-            (report.eta_chain ? 8U : kShellUiHookPatchSize);
+            (report.eta_chain ? 8U :
+             (request.displaced_size > 0 && request.displaced_size <= kShellUiHookPatchSize
+                  ? static_cast<std::size_t>(request.displaced_size)
+                  : kShellUiHookPatchSize));
         const intptr_t address =
             static_cast<intptr_t>(request.method_address + offset);
+        const std::uint8_t* src = bytes + offset;
 
-        if (fw_needs_mprotect) {
-            if (high_family &&
-                mdbg_copyin(shellui_pid, bytes + offset, address, size) == 0)
+        int rc = -1;
+        bool tried_primary = false;
+        bool tried_secondary = false;
+
+        if (!skip_direct_write) {
+            tried_primary = true;
+            rc = write_with(primary, src, address, size);
+            if (rc == 0) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg"
+                    : "ptrace-io";
                 return 0;
-            const std::uint64_t page_start =
-                request.method_address & ~(kPs5CodePageSize - 1ULL);
-            const std::uint64_t page_end =
-                (request.method_address + size + (kPs5CodePageSize - 1ULL)) &
-                ~(kPs5CodePageSize - 1ULL);
-            const std::size_t prot_len =
-                static_cast<std::size_t>(page_end - page_start);
+            }
+            tried_secondary = true;
+            const int alt_rc = write_with(secondary, src, address, size);
+            if (alt_rc == 0) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg-pt"
+                    : "pt-mdbg";
+                return 0;
+            }
+        }
 
+        const std::uint64_t patch_addr = static_cast<std::uint64_t>(address);
+        const std::uint64_t page_start =
+            patch_addr & ~(kPs5CodePageSize - 1ULL);
+        const std::uint64_t page_end =
+            (patch_addr + size + (kPs5CodePageSize - 1ULL)) &
+            ~(kPs5CodePageSize - 1ULL);
+        const std::size_t prot_len =
+            static_cast<std::size_t>(page_end - page_start);
+
+        constexpr int kRwx = PROT_READ | PROT_WRITE | PROT_EXEC;
+        const int orig_prot = kernel_get_vmem_protection(
+            shellui_pid,
+            static_cast<intptr_t>(page_start),
+            prot_len);
+        const bool need_prot_change =
+            orig_prot < 0 || (orig_prot & kRwx) != kRwx;
+
+        if (need_prot_change) {
             if (kernel_mprotect(
                     shellui_pid,
                     static_cast<intptr_t>(page_start),
                     prot_len,
-                    PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+                    kRwx) != 0) {
+                if (!tried_secondary) {
+                    const int alt_rc = write_with(secondary, src, address, size);
+                    if (alt_rc == 0) {
+                        report.backend = primary == ShellUiHookBackend::Mdbg
+                            ? "mdbg-pt"
+                            : "pt-mdbg";
+                        return 0;
+                    }
+                }
                 return -1000;
             }
 
-            int rc = mdbg_copyin(
-                shellui_pid, bytes + offset, address, size);
-            if (rc != 0) {
-                rc = pt_copyin(
-                    shellui_pid, bytes + offset, address, size);
+            rc = write_with(primary, src, address, size);
+            if (rc == 0) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg-rwx"
+                    : "ptrace-io-rwx";
+            } else {
+                rc = write_with(secondary, src, address, size);
+                if (rc == 0) {
+                    report.backend = primary == ShellUiHookBackend::Mdbg
+                        ? "mdbg-pt-rwx"
+                        : "pt-mdbg-rwx";
+                }
             }
 
-            const int restore_prot_rc = kernel_mprotect(
-                shellui_pid,
-                static_cast<intptr_t>(page_start),
-                prot_len,
-                PROT_READ | PROT_EXEC);
-            if (restore_prot_rc != 0)
+            const int restore_prot = orig_prot >= 0
+                ? orig_prot
+                : (PROT_READ | PROT_EXEC);
+            if (kernel_mprotect(
+                    shellui_pid,
+                    static_cast<intptr_t>(page_start),
+                    prot_len,
+                    restore_prot) != 0) {
                 return -1001;
+            }
             return rc;
         }
 
-        if (backend == ShellUiHookBackend::Mdbg)
-            return mdbg_copyin(shellui_pid, bytes + offset, address, size);
-        return pt_copyin(shellui_pid, bytes + offset, address, size);
+        if (!tried_primary) {
+            rc = write_with(primary, src, address, size);
+            if (rc == 0) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg"
+                    : "ptrace-io";
+                return 0;
+            }
+        }
+        if (!tried_secondary) {
+            rc = write_with(secondary, src, address, size);
+            if (rc == 0) {
+                report.backend = primary == ShellUiHookBackend::Mdbg
+                    ? "mdbg-pt"
+                    : "pt-mdbg";
+                return 0;
+            }
+        }
+        return rc;
     };
 
     const pid_t self = getpid();
@@ -234,7 +356,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
     if (original_auth == 0 ||
         kernel_set_ucred_authid(self, kPtraceAuthId) != 0) {
         report.status = ShellUiHookStatus::AuthFailure;
-        write_ack(request, report);
+        write_ack(request, report, out_ack);
         return ShellUiHookPollResult::Failed;
     }
 
@@ -247,7 +369,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
         report.status = ShellUiHookStatus::AttachFailure;
     } else {
         attached = true;
-        report.read_rc = read_target(observed.data(), observed.size());
+        report.read_rc = read_target(observed.data(), observed.size(), true);
 
         if (report.probe) {
             if (report.read_rc == 0) {
@@ -273,7 +395,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
             report.expected_matched = true;
             report.write_rc = write_target(request.desired);
 
-            const int verify_rc = read_target(verified.data(), verified.size());
+            const int verify_rc = read_target(verified.data(), verified.size(), false);
             report.verified = verify_rc == 0 &&
                 std::memcmp(
                     verified.data(),
@@ -299,7 +421,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
                     std::array<std::uint8_t, kShellUiHookPatchSize>
                         restore_check{};
                     report.restored = restore_rc == 0 &&
-                        read_target(restore_check.data(), restore_check.size()) == 0 &&
+                        read_target(restore_check.data(), restore_check.size(), false) == 0 &&
                         std::memcmp(
                             restore_check.data(),
                             request.expected,
@@ -323,7 +445,7 @@ ShellUiHookPollResult poll_and_apply_shellui_hook(
     if (!report.auth_restored && patch_applied)
         report.status = ShellUiHookStatus::AuthRestoreFailure;
 
-    write_ack(request, report);
+    write_ack(request, report, out_ack);
     return report.status == ShellUiHookStatus::Success
         ? ShellUiHookPollResult::Applied
         : ShellUiHookPollResult::Failed;

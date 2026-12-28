@@ -116,6 +116,11 @@ s|Ajuste|Afinação
 260|A aparecer no jogo.
 261|Escondido. Mantenha L3 + R3 premidos para mostrar.
 262|A entrar no jogo…
+263|O desenho do comando não respondeu. Transfira o registo no separador Sistema.
+264|O overlay não conseguiu apresentar o comando. Transfira o registo no separador Sistema.
+265|O overlay ainda não confirmou a apresentação após 20 segundos. Transfira o registo no separador Sistema.
+266|À espera que o jogo seja detetado.
+267|À espera de resposta do overlay…
 n1|AnyPad: parou porque a PS5 entrou em repouso.
 n2|AnyPad: não foi possível abrir o registo (erro %d).
 n3|AnyPad: a procurar durante %d s. Coloque o comando em modo de emparelhamento.

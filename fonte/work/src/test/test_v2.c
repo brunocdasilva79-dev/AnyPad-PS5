@@ -442,6 +442,142 @@ static void routes(void)
     web("POST", "/api/lang?v=pt");
 }
 
+extern int g_nopcmd, g_cmds[64][2], g_ncmd;
+extern unsigned g_opcmd[64];
+extern int g_opcmd_len[64];
+extern uint8_t g_opcmd_p[64][8];
+extern uint8_t g_host_mem[0x8000];
+static int (*g_orig_opcmd_hook)(unsigned, const uint8_t *, int);
+static uint8_t g_last_200d[25];
+static int capture_200d(unsigned op, const uint8_t *p, int len)
+{
+    if (op == 0x200d && p && len == 25) memcpy_small(g_last_200d, p, 25);
+    if (g_nopcmd < 64) {
+        g_opcmd[g_nopcmd] = op;
+        g_opcmd_len[g_nopcmd] = len;
+        memset(g_opcmd_p[g_nopcmd], 0, 8);
+        if (p && len > 0) memcpy_small(g_opcmd_p[g_nopcmd], p, (size_t)(len < 8 ? len : 8));
+    }
+    g_nopcmd++;
+    return 1;
+}
+
+static void generic_and_ble_fixes(void)
+{
+    /* 1. Hat switch 0..8 (0 = neutral, 1..8 = N..NW) */
+    static const uint8_t k_hat08[] = {
+        0x05, 0x01, 0x09, 0x05, 0xA1, 0x01,
+        0x15, 0x00, 0x25, 0x08, 0x75, 0x04, 0x95, 0x01, 0x09, 0x39, 0x81, 0x42,
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x04, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x04, 0x81, 0x02,
+        0xC0,
+    };
+    static const uint8_t k_hat04[] = {
+        0x05, 0x01, 0x09, 0x05, 0xA1, 0x01,
+        0x15, 0x00, 0x25, 0x04, 0x75, 0x04, 0x95, 0x01, 0x09, 0x39, 0x81, 0x42,
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x04, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x04, 0x81, 0x02,
+        0xC0,
+    };
+    /* 2. Dummy/noisy/centered/inverted analog triggers + digital L2/R2 buttons */
+    static const uint8_t k_trig_fix[] = {
+        0x05, 0x01, 0x09, 0x05, 0xA1, 0x01,
+        0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x02, 0x09, 0x30, 0x09, 0x31, 0x81, 0x02,
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x0C, 0x25, 0x01, 0x75, 0x01, 0x95, 0x0C, 0x81, 0x02,
+        0x75, 0x04, 0x95, 0x01, 0x81, 0x03,
+        0x05, 0x02, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x02, 0x09, 0xC5, 0x09, 0xC4, 0x81, 0x02,
+        0xC0,
+    };
+    static uint8_t ctx[PROFILE_CTX_MAX];
+    pad_state s;
+    uint8_t r[6];
+
+    CHECK(fx_generic_setup(ctx, k_hat08, sizeof k_hat08, 0x1111, 0x2222, NULL));
+    memset(&s, 0, sizeof s); r[0] = 0; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && !(s.buttons & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)));
+    r[0] = 1; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && (s.buttons & PAD_UP) && !(s.buttons & PAD_RIGHT));
+    r[0] = 3; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && (s.buttons & PAD_RIGHT) && !(s.buttons & PAD_UP));
+    r[0] = 8; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && (s.buttons & (PAD_UP | PAD_LEFT)));
+
+    CHECK(fx_generic_setup(ctx, k_hat04, sizeof k_hat04, 0x1111, 0x2223, NULL));
+    memset(&s, 0, sizeof s); r[0] = 0; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && !(s.buttons & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)));
+    r[0] = 2; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && (s.buttons & PAD_RIGHT));
+    r[0] = 4; CHECK(fx_generic_parse(ctx, r, 1, &s) == PARSE_OK && (s.buttons & PAD_LEFT));
+
+    /* stuck 0x80 and 0xFF dummy trigger axes */
+    CHECK(fx_generic_setup(ctx, k_trig_fix, sizeof k_trig_fix, 0x1111, 0x3334, NULL));
+    memset(&s, 0, sizeof s);
+    r[0] = 128; r[1] = 128; r[2] = 0; r[3] = 0; r[4] = 0x80; r[5] = 0xFF;
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 0 && s.r2 == 0 && !(s.buttons & (PAD_L2 | PAD_R2)));
+    r[4] = 0x84; r[5] = 0xFD;   /* tiny jitter stays 0 */
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 0 && s.r2 == 0);
+    r[2] = 0x40; r[3] = 0x00;   /* digital button7 (L2 in dinput) works even while axis is stuck */
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 255 && (s.buttons & PAD_L2));
+    r[2] = 0x00; r[4] = 0xFF; r[5] = 0x00;  /* real travel activates scaled analog output */
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 255 && s.r2 == 255);
+    r[4] = 0x80; r[5] = 0xFF;
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 0 && s.r2 == 0);
+
+    /* noisy 0..5 axis does not kill digital L2/R2 */
+    CHECK(fx_generic_setup(ctx, k_trig_fix, sizeof k_trig_fix, 0x1111, 0x3335, NULL));
+    memset(&s, 0, sizeof s);
+    r[4] = 3; r[5] = 4; r[2] = 0xC0;
+    CHECK(fx_generic_parse(ctx, r, 6, &s) == PARSE_OK && s.l2 == 255 && s.r2 == 255);
+
+    /* 3. BLE 0x200d cancels Classic Inquiry, widens 6..6 -> 6..12, and recovers from 0x0c */
+    {
+        extern int (*g_opcmd_hook)(unsigned, const uint8_t *, int);
+        uint8_t *h = g_host_mem;
+        uint8_t req200d[25];
+        uint8_t ev0c[6] = { 0x0f, 4, 0x0c, 1, 0x0d, 0x20 };
+
+        memset(h, 0, sizeof g_host_mem);
+        memset(req200d, 0, sizeof req200d);
+        req200d[13] = 6; req200d[15] = 6;   /* conn_interval min=6, max=6 */
+        fx6_g_host = h;
+        *(int *)(h + 0x7420) = 1;           /* inquiry active */
+        *(long *)(h + 0x7408) = 99999;
+        *(long *)(h + 0x7410) = 0;
+        g_nopcmd = 0; g_le_0c = 0;
+        g_orig_opcmd_hook = g_opcmd_hook;
+        g_opcmd_hook = capture_200d;
+        fx_op_cmd(fx6_g_ctx, 0x200d, req200d, 25);
+        CHECK(g_nopcmd == 2 && g_opcmd[0] == 0x0402 && g_opcmd[1] == 0x200d);
+        CHECK(*(int *)(h + 0x7420) == 0 && *(long *)(h + 0x7410) > now_ms());
+        CHECK(g_last_200d[15] == 12 && g_last_200d[19] == 0x2c && g_last_200d[20] == 1);
+
+        /* status 0x0c triggers cancel + scan-disable on the next 0x200d */
+        sys_event(ev0c, sizeof ev0c);
+        CHECK(g_le_0c == 1);
+        g_nopcmd = 0;
+        fx_op_cmd(fx6_g_ctx, 0x200d, req200d, 25);
+        CHECK(g_nopcmd == 3 && g_opcmd[0] == 0x200e && g_opcmd[1] == 0x200c && g_opcmd[2] == 0x200d && g_le_0c == 0);
+        g_opcmd_hook = g_orig_opcmd_hook;
+
+        /* fx_le_poll cancels Classic Inquiry and pushes H_NEXT_INQ while BLE link is pairing */
+        *(int *)(h + 0x5e0) = 1;            /* active */
+        *(int *)(h + 0x5e0 + 0x11f0) = 1;   /* LE */
+        *(int *)(h + 0x5e0 + 0x17d0) = 0;   /* not ready */
+        *(int *)(h + 0x7420) = 1;
+        *(long *)(h + 0x7410) = 0;
+        g_ncmd = 0;
+        fx_le_poll(h, 50000);
+        CHECK(g_ncmd == 1 && g_cmds[0][0] == 0x0402 && *(int *)(h + 0x7420) == 0 && *(long *)(h + 0x7410) >= 52500);
+    }
+
+    /* 4. SCE_MBUS_EVENT_BT_UNKNOWN_DEVICE shortens automatic 30s DualSense window */
+    {
+        char ln[] = "<118>SCE_MBUS_EVENT_BT_UNKNOWN_DEVICE [VID:0x0][PID:0x0]\n";
+        g_guard = GUARD_FULL;
+        g_ds_reason = WINDOW_REQUEST;
+        g_dw_dev = 0;
+        g_win_t = 10000;
+        g_y_until = 40000;
+        at(10500000);
+        dw_line(ln, strlen(ln) - 1, 0);
+        CHECK(g_y_until == 10900);
+        g_guard = GUARD_OFF;
+        g_y_until = 0;
+    }
+}
+
 int main(void)
 {
     setvbuf(stdout, 0, 1 /* _IOLBF */, 4096);
@@ -450,6 +586,7 @@ int main(void)
     launch();
     settings();
     routes();
+    generic_and_ble_fixes();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail != 0;
 }
