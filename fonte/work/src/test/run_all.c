@@ -54,6 +54,8 @@ static long o_sel = 1;                  /* select() on the chip: 1 works, 0 refu
 static long o_heap = 1;                 /* 0: freed memory stays readable (to compare old versions) */
 static long o_crash;                    /* ms: something else makes the program crash */
 static long o_prio = 700;               /* the thread's priority (FIFO) */
+static long o_hold;                     /* ms: an Xbox pad instead. RT and the left stick are held from 5 s before; from
+                                         * then on nothing changes and it sends nothing more, but nobody lets go */
 static long o_ov;                       /* the overlay was left on: 1 a payload loader takes it, 2 nobody does */
 
 /* ---- simulated time ---- */
@@ -196,6 +198,18 @@ static uint32_t crc32_ds4(const uint8_t *b, int n)          /* seed 0xa1, as the
     c ^= s; for (k = 0; k < 8; k++) c = c >> 1 ^ (c & 1 ? 0xedb88320 : 0);
     for (i = 0; i < n; i++) { c ^= b[i]; for (k = 0; k < 8; k++) c = c >> 1 ^ (c & 1 ? 0xedb88320 : 0); }
     return ~c;
+}
+/* An Xbox pad sends changes only. While a trigger is held its last bits still move, below what the
+ * PS5's 8 bits show: a run of reports that look the same, and then none at all. */
+static void report_xbox(void)
+{
+    long t = (g_us - 1000000000L) / 1000;
+    int held = t >= o_hold - 5000, n = d_count & 31, lt = 0, rt = held ? 1023 - (n & 1) : 0, lx = held ? 0xff80 + n : 0x8000;
+    uint8_t r[18] = { 0xa1, 0x01, (uint8_t)lx, (uint8_t)(lx >> 8), 0, 0x80, 0, 0x80, 0, 0x80,
+                      (uint8_t)lt, (uint8_t)(lt >> 8), (uint8_t)rt, (uint8_t)(rt >> 8), 0, 0, 0, 0 };
+    if (t >= o_hold || (!held && d_count >= 3)) return;     /* at rest it is quiet as well */
+    d_count++; d_reports++;
+    acl(d_peer[1], r, 18);
 }
 static void report(void)
 {
@@ -389,9 +403,11 @@ static int k_ioctl(int fd, unsigned long rq, void *arg)
 }
 
 /* ---- the PS5's virtual pads ---- */
+static int g_stopping;
 static int v_dev, v_adds, v_dels, v_inserts, v_first;
 static long v_sum, v_max, v_hist[64], v_n;
 static int v_last = -1, v_missed;
+static int v_lx = -1, v_r2 = -1, v_held, v_let_go;   /* o_hold: what the PS5 has now; it had it held; and then not */
 static uint64_t v_id;
 static int pad_add(void *p, int type) { (void)p; (void)type; pass(400); v_adds++; v_id = 0x5030dUL + ((uint64_t)(v_adds - 1) << 16); at(330000, A_MSG, 1, 0, 0); return 0; }
 static int pad_del(int h) { (void)h; pass(300); v_dels++; v_dev = 0; return 0; }
@@ -401,6 +417,11 @@ static int pad_insert(int h, const void *data)
     int k = d[4];
     (void)h;
     if (!v_first) { v_first = (int)(g_us / 1000); }
+    if (o_hold && g_running) {
+        v_lx = d[4]; v_r2 = d[9];
+        if (v_r2 >= 250 && v_lx >= 250) v_held++;
+        else if (v_held && !g_stopping && !v_let_go++) line("TEST: let go by itself: lx %d, r2 %d", v_lx, v_r2);
+    }
     if (k != v_last && g_rx_ok[k]) {
         long us = g_us - g_rx_t[k];
         if (v_last >= 0) v_missed += ((k - v_last) & 0xff) - 1;
@@ -452,7 +473,7 @@ static void world(void)
             static unsigned rnd = 1;
             int late = o_jitter ? (int)((rnd = rnd * 1103515245u + 12345u) >> 8) % (int)o_jitter : 0;
             if (!d_up) break;
-            report();
+            if (o_hold) report_xbox(); else report();
             at(o_period - a.a + late, A_REPORT, late, 0, 0);
             break; }
         case A_PSREAD:
@@ -461,7 +482,7 @@ static void world(void)
             serve(a.a);
             break;
         case A_CALL: event(0, 12, 0x04, 10, A6, 8, 0x25, 0, 1); break;
-        case A_STOP: *(volatile int *)(BASE + 0x99040) = 1; line("TEST: Encerrar"); break;
+        case A_STOP: g_stopping = 1; *(volatile int *)(BASE + 0x99040) = 1; line("TEST: Encerrar"); break;
         case A_MSG: {
             char m[200];
             snprintf(m, sizeof m, "<118>#LOGIN MGR# Receive Event : SCE_MBUS_EVENT_DEVICE_ADDED [DeviceId:%#llx][type:1][subType:22][capabilityBattery:0]", (unsigned long long)v_id);
@@ -764,7 +785,7 @@ static void opt(const char *s)
     static const struct { const char *n; long *v; } o[] = {
         { "pad", &o_pad }, { "period", &o_period }, { "stop", &o_stop }, { "psread", &o_psread }, { "switch", &o_switch }, { "send", &o_send },
         { "v", &o_verbose }, { "dsoff", &o_ds_off }, { "noevent", &o_noevent }, { "backlog", &o_backlog }, { "page", &o_page }, { "jitter", &o_jitter }, { "msg", &o_msg },
-        { "sel", &o_sel }, { "heap", &o_heap }, { "crash", &o_crash }, { "prio", &o_prio }, { "x", &o_seconds }, { "ov", &o_ov },
+        { "sel", &o_sel }, { "heap", &o_heap }, { "crash", &o_crash }, { "prio", &o_prio }, { "x", &o_seconds }, { "ov", &o_ov }, { "hold", &o_hold },
     };
     const char *e = strchr(s, '=');
     for (size_t i = 0; e && i < sizeof o / sizeof *o; i++)
@@ -804,6 +825,7 @@ int main(int argc, char **argv)
     snprintf(name, sizeof name, "%s/anypad.log", g_dir); remove(name);
     memcpy(db + 8, PAD, 6); memset(db + 14, 0x5a, 16); db[30] = 4;
     db[31] = 0x4c; db[32] = 0x05; db[33] = 0xcc; db[34] = 0x09;
+    if (o_hold) { db[31] = 0x5e; db[32] = 0x04; db[33] = 0xfd; db[34] = 0x02; }     /* Xbox One S, Bluetooth */
     put("pads.db", db, sizeof db);
     snprintf(name, sizeof name, "%s/send", g_dir); remove(name);
     snprintf(name, sizeof name, "%s/overlay.cfg", g_dir); remove(name);
@@ -906,7 +928,11 @@ static void finish(int ret)
         check(strstr(g_file, "crashed: signal 11, code on the stack:") != NULL && g_timer, "the crash is in the log");
     }
     check(k_uninit == k_open && k_closed == k_open && !k_uninit_pending[0] && !k_uninit_pending[1], "the chip is given back with none of AnyPad's reads left in it");
-    if (o_pad && o_stop >= 15000 && (!o_crash || o_crash >= 15000)) check(v_n > 100, "the controller drives the PS5");
+    if (o_hold) {
+        printf("held: %d inserts, at the end lx %d, r2 %d\n", v_held, v_lx, v_r2);
+        check(v_held > 0, "the held trigger and stick reach the PS5");
+        check(!v_let_go && v_r2 >= 250 && v_lx >= 250, "and stay held while the pad has nothing new to say");
+    } else if (o_pad && o_stop >= 15000 && (!o_crash || o_crash >= 15000)) check(v_n > 100, "the controller drives the PS5");
     fflush(stdout);
     _exit(g_fails);
 }

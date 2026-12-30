@@ -27,6 +27,7 @@ run "$1" "stop=3500"                                   # stopped right after the
 run "$1" "stop=20000 noevent=1"                        # the chip never says "disconnected"
 run "$1" "stop=25000 dsoff=15000"                      # the PS5 turns its DualSense off
 run "$1" "stop=20000 backlog=3"                        # a PS5 that stopped reading its Bluetooth data
+run "$1" "stop=45000 hold=15000"                       # an Xbox pad held still sends nothing: it stays held
 run "$1" "crash=20000"                                 # a crash with a pad connected
 run "$1" "crash=20000 ov=1"
 run "$1" "crash=2000 pad=0"                            # a crash at the start
