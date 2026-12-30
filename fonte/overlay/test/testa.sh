@@ -7,7 +7,7 @@ OUT=${1:-build/teste}
 mkdir -p "$OUT/dados" "$OUT/tmp" "$OUT/fotos"
 OUT=$(cd "$OUT" && pwd)
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
-flags="-std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Isrc -Ibase -Iarte -Itest -Wa,-Iarte"
+flags="-std=c++20 -O1 -g -fsanitize=${SANITIZE:-address,undefined} -Wall -Wextra -Isrc -Ibase -Iarte -Itest -Wa,-Iarte"
 dirs="-DOV_DATA_DIR=\"$OUT/dados\" -DOV_TMP_DIR=\"$OUT/tmp\" -DOV_PICTURE_DIRS=\"$OUT/nada\",\"$OUT/fotos\""
 fake="-Dmain=overlay_main -Dsyscall=fake_syscall -DSYS_thr_set_name=464 -Dusleep=fake_usleep -Dclock_gettime=fake_clock"
 g++ $flags test/test_regras.cpp -o "$OUT/test_regras"

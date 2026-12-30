@@ -162,8 +162,8 @@ async function run(offline){
   pad.buttons=[];pad.rx=128;await ctx.refresh();a(!exe("ovDraw.keys.cross").classList.contains("on"));clock+=9000;await ctx.refresh();a.equal(ctx.refreshDelay(),140);
   /* on */
   await ID.ovon.onclick();await settle();a.deepEqual(posts(),["/api/overlay?on=1&pos=7&size=1&op=100"]);a.equal(ID.ovon.attrs["aria-checked"],"true");a.equal(line(),"Ligando…");
-  for(const [run,o,text,cls] of [[2,null,"Ligando…",""],[4,null,"Nenhum carregador de payload respondeu.","bad"],[5,null,"O overlay não abriu.","bad"],[0,null,"O overlay não abriu.","bad"],[9,null,"Ligado. Abra um jogo","live"],
-    [9,{st:1},"Ligado. Abra um jogo","live"],[9,{st:2},"Entrando no jogo…",""],[9,{st:3},"Aparecendo no jogo.","live"],[9,{st:4},"Escondido.",""]]){
+  for(const [run,o,text,cls] of [[2,null,"Ligando…",""],[4,null,"Nenhum carregador de payload respondeu.","bad"],[5,null,"O overlay não abriu.","bad"],[0,null,"O overlay não abriu.","bad"],[9,null,"Aguardando resposta do overlay…",""],
+    [9,{st:1},"Aguardando o jogo ser detectado.",""],[9,{st:2},"Entrando no jogo…",""],[9,{st:3},"Aparecendo no jogo.","live"],[9,{st:4},"Escondido.",""]]){
     Object.assign(ov,{run,ov:o&&{pid:9,why:0,src:0,...o}});await runTask(timer());a(line().startsWith(text),line());a.equal(ID.ovst.className,"hint "+cls)}
   /* where: the same places and sizes as the program's (overlay/src/desenho.cpp) */
   const cpp=fs.readFileSync("../overlay/src/desenho.cpp","utf8"),W=/kWidth\[3\] = \{(\d+), (\d+), (\d+)\}/.exec(cpp).slice(1).map(Number),[,side,end]=/kSideMargin = (\d+), kEndMargin = (\d+)/.exec(cpp).map(Number);
@@ -184,8 +184,8 @@ async function run(offline){
   /* it did not save */
   failMode=true;await ID.ovon.onclick();await settle();a.equal(line(),"Não foi possível salvar.");failMode=false;await runTask(timer());a.equal(ID.ovon.attrs["aria-checked"],"true");a(!line().startsWith("Não"));
   /* the program turned it off after a failure */
-  for(const [why,text] of [[1,"A tela do PS5 reiniciou, e o overlay foi desligado."],[2,"O overlay não conseguiu entrar no jogo"],[3,"O overlay não conseguiu entrar no jogo"],[4,"O PS5 travou da última vez"]]){
-   Object.assign(ov,{on:0,run:0,ov:{pid:9,st:5,why,src:255}});await runTask(timer());a(line().startsWith(text)&&line().endsWith("Ligue de novo para tentar outra vez."),line());a.equal(ID.ovst.className,"hint bad");a.equal(ID.ovon.attrs["aria-checked"],"false")}
+  for(const [why,text] of [[1,"A tela do PS5 reiniciou, e o overlay foi desligado."],[2,"O desenho do controle não respondeu. Baixe o log na aba Sistema."],[3,"O overlay não conseguiu entrar no jogo"],[4,"O PS5 travou da última vez"]]){
+   Object.assign(ov,{on:0,run:0,ov:{pid:9,st:5,why,src:255}});await runTask(timer());a(line().startsWith(text)&&(why===2||line().endsWith("Ligue de novo para tentar outra vez.")),line());a.equal(ID.ovst.className,"hint bad");a.equal(ID.ovon.attrs["aria-checked"],"false")}
   /* another tab or a hidden page: no more questions; back again: at once, and one timer only */
   n=own().length;D.hidden=true;fire("visibilitychange");await settle();a(![...tasks.values()].some(t=>t.fn.name==="ovLoop"));D.hidden=false;fire("visibilitychange");await settle();a.equal(own().length,n+1);
   ctx.show("sys");await settle();a(![...tasks.values()].some(t=>t.fn.name==="ovLoop"));ctx.show("ov");ctx.show("ov");await settle();a.equal([...tasks.values()].filter(t=>t.fn.name==="ovLoop").length,1);

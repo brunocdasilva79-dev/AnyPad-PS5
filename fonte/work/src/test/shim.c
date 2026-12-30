@@ -294,6 +294,10 @@ int fx6_vpad_add(int slot, const void *info)
 int g_nhpg;
 int fx6_host_pad_get(void *h, int slot, void *info, void *st)
 { (void)h; (void)slot; (void)info; (void)st; g_nhpg++; return 0; }
+/* v3: what fx_kernel_init_14xx fills in, and where it goes on to (never reached here) */
+uint64_t fx6_ktext_base, fx6_kdata_base, fx6_kallproc, fx6_ksec_flags, fx6_krootvnode;
+void fx6_kinit_tail(void) { abort(); }
+void fx6_kinit_fail(void) { abort(); }
 uint8_t fx6_k_profiles[4 * 0x40];
 const void *fx6_profile_find(unsigned vid, unsigned pid)
 {

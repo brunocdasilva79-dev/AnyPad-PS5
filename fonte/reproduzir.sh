@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds AnyPad and runs its tests on this PC (gcc-14, a C compiler, g++, python3 and node).
+# SANITIZE=undefined leaves AddressSanitizer out: it does not run under emulation (Apple Silicon).
 # base/AnyPad-Overlay.elf comes ready; overlay/build.sh makes it again with the ps5-payload-sdk.
 set -eu
 cd "$(dirname "$0")/work"
@@ -16,11 +17,11 @@ cc -std=gnu11 -O1 -g -Wall -Wextra -o build/run_web src/test/run_web.c -ldl
 node build/test-elfweb.cjs --http
 cc -std=gnu11 -O1 -g -Wall -Wextra -o build/run_all src/test/run_all.c -ldl
 OVERLAY=../base/AnyPad-Overlay.elf sh src/test/run_all.sh build/AnyPad-PS5-v2.elf
-for t in test_fx test_klog test_qos test_102 test_103 test_v2 test_ds; do
+for t in test_fx test_klog test_qos test_102 test_103 test_v2 test_ds test_usb; do
  src=src/inject.c cc="cc -std=c11"
- case "$t" in test_qos|test_102|test_103|test_v2|test_ds) src= ;; esac      # these include inject.c themselves
+ case "$t" in test_qos|test_102|test_103|test_v2|test_ds|test_usb) src= ;; esac      # these include inject.c themselves
  case "$t" in test_v2) cc="gcc-14 -std=gnu2x" ;; esac
- $cc -O1 -g -fno-omit-frame-pointer -fno-strict-aliasing -fsanitize=address,undefined -D_DEFAULT_SOURCE \
+ $cc -O1 -g -fno-omit-frame-pointer -fno-strict-aliasing "-fsanitize=${SANITIZE:-address,undefined}" -D_DEFAULT_SOURCE \
    '-DBIND_FILE="build/hostfiles/bind_user"' '-DDZ_FILE="build/hostfiles/deadzone"' \
    '-DTP_FILE="build/hostfiles/touchpad"' '-DDS4_FILE="build/hostfiles/ds4_ms"' \
    '-DST_FILE="build/hostfiles/sticks"' '-DSEND_FILE="build/hostfiles/send"' \
