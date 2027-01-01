@@ -1,5 +1,80 @@
 # Histórico de mudanças
 
+## v4
+
+Vou explicar tudo que mudou da 3.0.1 pra cá, pq foi muita coisa.
+
+Testei no meu PS5, mas não dá pra testar todo controle e todo jogo. Então pode ter bug. Se achar, me avisa.
+
+### Giroscópio
+
+- Agora tem giroscópio nos jogos compatíveis. Ainda falta confirmar jogo por jogo.
+- Funciona com DualShock 4 (cabo, Bluetooth e o dongle oficial), Switch Pro, Joy-Con e clones, DualShock 3, Steam Controller e controles com sensor HID.
+- A calibração de fábrica da Sony e do Switch é lida sozinha.
+- Clone com calibração quebrada ou relógio fora do padrão tbm é tratado.
+- Cada controle tem seus ajustes: sensibilidade, inverter eixos, zona morta, recentralizar e calibrar.
+
+### Analógicos e gatilhos
+
+- O Switch agora usa a calibração de fábrica e a do usuário, então o analógico fica no centro e vai até o fim.
+- Tem um botão novo, **Centralizar analógicos**, na aba Precisão. Serve pra controle que fica torto parado. Fica salvo por controle.
+- Arrumei o "Medir centro", que acusava movimento com o analógico parado fora do centro.
+- A zona morta não volta mais sozinha quando vc arrasta, e ganhou botões de - e +.
+- Melhorei a leitura de controles genéricos que mandam os dados de um jeito diferente.
+
+### Mais controles
+
+- Entraram mais modelos de GameSir, SCUF, Nacon, PowerA, Razer, Victrix, Brook, HORI, Qanba, Mayflash, Flydigi, GuliKit, 8BitDo, MOGA e Manba. A maioria eu não tenho aqui pra testar.
+- A busca Bluetooth LE acha mais controles, sem puxar teclado e mouse.
+- Controle BLE mais antigo, que recusava o pareamento novo, agora tenta o modo antigo sozinho.
+- Xbox por Bluetooth LE ficou mais confiável.
+- Corrigi Xbox One S, Series e PowerA no cabo, e clones de DualShock 3.
+- Corrigi placas USB com muitas interfaces.
+
+### Botão Home e fliperama
+
+- Controle sem botão Home: **segura SELECT + START por 1 segundo** (no GameCube é Z + START). Não precisa configurar nada.
+- Se quiser, dá pra escolher outro botão, uma combinação ou uma sequência. O botão PS dos controles que já têm continua normal.
+- Dá pra remapear os botões de cada controle.
+- Placa de fliperama com 2 a 4 jogadores: cada lado vira um controle quando aperta um botão.
+- A alavanca é reconhecida sozinha depois de 4 movimentos de ponta a ponta.
+
+### Bluetooth, DualSense e atraso
+
+- Mais cuidado pra não derrubar o DualSense, já que o PS5 usa o mesmo chip Bluetooth.
+- Controle salvo volta mais fácil quando vc aperta o Home.
+- Corrigi botão que ficava preso ou soltava sozinho.
+- Se o dongle cair e voltar em até 5 segundos, o jogo nem percebe.
+- Reduzi o trabalho com o USB pra diminuir o atraso e os engasgos.
+- O DS4 por Bluetooth tem mais chance de entrar no modo completo.
+
+### Overlay (controle na tela)
+
+A versão antiga travou meu GTA 6 e tive que reiniciar. Não tenho o log daquele dia, então **não posso afirmar qual foi a causa**. O que fiz:
+
+- Agora ele só entra **sem nenhum jogo aberto**. Liga, espera aparecer "Pronto" e só depois abre o jogo.
+- Se a tela do PS5 não responder em 4 segundos, ele desiste em vez de ficar esperando.
+- Não fecha mais controle do próprio PS5.
+- Tirei o modo reserva, que era arriscado.
+- Se ficar pesado ou o PS5 recusar, ele desliga sozinho.
+- No pior caso (tela do jogo trocando sem parar), ele criava umas 15 mil figuras por minuto. Agora são 36.
+- O log guarda a memória da tela do PS5 e o motivo quando ele para.
+
+**Ele ainda é experimental. Salve o jogo antes de usar.**
+
+### Página
+
+- **Conectar:** vc escolhe o tipo de controle e vê o passo certo. Se falhar, a página mostra o motivo quando ele aparece no log.
+- **Overlay:** 3 passos e o uso de memória.
+- **Controles** e **Precisão** ficaram mais simples, e os ajustes avançados ficaram escondidos numa gaveta.
+- A aba Controles ficou mais leve (uns 25% menos trabalho no navegador, medido no PC).
+- Textos novos em português, inglês e espanhol.
+- Dá pra baixar o log completo, o atual e o anterior, com os endereços Bluetooth escondidos.
+
+### Se der problema
+
+Abre o AnyPad **uma vez só**, vai em **Sistema → Baixar log** e me manda o arquivo. Fala qual controle vc usou, se foi no cabo ou Bluetooth, e o jogo.
+
 ## v3
 
 A v3 é a maior atualização até agora. A ideia foi fazer funcionar muito mais controle e arrumar o overlay.

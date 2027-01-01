@@ -1,0 +1,143 @@
+# English. Every other language without a file of its own uses this one.
+gyro|Gyro
+motion|Gyroscope
+home|Home
+arcade|Arcade
+adjust|Adjust this controller
+homeButton|Home button
+arcadeButtons|Buttons and arcade
+back|Controllers
+test|Test
+endtest|Exit test
+save|Save changes
+reset|Restore defaults
+undo|Undo
+unsaved|Unsaved changes
+saved|Saved for this controller
+saving|Saving…
+ok|All saved
+cancel|Cancel
+discard|Discard the changes to this controller?
+resetQ|Restore this controller's motion, Home and arcade settings?
+loading|Reading the controller…
+missing|The controller is gone. Go back and choose a connected one.
+changed|The controller changed. Open the profile again.
+stale|This profile was changed on another screen. Reload the settings.
+reload|Reload
+write|Could not save. The previous settings still apply.
+network|No answer from AnyPad
+config|Check the shortcut's buttons and their order.
+errorFile|Invalid profile. The default values were loaded.
+local|Local preview
+try|Explore the settings
+demo|Simulate a controller. This preview does not change the PS5.
+localSaved|Saved only in this preview
+localButton|Simulate a button
+localTilt|Simulate motion
+help|On controllers with no Home button, hold SELECT + START for 1 second. L3 + R3 goes to the home screen and L3 + △ opens the menu. You can change these shortcuts in Home.
+live|Live motion
+connected|Sensor active
+sensor|No sensor data
+basic|The controller has to send motion data. Check its connection and its mode.
+axisOnly|This model measures only one axis of rotation.
+sensorMode|Sensor reading
+auto|Automatic
+off|Off
+compat|For compatible controllers, choose the format they send.
+gain|Sensitivity
+dead|Dead zone
+invert|Invert axes
+autoZero|Correct drift at rest
+autoDetail|Estimates the drift once per connection. Turn it off to keep very slow turns.
+center|Center
+centered|Orientation centered
+calibrate|Calibrate
+still|Put the controller down and keep it still for 2 seconds.
+calibrated|Calibration saved
+moving|The controller moved. Put it down and try again.
+busy|Calibrating…
+factory|Factory calibration
+correction|Automatic correction
+manual|Manual calibration
+clearCal|Clear calibration
+tilt|Tilt
+turn|Turn
+roll|Roll
+accel|Acceleration
+livePad|Live input
+pressed|Buttons pressed
+out|Profile output
+testHelp|During the test, the PS5 does not receive the commands. To exit, hold PS or L3 + R3 for 2 s. Without those buttons, hold SELECT + START for 3 s.
+useTest|Use Test to try it without moving around the PS5.
+native|Built-in Home
+nativeHelp|The PS or Home button already works. The extra shortcut is optional.
+fallback|No Home button? Use one of these shortcuts or choose another.
+maybeHelp|If this controller has no Home button, use the shortcut below. It turns itself off when you press the controller's own PS button.
+holdHelp|Hold both for 1 second. Let go to open the menu or keep holding to go to the home screen.
+holdTaken|Touchpad mode already uses SELECT + START. Choose another shortcut.
+ready|Ready-made shortcuts
+readyHelp|SELECT + START answers at once, with no waiting. In the list, SELECT appears as Create and START as Options.
+recordMine|Record my own sequence
+homeMode|Home shortcut
+one|One button
+chord|Together
+sequence|In order
+oneHelp|The chosen button works as PS.
+chordHelp|Press 2 to 4 buttons together. On their own, they keep working in the game.
+sequenceHelp|Use 2 to 8 presses. The first ones reach the game. The last one triggers Home.
+step|Step
+button|Button
+add|Add
+remove|Remove
+clear|Clear
+record|Record shortcut
+listening|Press the buttons on the controller
+finish|Done
+timeout|Time between presses
+short|Press to open the menu or hold to go to the home screen.
+long|One press sends PS for 1.5 s to go to the home screen.
+hold|Automatic long press
+triggered|Home triggered
+duplicate|Choose different buttons for the combination.
+multi|Press one button at a time.
+recordEnd|Time is up. Try again.
+arcadePanel|Arcade panel
+lever|Lever
+dpad|D-pad
+left|Left stick
+right|Right stick
+both|D-pad and left stick
+arcadeAuto|Arcade lever recognized. It uses the D-pad.
+leverWait|Is it an arcade lever? Push it all the way 4 times and it starts using the D-pad. You can also choose here.
+seats|sides on this board. Each one joins when you press and release a button.
+side|side
+normal|Regular controller. Choose the D-pad to use the lever as arrows.
+arcadeHelp|Choose where the lever comes from and how the game should receive it. Opposite directions cancel out.
+onlyKeys|D-pad and buttons only
+onlyKeysHelp|For boards with no lever. The physical axes stay centered.
+remap|Remap buttons
+detected|Identify button
+from|Input
+to|Output
+mapHint|B1, B2… are the board's physical buttons. Tap one of them or use the identification.
+mapBase|Choose the source button and what it should do.
+free|Default
+conflict|This button is part of the Home shortcut.
+learnFail|Could not start the test.
+testFirst|Let go of the buttons before you start.
+active|Active
+unit|Controller
+readGyro|Read a PC controller
+leaveGyro|Stop reading
+onlyRead|Local reading through the browser. Choose a controller that is already sending its sensor.
+unavailable|The browser could not open the controller. Check the permission and the connection.
+rawRate|Turn before the settings
+realPad|Use a connected controller
+pcButtons|The B numbers follow the browser's order and may change on the console.
+example|Simulation
+eight|Map 8 buttons
+arrows|Map directions
+guideHelp|Press the button that should take the highlighted symbol. Skip the ones you want to keep.
+previous|Previous
+skip|Skip
+already|You already used this button in this step.

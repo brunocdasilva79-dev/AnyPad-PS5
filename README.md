@@ -7,43 +7,45 @@ deixar do seu jeito.
 Funciona no meu PS5 Slim, firmware 13.60.
 
 > ⚠️ **Overlay (controle ao vivo na tela).** Numa versão anterior ele já derrubou o meu PS5 com kernel
-> panic. A v3 foi testada no meu PS5 Slim (13.60) e não deu kernel panic. Mesmo assim, salve o jogo antes
-> de ligar o overlay, porque ele mexe com a interface do console.
+> panic, e já travou meu jogo. Na v4 ele mudou bastante, mas continua experimental. Salve o jogo antes
+> de ligar, porque ele mexe com a interface do console.
 
 ## Baixar
 
-A versão mais nova é a [v3](release/AnyPad-PS5-v3.elf), testada no meu PS5 Slim (13.60). Se quiser a
-1.0.3, que é a versão mais antiga e mais testada, pega a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
+A versão mais nova é a [v4](release/AnyPad-PS5-v4.elf). Testei no meu PS5, mas ela mexe em muita coisa.
+Se der problema, pega a [v3](release/AnyPad-PS5-v3.elf) ou a [1.0.3](release/AnyPad-PS5-1.0.3.elf).
 
-Também tem na página de [Releases](https://github.com/brunocdasilva79-dev/AnyPad-PS5/releases) e na
-pasta `release/`, junto com as antigas ([v2](release/AnyPad-PS5-v2.elf), [1.0.2](release/AnyPad-PS5-1.0.2.elf),
-[1.0.1](release/AnyPad-PS5-1.0.1.elf) e [1.0](release/AnyPad-PS5-1.0.elf)) e os
-[códigos SHA-256](release/SHA256.txt) pra conferir o arquivo.
+Todas estão na pasta `release/`, junto com os [códigos SHA-256](release/SHA256.txt) pra conferir o arquivo.
 
-## O que mudou na v3
+## O que mudou na v4
 
-A v3 é a maior atualização até agora. O foco foi fazer muito mais controle funcionar e arrumar o overlay.
+- **Giroscópio** nos jogos compatíveis, com ajustes por controle.
+- **Analógicos:** calibração do Switch e o botão **Centralizar analógicos**.
+- **Mais controles** por cabo, Bluetooth e Bluetooth LE.
+- **Botão Home** pra quem não tem: segura SELECT + START por 1 segundo. E dá pra remapear e montar atalhos.
+- **Fliperama** com até 4 jogadores na mesma placa.
+- **Overlay** refeito pra travar menos e parar sozinho quando algo dá errado.
+- **Página nova**, mais simples e mais leve.
 
-- **Mais controles:** Xbox por cabo e Bluetooth (original, 360, One, Elite e Series X|S), PS1 e PS2 por
-  adaptador, DualShock 3 e 4, Switch Pro, Joy-Con no grip, adaptador de GameCube, dongles 2.4 GHz e XInput,
-  Stadia, Luna, Steam Controller e controles HID genéricos.
-- **Bluetooth genérico:** correções no pareamento que repetia, no travamento de 30 segundos e no direcional
-  e nos gatilhos que ficavam presos.
-- **Dongle Bluetooth USB:** se você tiver um, o AnyPad usa ele e não disputa o rádio com o DualSense.
-- **Overlay:** correções para ele ligar e para não derrubar a interface do PS5.
-- **Painel:** mensagens mais claras quando o overlay dá erro, e os 29 idiomas atualizados.
+A lista completa está no [CHANGELOG](CHANGELOG.md).
 
-A lista completa, com tudo que mudou desde a 1.0, está no [CHANGELOG](CHANGELOG.md).
+![Aba Controles](docs/fotos/v4-ps5-1-controles.jpg)
 
-![O controle na tela, por cima do jogo](docs/fotos/overlay-1-no-jogo.jpg)
-
-*Essa imagem é uma montagem em cima do [SuperTuxKart](https://supertuxkart.net), não é foto do PS5.*
-
-| Aba Overlay | Aba Controles |
+| Conectar | Overlay |
 | --- | --- |
-| ![Aba Overlay](docs/fotos/ps5-5-overlay.jpg) | ![Aba Controles](docs/fotos/ps5-1-controles.jpg) |
+| ![Aba Conectar](docs/fotos/v4-ps5-2-conectar.jpg) | ![Aba Overlay](docs/fotos/v4-ps5-4-overlay.jpg) |
 
-Da v2 ficaram o desenho novo do controle e o overlay. As notas dela estão em [docs/LEIAME-v2.md](docs/LEIAME-v2.md).
+| Precisão | Sistema |
+| --- | --- |
+| ![Aba Precisão](docs/fotos/v4-ps5-3-precisao.jpg) | ![Aba Sistema](docs/fotos/v4-ps5-5-sistema.jpg) |
+
+No celular:
+
+<p>
+<img src="docs/fotos/v4-celular-1-controles.jpg" width="190"> <img src="docs/fotos/v4-celular-2-conectar.jpg" width="190"> <img src="docs/fotos/v4-celular-3-precisao.jpg" width="190"> <img src="docs/fotos/v4-celular-4-overlay.jpg" width="190">
+</p>
+
+*As fotos são da página com controles de exemplo, tiradas no computador.*
 
 ## Como usar
 
@@ -58,26 +60,17 @@ Depois disso é só jogar. O que você pareou e ajustou fica salvo.
 
 ## O que tem no painel
 
-**Controles:** mostra cada controle com nome, bateria e um desenho que acende quando você aperta os
-botões. Tem um modo teste, que deixa você mexer à vontade sem afetar o PS5 (pra sair, segura o botão PS
-por 2 segundos).
+**Controles:** cada controle com nome, bateria e um desenho que acende quando você aperta os botões. Dali
+você ajusta giroscópio, Home e botões. Tem o modo teste, pra mexer sem afetar o PS5 (pra sair, segura o
+botão PS por 2 segundos).
 
-**Precisão:** pra ajustar a mira. Tem perfis prontos e dá pra regular cada analógico separado.
+**Conectar:** escolhe o tipo do controle e segue o passo. Se a busca falhar, mostra o motivo.
 
-**Overlay:** a parte em teste. Melhor não ligar.
+**Precisão:** nota do controle, centralizar os analógicos, zona morta e perfis de mira.
 
-**Conectar:** procurar controle novo e mexer nos ajustes. Também é onde fica a ajuda pro DualSense.
+**Overlay:** o controle na tela, por cima do jogo. Ainda em teste.
 
-**Sistema:** idioma, tema, o log e o botão de encerrar. O relatório de diagnóstico já sai escondendo os
-endereços Bluetooth, então pode mandar pra alguém sem medo.
-
-| Precisão | Conectar |
-| --- | --- |
-| ![Aba Precisão](docs/fotos/ps5-2-precisao.jpg) | ![Aba Conectar](docs/fotos/ps5-3-conectar.jpg) |
-
-| Sistema | No celular |
-| --- | --- |
-| ![Aba Sistema](docs/fotos/ps5-4-sistema.jpg) | <img src="docs/fotos/celular-1-controles.jpg" width="260"> |
+**Sistema:** idioma, tema, o botão de encerrar e o log completo, já sem os endereços Bluetooth.
 
 O painel fala 29 idiomas. Quem traduziu foi uma IA, então se achar alguma coisa estranha, pode corrigir.
 
@@ -90,6 +83,20 @@ novo e mais leve, ganhou os idiomas e o modo teste. A convivência com o DualSen
 essa ainda não está do jeito que eu queria.
 
 ## Pra quem quiser mexer no código
+
+O código da v4 está em [`v4/`](v4). Ele monta o AnyPad em cima do ELF da 3.0.1, que está em
+`v4/fonte/base/`. Precisa de Linux x86-64, GCC 14, binutils e Python 3:
+
+```sh
+cd v4
+python3 fonte/controle31/build.py --cc gcc-14
+python3 fonte/controle31/verificar.py
+sh fonte/overlay/test/testa.sh
+```
+
+Com Node, Playwright e Chrome, `verificar.py --web` testa a página também.
+
+O que vem abaixo é o código da v3, que continua aqui.
 
 O AnyPad roda dentro do PS5, conversa direto com o chip Bluetooth e cria um controle virtual que o
 console trata como um controle normal. O código novo está em `fonte/work/src/`, e ele é encaixado em

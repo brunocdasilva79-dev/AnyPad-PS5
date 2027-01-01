@@ -1,0 +1,142 @@
+gyro|Giro
+motion|Giroscópio
+home|Home
+arcade|Arcade
+adjust|Ajustar este controle
+homeButton|Botão Home
+arcadeButtons|Botões e arcade
+back|Controles
+test|Testar
+endtest|Sair do teste
+save|Salvar alterações
+reset|Restaurar padrão
+undo|Desfazer
+unsaved|Alterações pendentes
+saved|Salvo neste controle
+saving|Salvando…
+ok|Tudo salvo
+cancel|Cancelar
+discard|Descartar as alterações deste controle?
+resetQ|Restaurar os ajustes de movimento, Home e arcade deste controle?
+loading|Lendo controle…
+missing|O controle saiu. Volte e escolha um controle conectado.
+changed|O controle mudou. Abra o perfil novamente.
+stale|Este perfil mudou em outra tela. Recarregue os ajustes.
+reload|Recarregar
+write|Não foi possível salvar. Os ajustes anteriores continuam valendo.
+network|Sem resposta do AnyPad
+config|Confira os botões e a ordem do atalho.
+errorFile|Perfil inválido. Carregamos os valores padrão.
+local|Prévia local
+try|Explorar os ajustes
+demo|Simule um controle. Esta prévia não altera o PS5.
+localSaved|Salvo só nesta prévia
+localButton|Simular botão
+localTilt|Simular movimento
+help|Em controles sem Home, segure SELECT + START por 1 segundo. L3 + R3 vai ao início e L3 + △ abre o menu. Você pode trocar esses atalhos em Home.
+live|Movimento ao vivo
+connected|Sensor ativo
+sensor|Sem dados do sensor
+basic|O controle precisa enviar dados de movimento. Confira a conexão e o modo do controle.
+axisOnly|Este modelo mede apenas um eixo de giro.
+sensorMode|Leitura do sensor
+auto|Automático
+off|Desativado
+compat|Para controles compatíveis, escolha o formato que eles enviam.
+gain|Sensibilidade
+dead|Zona morta
+invert|Inverter eixos
+autoZero|Corrigir desvio em repouso
+autoDetail|Estima o desvio uma vez por conexão. Desative para preservar giros muito lentos.
+center|Centralizar
+centered|Orientação centralizada
+calibrate|Calibrar
+still|Apoie o controle e deixe-o parado por 2 segundos.
+calibrated|Calibração salva
+moving|O controle se mexeu. Apoie-o e tente de novo.
+busy|Calibrando…
+factory|Calibração de fábrica
+correction|Correção automática
+manual|Calibração manual
+clearCal|Limpar calibração
+tilt|Inclinação
+turn|Rotação
+roll|Rolagem
+accel|Aceleração
+livePad|Entrada ao vivo
+pressed|Botões pressionados
+out|Saída do perfil
+testHelp|No teste, o PS5 não recebe os comandos. Para sair, segure PS ou L3 + R3 por 2 s. Sem esses botões, segure SELECT + START por 3 s.
+useTest|Use Testar para experimentar sem navegar no PS5.
+native|Home nativo
+nativeHelp|O botão PS ou Home já funciona. O atalho extra é opcional.
+fallback|Sem Home? Use um destes atalhos ou escolha outro.
+maybeHelp|Se este controle não tem botão Home, use o atalho abaixo. Ele se desliga quando você aperta o PS do próprio controle.
+holdHelp|Segure os dois por 1 segundo. Solte para abrir o menu ou continue segurando para ir ao início.
+holdTaken|O modo touchpad já usa SELECT + START. Escolha outro atalho.
+ready|Atalhos prontos
+readyHelp|SELECT + START responde na hora, sem esperar. Na lista, SELECT aparece como Create e START como Options.
+recordMine|Gravar minha sequência
+homeMode|Atalho do Home
+one|Um botão
+chord|Juntos
+sequence|Em ordem
+oneHelp|O botão escolhido passa a funcionar como PS.
+chordHelp|Aperte de 2 a 4 botões juntos. Separados, eles continuam funcionando no jogo.
+sequenceHelp|Use de 2 a 8 toques. Os primeiros chegam ao jogo. O último aciona o Home.
+step|Passo
+button|Botão
+add|Adicionar
+remove|Remover
+clear|Limpar
+record|Gravar atalho
+listening|Aperte os botões no controle
+finish|Concluir
+timeout|Tempo entre toques
+short|Toque para abrir o menu ou segure para ir ao início.
+long|Um toque envia PS por 1,5 s para ir ao início.
+hold|Pressão longa automática
+triggered|Home acionado
+duplicate|Escolha botões diferentes para a combinação.
+multi|Aperte um botão de cada vez.
+recordEnd|O tempo acabou. Tente novamente.
+arcadePanel|Painel de arcade
+lever|Alavanca
+dpad|Direcional
+left|Analógico esquerdo
+right|Analógico direito
+both|Direcional e esquerdo
+arcadeAuto|Alavanca de fliperama reconhecida. Ela usa o direcional.
+leverWait|É uma alavanca de fliperama? Leve-a até o fim 4 vezes e ela passa a usar o direcional. Você também pode escolher aqui.
+seats|lados nesta placa. Cada um entra quando aperta e solta um botão.
+side|lado
+normal|Controle padrão. Escolha o direcional para usar a alavanca como setas.
+arcadeHelp|Escolha de onde vem a alavanca e como o jogo deve recebê-la. Direções opostas ficam neutras.
+onlyKeys|Só direcional e botões
+onlyKeysHelp|Use para placas sem alavanca. Os eixos físicos ficam centralizados.
+remap|Remapear botões
+detected|Identificar botão
+from|Entrada
+to|Saída
+mapHint|B1, B2… são os botões físicos da placa. Toque em um deles ou use a identificação.
+mapBase|Escolha o botão de origem e o que ele deve fazer.
+free|Padrão
+conflict|Este botão faz parte do atalho do Home.
+learnFail|Não foi possível iniciar o teste.
+testFirst|Solte os botões antes de começar.
+active|Ativo
+unit|Controle
+readGyro|Ler controle do PC
+leaveGyro|Parar leitura
+onlyRead|Leitura local pelo navegador. Escolha um controle que já esteja enviando o sensor.
+unavailable|O navegador não conseguiu abrir o controle. Confira a permissão e a conexão.
+rawRate|Giro antes dos ajustes
+realPad|Usar controle conectado
+pcButtons|Os números B seguem a ordem do navegador e podem mudar no console.
+example|Simulação
+eight|Mapear 8 botões
+arrows|Mapear direções
+guideHelp|Aperte o botão que deve assumir o símbolo destacado. Pule os que quiser manter.
+previous|Anterior
+skip|Pular
+already|Você já usou esse botão nesta etapa de configuração.

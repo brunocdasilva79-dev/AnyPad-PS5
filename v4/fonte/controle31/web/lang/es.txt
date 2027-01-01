@@ -1,0 +1,143 @@
+# Español de España. El de América sale de este: "control", "el PS5", "presiona", "stick".
+gyro|Giro
+motion|Giroscopio
+home|Home
+arcade|Arcade
+adjust|Ajustar este mando
+homeButton|Botón Home
+arcadeButtons|Botones y arcade
+back|Mandos
+test|Probar
+endtest|Salir de la prueba
+save|Guardar cambios
+reset|Restaurar valores
+undo|Deshacer
+unsaved|Cambios sin guardar
+saved|Guardado para este mando
+saving|Guardando…
+ok|Todo guardado
+cancel|Cancelar
+discard|¿Descartar los cambios de este mando?
+resetQ|¿Restaurar los ajustes de movimiento, Home y arcade de este mando?
+loading|Leyendo el mando…
+missing|El mando ya no está. Vuelve y elige uno conectado.
+changed|El mando cambió. Abre el perfil de nuevo.
+stale|Este perfil cambió en otra pantalla. Recarga los ajustes.
+reload|Recargar
+write|No se pudo guardar. Siguen valiendo los ajustes anteriores.
+network|AnyPad no responde
+config|Revisa los botones y el orden del atajo.
+errorFile|Perfil no válido. Se cargaron los valores predeterminados.
+local|Vista previa local
+try|Explorar los ajustes
+demo|Simula un mando. Esta vista previa no cambia nada en la PS5.
+localSaved|Guardado solo en esta vista previa
+localButton|Simular botón
+localTilt|Simular movimiento
+help|En los mandos sin Home, mantén pulsados SELECT + START durante 1 segundo. L3 + R3 va al inicio y L3 + △ abre el menú. Puedes cambiar estos atajos en Home.
+live|Movimiento en vivo
+connected|Sensor activo
+sensor|Sin datos del sensor
+basic|El mando tiene que enviar datos de movimiento. Revisa la conexión y el modo del mando.
+axisOnly|Este modelo solo mide un eje de giro.
+sensorMode|Lectura del sensor
+auto|Automático
+off|Desactivado
+compat|Para mandos compatibles, elige el formato que envían.
+gain|Sensibilidad
+dead|Zona muerta
+invert|Invertir ejes
+autoZero|Corregir la deriva en reposo
+autoDetail|Calcula la deriva una vez por conexión. Desactívalo para conservar los giros muy lentos.
+center|Centrar
+centered|Orientación centrada
+calibrate|Calibrar
+still|Apoya el mando y déjalo quieto 2 segundos.
+calibrated|Calibración guardada
+moving|El mando se movió. Apóyalo e inténtalo de nuevo.
+busy|Calibrando…
+factory|Calibración de fábrica
+correction|Corrección automática
+manual|Calibración manual
+clearCal|Borrar calibración
+tilt|Inclinación
+turn|Rotación
+roll|Balanceo
+accel|Aceleración
+livePad|Entrada en vivo
+pressed|Botones pulsados
+out|Salida del perfil
+testHelp|Durante la prueba, la PS5 no recibe los comandos. Para salir, mantén pulsado PS o L3 + R3 durante 2 s. Sin esos botones, mantén pulsados SELECT + START durante 3 s.
+useTest|Usa Probar para experimentar sin navegar por la PS5.
+native|Home propio del mando
+nativeHelp|El botón PS o Home ya funciona. El atajo extra es opcional.
+fallback|¿Sin Home? Usa uno de estos atajos o elige otro.
+maybeHelp|Si este mando no tiene botón Home, usa el atajo de abajo. Se desactiva solo cuando pulsas el PS del mando.
+holdHelp|Mantén pulsados los dos durante 1 segundo. Suéltalos para abrir el menú o sigue para ir al inicio.
+holdTaken|El modo del panel táctil ya usa SELECT + START. Elige otro atajo.
+ready|Atajos listos
+readyHelp|SELECT + START responde al momento, sin esperar. En la lista, SELECT aparece como Create y START como Options.
+recordMine|Grabar mi secuencia
+homeMode|Atajo de Home
+one|Un botón
+chord|Juntos
+sequence|En orden
+oneHelp|El botón elegido funciona como PS.
+chordHelp|Pulsa de 2 a 4 botones juntos. Por separado, siguen funcionando en el juego.
+sequenceHelp|Usa de 2 a 8 toques. Los primeros llegan al juego. El último activa Home.
+step|Paso
+button|Botón
+add|Añadir
+remove|Quitar
+clear|Limpiar
+record|Grabar atajo
+listening|Pulsa los botones en el mando
+finish|Terminar
+timeout|Tiempo entre toques
+short|Toca para abrir el menú o mantén pulsado para ir al inicio.
+long|Un toque envía PS durante 1,5 s para ir al inicio.
+hold|Toque largo automático
+triggered|Home activado
+duplicate|Elige botones distintos para la combinación.
+multi|Pulsa los botones de uno en uno.
+recordEnd|Se acabó el tiempo. Inténtalo de nuevo.
+arcadePanel|Panel de arcade
+lever|Palanca
+dpad|Cruceta
+left|Joystick izquierdo
+right|Joystick derecho
+both|Cruceta y joystick izquierdo
+arcadeAuto|Palanca de arcade reconocida. Usa la cruceta.
+leverWait|¿Es una palanca de arcade? Llévala hasta el tope 4 veces y empezará a usar la cruceta. También puedes elegirlo aquí.
+seats|lados en esta placa. Cada uno entra cuando pulsa y suelta un botón.
+side|lado
+normal|Mando normal. Elige la cruceta para usar la palanca como flechas.
+arcadeHelp|Elige de dónde viene la palanca y cómo debe recibirla el juego. Las direcciones opuestas se anulan.
+onlyKeys|Solo cruceta y botones
+onlyKeysHelp|Para placas sin palanca. Los ejes físicos quedan centrados.
+remap|Reasignar botones
+detected|Identificar botón
+from|Entrada
+to|Salida
+mapHint|B1, B2… son los botones físicos de la placa. Toca uno de ellos o usa la identificación.
+mapBase|Elige el botón de origen y lo que debe hacer.
+free|Predeterminado
+conflict|Este botón forma parte del atajo de Home.
+learnFail|No se pudo iniciar la prueba.
+testFirst|Suelta los botones antes de empezar.
+active|Activo
+unit|Mando
+readGyro|Leer un mando del PC
+leaveGyro|Detener la lectura
+onlyRead|Lectura local desde el navegador. Elige un mando que ya esté enviando el sensor.
+unavailable|El navegador no pudo abrir el mando. Revisa el permiso y la conexión.
+rawRate|Giro antes de los ajustes
+realPad|Usar un mando conectado
+pcButtons|Los números B siguen el orden del navegador y pueden cambiar en la consola.
+example|Simulación
+eight|Asignar 8 botones
+arrows|Asignar direcciones
+guideHelp|Pulsa el botón que debe tomar el símbolo resaltado. Salta los que quieras mantener.
+previous|Anterior
+skip|Saltar
+already|Ya usaste ese botón en esta parte de la configuración.

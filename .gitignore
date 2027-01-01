@@ -4,3 +4,7 @@ fonte/work/build/*
 fonte/work/test/
 fonte/work/*.map
 fonte/overlay/build/
+# v4
+v4/fonte/controle31/build/
+v4/fonte/overlay/build/
+__pycache__/
