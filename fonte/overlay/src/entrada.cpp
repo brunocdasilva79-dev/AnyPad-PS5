@@ -44,7 +44,8 @@ void send_ctl(const T& msg) {
     sendto(g_draw_fd, &msg, sizeof msg, 0, reinterpret_cast<const sockaddr*>(&program), sizeof program);
 }
 
-/* Going back from this thread can bring the console down: when something fails, stay here, asleep. */
+/* Going back from this thread can bring the console down: when something fails, stay here, asleep.
+   O programa fica sabendo na hora: antes, ele esperava mais de um minuto por uma resposta que não vinha. */
 [[noreturn]] void park(const char* why);
 
 } // namespace
@@ -99,10 +100,17 @@ uint32_t now_ms() {
     return ms ? ms : 1;
 }
 
+uint64_t now_us() {
+    timespec t{};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000;
+}
+
 namespace {
 
 [[noreturn]] void park(const char* why) {
     log_line("stopped: %s (at %s); nothing is drawn", why, g_stage);
+    record_stage("parked");
     for (;;)
         usleep(1000000);
 }
@@ -144,11 +152,10 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
         park("interface toolkit");
 
     record_stage("hook_start");
-    bool direct = false;
-    if (!gancho::install(direct))
-        park("no way to draw");
+    if (!gancho::install())
+        park("the interface did not take the drawing in its own update");
     record_stage("ready");
-    log_line("drawing %s", direct ? "on the interface's own update" : "from the spare thread");
+    log_line("drawing on the interface's own update");
 
     ReadyMsg ready_msg{};
     ready_msg.magic = OV_READY_MAGIC;
@@ -158,7 +165,7 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
         StatMsg s0{};
         s0.magic = OV_STAT_MAGIC;
         s0.pid = getpid();
-        s0.direct = direct;
+        s0.direct = 1;
         desenho::status(s0);
         sendto(fd, &s0, sizeof s0, 0, reinterpret_cast<sockaddr*>(&program), sizeof program);
     }
@@ -169,7 +176,8 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
     }
 #endif
 
-    uint32_t told = 0, drew = 0;
+    /* daqui em diante esta thread só ouve e conta. Desenhar é com a da interface */
+    uint32_t told = 0;
     int ready_repeats = 3;
     for (;;) {
         unsigned char m[128];
@@ -177,10 +185,6 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
         if (n > 0)
             desenho::heard(m, n);
         const uint32_t now = now_ms();
-        if (!direct && now - drew >= 30) {
-            drew = now;
-            desenho::frame();
-        }
         if (now - told >= 1000) {
             told = now;
             if (ready_repeats > 0) {
@@ -190,9 +194,14 @@ extern "C" __attribute__((noreturn, visibility("default"))) void* elf_main(void*
             StatMsg s{};
             s.magic = OV_STAT_MAGIC;
             s.pid = getpid();
-            s.direct = direct;
+            s.direct = 1;
             desenho::status(s);
             sendto(fd, &s, sizeof s, 0, reinterpret_cast<sockaddr*>(&program), sizeof program);
+            HealthMsg h{};
+            h.magic = OV_HEALTH_MAGIC;
+            h.pid = getpid();
+            desenho::health(h);
+            send_ctl(h);
         }
     }
 }

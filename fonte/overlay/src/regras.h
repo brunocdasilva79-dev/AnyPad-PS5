@@ -13,16 +13,20 @@
 
 class Rules {
 public:
-    enum Result { kIn, kLater, kRestarted, kTooLong, kNo };
-    /* what the page shows */
-    enum State { kOff = 0, kNoGame = 1, kEntering = 2, kShown = 3, kHidden = 4, kFailed = 5 };
-    enum Why { kFine = 0, kUiRestarted = 1, kSlow = 2, kCouldNot = 3, kCrashed = 4 };
+    enum Result { kIn, kLater, kRestarted, kTooLong, kNo, kBusy };
+    /* what the page shows. kNoGame: já está na interface, é só abrir um jogo. kWaitClose: ainda não
+       entrou, e só entra quando o jogo que está aberto fechar */
+    enum State { kOff = 0, kNoGame = 1, kEntering = 2, kShown = 3, kHidden = 4, kFailed = 5, kWaitClose = 6 };
+    enum Why { kFine = 0, kUiRestarted = 1, kSlow = 2, kCouldNot = 3, kCrashed = 4, kFroze = 5, kHeavy = 6, kRefused = 7,
+               kOldDrawing = 8, kNeverQuiet = 9 };  /* o 9 não é falha: continua tentando */
+    /* a interface está chamando o nosso desenho? Parou dentro dele, ou por conta dela? */
+    enum Halt { kMoving, kInside, kOutside };
 
     CfgMsg cfg{};
     int interface = -1, game = -1;
 
     void start(uint32_t now) {
-        started_ = now;
+        started_ = game_since_ = now;
         cfg.on = 1;
         cfg.pos = OV_BR;
         cfg.size = 1;
@@ -31,7 +35,7 @@ public:
 
     /* "on=1 pos=7 size=1 op=100 t=12": true when something changed. t changes on every save, so
        turning it on again after a failure is a new permission to try. */
-    bool settings(const char* text) {
+    bool settings(const char* text, uint32_t now = 0) {
         if (!text)
             return false;
         CfgMsg c = cfg;
@@ -45,6 +49,8 @@ public:
         if (c.stamp != cfg.stamp && c.on) {
             why_ = kFine;
             tries_ = 0;
+            busy_ = 0;
+            allowed_ = now;
         }
         cfg = c;
         return true;
@@ -60,6 +66,69 @@ public:
     void heard(const StatMsg& s, uint32_t now) {
         stat_ = s;
         stat_at_ = now;
+        /* o desenho saiu da tela sozinho. Logo depois de a pessoa ligar de novo, a notícia pode ser velha */
+        if (cfg.on && s.pid == interface && now - allowed_ > 3000) {
+            if (s.state == OV_ST_HEAVY)
+                fail(kHeavy);
+            else if (s.state == OV_ST_REFUSED)
+                fail(kRefused);
+        }
+    }
+
+    /* a caixa-preta, uma vez por segundo. Quem manda é a thread que recebe: ela responde mesmo com a
+       da interface parada, e é assim que se vê que parou */
+    void beat(const HealthMsg& h, uint32_t now) {
+        if (h.pid != interface)
+            return;
+        if (!beat_at_ || h.frames != health_.frames || h.step != health_.step)
+            moved_at_ = now;
+        health_ = h;
+        beat_at_ = now;
+    }
+
+    const HealthMsg& last_beat() const { return health_; }
+
+    Halt halted(uint32_t now) const {
+        if (!beat_at_ || now - beat_at_ > 4000 || now - moved_at_ < 3000)
+            return kMoving;
+        return health_.step ? kInside : kOutside;
+    }
+
+    /*
+     * Quem responde lá dentro é o desenho de uma versão antiga, de antes de o AnyPad ser trocado? Ele
+     * não manda a caixa-preta, e só sai da interface reiniciando o PS5.
+     */
+    bool old_drawing(uint32_t now) {
+        if (!alive(now) || beat_at_ || !cfg.on) {
+            alone_since_ = 0;
+            return false;
+        }
+        if (!alone_since_)
+            alone_since_ = now;
+        if (now - alone_since_ < 5000)
+            return false;
+        fail(kOldDrawing);
+        return true;
+    }
+
+    /* parou dentro do nosso desenho: fica desligado, também depois de o PS5 reiniciar */
+    void froze() { fail(kFroze); }
+
+    /* o jogo parou de andar: o controle sai da tela até ele voltar. A escolha da pessoa fica */
+    void hold(bool on) { hold_ = on; }
+
+    CfgMsg to_draw() const {
+        CfgMsg c = cfg;
+        c.magic = OV_CFG_MAGIC;
+        if (hold_)
+            c.on = 0;
+        return c;
+    }
+
+    /* memória da interface do PS5 em MB, e quanto mudou desde que o overlay entrou */
+    void memory(int mb, int up) {
+        mb_ = mb;
+        up_ = up;
     }
 
     /* the drawing part answers, and it is the one inside the present interface */
@@ -87,6 +156,7 @@ public:
             }
             interface = ui;
             interface_since_ = now;
+            beat_at_ = 0;
         }
         if (g != game) {
             game = g;
@@ -96,12 +166,13 @@ public:
     }
 
     /*
-     * Only over a real game that has been there for a while, with the interface settled, and never
-     * twice into the same interface. The first seconds are for a drawing part that is already in
-     * place (an older start of this program) to say so.
+     * Só com nenhum jogo aberto: entrar mexe na interface do PS5, e se der errado nessa hora não há
+     * jogo para perder. Espera a interface assentar e nunca entra duas vezes na mesma. The first
+     * seconds are for a drawing part that is already in place (an older start of this program) to
+     * say so.
      */
     bool should_enter(uint32_t now) const {
-        return cfg.on && !why_ && interface > 0 && game > 0 && !alive(now) &&
+        return cfg.on && !why_ && interface > 0 && game <= 0 && !alive(now) &&
             interface != entered_pid_ && now - started_ > 4000 && now - interface_since_ > 5000 &&
             now - game_since_ > 4000 && (!later_ || now - later_ > 10000);
     }
@@ -109,6 +180,12 @@ public:
     void entered(Result r, uint32_t now) {
         later_ = 0;
         settled_ = false;
+        busy_ = r == kBusy ? busy_ + 1 : 0;
+        if (r == kBusy) {              /* a interface não parou quieta: não conta como tentativa */
+            later_ = now;
+            settled_ = true;
+            return;
+        }
         if (r == kLater) {             /* nothing was put there: it may be tried again */
             later_ = now;
             settled_ = true;
@@ -150,8 +227,12 @@ public:
                 : stat_.state == OV_ST_LOADING ? kEntering : kNoGame;
             source = stat_.source;
         } else
-            s = game > 0 ? kEntering : kNoGame;
-        snprintf(out, size, "{\"pid\":%d,\"st\":%d,\"why\":%d,\"src\":%d}", pid, s, why_, source);
+            s = game > 0 && interface != entered_pid_ ? kWaitClose : kEntering;
+        const int why = s == kEntering && busy_ > 2 ? (int)kNeverQuiet : why_;
+        /* o AnyPad lê só as primeiras 95 letras */
+        const int n = snprintf(out, size, "{\"pid\":%d,\"st\":%d,\"why\":%d,\"src\":%d", pid, s, why, source);
+        if (n > 0 && (unsigned)n < size)
+            snprintf(out + n, size - (unsigned)n, mb_ > 0 ? ",\"mb\":%d,\"up\":%d}" : "}", mb_, up_);
         return out;
     }
 
@@ -172,7 +253,10 @@ private:
     }
 
     StatMsg stat_{};
-    uint32_t stat_at_ = 0;
+    HealthMsg health_{};
+    uint32_t stat_at_ = 0, beat_at_ = 0, moved_at_ = 0, allowed_ = 0, alone_since_ = 0;
+    int mb_ = 0, up_ = 0, busy_ = 0;
+    bool hold_ = false;
     uint32_t started_ = 0, interface_since_ = 0, game_since_ = 0;
     uint32_t entered_ = 0, later_ = 0;
     int entered_pid_ = -1, tries_ = 0, short_lives_ = 0;

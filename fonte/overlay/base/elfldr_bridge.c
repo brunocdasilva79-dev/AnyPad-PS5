@@ -30,6 +30,8 @@
 #include <ps5/kernel.h>
 #include <ps5/nid.h>
 
+#include "calma.h"
+
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wsign-compare"
@@ -48,6 +50,8 @@ static bool g_trace_stopped = false;
 static unsigned g_import_resolved = 0;
 static unsigned g_import_unresolved = 0;
 static char g_first_unresolved[128];
+static int (*g_calm)(pid_t);          /* AnyPad */
+static bool g_busy = false;
 
 static const char* const g_resolve_libraries[] = {
     "libkernel_sys.sprx",
@@ -267,6 +271,7 @@ intptr_t commonfps_stable_elfldr_load(pid_t pid, uint8_t* elf) {
 
     g_trace_continued = false;
     g_trace_stopped = false;
+    g_busy = false;
     g_import_resolved = 0;
     g_import_unresolved = 0;
     memset(g_first_unresolved, 0, sizeof(g_first_unresolved));
@@ -332,6 +337,15 @@ intptr_t commonfps_stable_elfldr_load(pid_t pid, uint8_t* elf) {
     if (!error)
         error = commonfps_apply_relocations(&ctx, ehdr, shdr);
 
+    /*
+     * AnyPad: é nesta parada que a thread principal fica emprestada. Se a hora calma não vier, ainda
+     * assim é preciso parar, para tirar de lá a memória separada e soltar a interface inteira.
+     */
+    if (!error && !wait_calm(g_calm, pid)) {
+        g_busy = true;
+        error = -1;
+    }
+
     if (commonfps_trace_stop(pid) != 0)
         error = -1;
 
@@ -375,6 +389,14 @@ intptr_t commonfps_stable_elfldr_load(pid_t pid, uint8_t* elf) {
 intptr_t commonfps_stable_elfldr_payload_args(pid_t pid) {
     (void)pid;
     return 0;
+}
+
+void commonfps_stable_calm(int (*calm)(pid_t)) {
+    g_calm = calm;
+}
+
+int commonfps_stable_busy(void) {
+    return g_busy ? 1 : 0;
 }
 
 int commonfps_stable_trace_continue_seen(void) {

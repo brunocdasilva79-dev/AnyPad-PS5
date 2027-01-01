@@ -513,132 +513,6 @@ bool wait_for_native_hook_ack(
     return false;
 }
 
-enum class MainThreadGuardResult {
-    Installed,
-    Unsupported,
-    Failed,
-};
-
-bool publish_main_thread_guard_request(
-    std::uint8_t* method,
-    const std::array<std::uint8_t, kAtomicPatchSize>& expected,
-    std::uint64_t& nonce) noexcept {
-
-    ShellUiHookRequest request{};
-    request.pid = getpid();
-    request.method_address = reinterpret_cast<std::uint64_t>(method);
-    request.hook_address = request.method_address;
-    request.original_call_address = 0;
-    request.displaced_size = 1;
-    std::memcpy(request.expected, expected.data(), expected.size());
-    std::memcpy(request.desired, expected.data(), expected.size());
-    request.desired[0] = 0xc3;
-    request.nonce = request.method_address ^
-        (static_cast<std::uint64_t>(request.pid) << 32U) ^
-        0x6d9bc2f1a54837e0ULL;
-    if (request.nonce == 0)
-        request.nonce = 1;
-    request.checksum = shellui_hook_request_checksum(request);
-    nonce = request.nonce;
-    return send_hook_request(request);
-}
-
-MainThreadGuardResult install_main_thread_guard() {
-    record_stage("legacy_guard_lookup");
-
-    MonoImage* core = pui::open_image(pui::kCoreDll);
-    if (!core) {
-        log_line("legacy guard: core image unavailable");
-        return MainThreadGuardResult::Failed;
-    }
-
-    MonoClass* diagnostics = mono_class_from_name(
-        core,
-        "Sce.PlayStation.Core.Runtime",
-        "Diagnostics");
-    MonoMethod* check = diagnostics
-        ? mono_class_get_method_from_name(
-              diagnostics,
-              "CheckRunningOnMainThread",
-              0)
-        : nullptr;
-    if (!check) {
-        log_line("legacy guard: CheckRunningOnMainThread unavailable");
-        return MainThreadGuardResult::Failed;
-    }
-
-    record_stage("legacy_guard_compile");
-    auto* address = static_cast<std::uint8_t*>(mono_compile_method(check));
-    if (!address) {
-        log_line("legacy guard: compile failed");
-        return MainThreadGuardResult::Failed;
-    }
-
-    std::array<std::uint8_t, kAtomicPatchSize> expected{};
-    record_stage("legacy_guard_probe");
-    if (!probe_hook_bytes(address, expected)) {
-        log_line("legacy guard: probe failed method=%p",
-                 static_cast<void*>(address));
-        return MainThreadGuardResult::Failed;
-    }
-
-    if (expected[0] == 0xc3) {
-        log_line("legacy guard already disabled method=%p",
-                 static_cast<void*>(address));
-        record_stage("legacy_guard_ready");
-        return MainThreadGuardResult::Installed;
-    }
-
-    std::uint64_t nonce = 0;
-    record_stage("legacy_guard_request");
-    if (!publish_main_thread_guard_request(address, expected, nonce)) {
-        log_line("legacy guard: request publish failed method=%p",
-                 static_cast<void*>(address));
-        return MainThreadGuardResult::Failed;
-    }
-
-    ShellUiHookAck ack{};
-    record_stage("legacy_guard_ack_wait");
-    if (!wait_for_native_hook_ack(getpid(), nonce, ack)) {
-        log_line("legacy guard: request timeout method=%p",
-                 static_cast<void*>(address));
-        return MainThreadGuardResult::Failed;
-    }
-
-    if (ack.status ==
-        static_cast<std::int32_t>(ShellUiHookStatus::UnsupportedFirmware)) {
-        log_line("legacy guard unsupported by controller method=%p",
-                 static_cast<void*>(address));
-        return MainThreadGuardResult::Unsupported;
-    }
-
-    if (ack.phase != static_cast<std::uint8_t>(
-            ShellUiHookAckPhase::MainThreadGuard) ||
-        ack.status != static_cast<std::int32_t>(ShellUiHookStatus::Success) ||
-        ack.verified == 0 || ack.detached == 0 || ack.auth_restored == 0) {
-        log_line(
-            "legacy guard failed method=%p status=%d read_rc=%d write_rc=%d "
-            "verified=%u restored=%u detached=%u auth_restored=%u phase=%u",
-            static_cast<void*>(address),
-            ack.status,
-            ack.read_rc,
-            ack.write_rc,
-            static_cast<unsigned>(ack.verified),
-            static_cast<unsigned>(ack.restored),
-            static_cast<unsigned>(ack.detached),
-            static_cast<unsigned>(ack.auth_restored),
-            static_cast<unsigned>(ack.phase));
-        return MainThreadGuardResult::Failed;
-    }
-
-    log_line(
-        "legacy main-thread guard online method=%p stopped_patch=1 "
-        "bytes_changed=1 verified=1",
-        static_cast<void*>(address));
-    record_stage("legacy_guard_ready");
-    return MainThreadGuardResult::Installed;
-}
-
 void application_update_hook(MonoObject* instance) {
     desenho::frame();
     if (g_application_update_original)
@@ -835,14 +709,10 @@ bool install_update_hook(MonoClass* application_class) {
 
 } // namespace
 
-bool install(bool& direct) {
+bool install() {
     MonoClass* application = mono_class_from_name(pui::toolkit(), "Sce.PlayStation.PUI", "Application");
     record_stage("hook_setup");
-    direct = application && install_update_hook(application);
-    if (direct)
-        return true;
-    log_line("Application.Update not available: drawing from the spare thread");
-    return install_main_thread_guard() == MainThreadGuardResult::Installed;
+    return application && install_update_hook(application);
 }
 
 } // namespace anypad::gancho

@@ -11,12 +11,32 @@
 #include <machine/reg.h>
 #include <sys/ptrace.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 extern "C" {
 #include "pt.h"
 }
 
 namespace common_fps::ps5 {
+namespace {
+
+/* AnyPad: a chamada leva poucos milissegundos. Passando disto, ela não volta mais. */
+constexpr int kCallMs = 4000;
+
+/* espera a interface parar, com prazo: 1 parou, 0 o prazo acabou, -1 ela se foi */
+int wait_stop(pid_t pid, int* status, int& left_ms) {
+    for (;;) {
+        const pid_t r = waitpid(pid, status, WNOHANG);
+        if (r != 0)
+            return r < 0 ? -1 : 1;
+        if (left_ms <= 0)
+            return 0;
+        usleep(1000);
+        --left_ms;
+    }
+}
+
+} // namespace
 
 long call_until_breakpoint_on_target_stack(
     pid_t pid,
@@ -30,7 +50,11 @@ long call_until_breakpoint_on_target_stack(
     std::uintptr_t stack_top,
     bool* fpregs_saved,
     bool* trap_hit,
-    int* stop_signal) noexcept {
+    int* stop_signal,
+    bool* timed_out) noexcept {
+
+    if (timed_out)
+        *timed_out = false;
 
     if (fpregs_saved)
         *fpregs_saved = false;
@@ -86,9 +110,25 @@ long call_until_breakpoint_on_target_stack(
     reg stopped{};
     bool got_trap = false;
     int last_sig = 0;
-    for (int waits = 0; waits < 64; ++waits) {
+    int left_ms = kCallMs;
+    for (int seen = 0;; ++seen) {
         int status = 0;
-        if (waitpid(pid, &status, 0) < 0 || !WIFSTOPPED(status)) {
+        const int waited = wait_stop(pid, &status, left_ms);
+        if (waited == 0 || seen > 4096) {
+            /*
+             * AnyPad: a thread emprestada ficou presa, talvez numa trava que ela mesma segurava.
+             * Para a interface, devolve os registradores dela (logo abaixo) e solta. Sem o prazo,
+             * este programa ficava aqui para sempre e a interface do PS5 com ele.
+             */
+            if (timed_out)
+                *timed_out = true;
+            last_sig = 0;
+            int stop_ms = 1000;
+            if (kill(pid, SIGSTOP) == 0)
+                (void)wait_stop(pid, &status, stop_ms);
+            break;
+        }
+        if (waited < 0 || !WIFSTOPPED(status)) {
             last_sig = 0;
             break;
         }

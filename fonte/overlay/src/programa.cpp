@@ -1,6 +1,7 @@
 /*
- * AnyPad overlay: the program. It reads the settings AnyPad saves, waits for a game, puts the
- * drawing part (arte + desenho) inside the PS5's interface once, and tells it what to show.
+ * AnyPad overlay: the program. It reads the settings AnyPad saves, puts the drawing part (arte +
+ * desenho) inside the PS5's interface once, only with no game open, and tells it what to show. De
+ * fora da interface, é também a caixa-preta: conta no registro a memória dela e quem parou.
  *
  * Waiting for the interface and for a game, the entry and the hook requests follow
  * commonfps_ps5_main.cpp and shellui_injector.cpp of ps5-dualsense-overlay:
@@ -9,9 +10,11 @@
  * Modifications Copyright (C) 2026 AnyPad PS5
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "caixa.h"
 #include "formato.h"
 #include "regras.h"
 
+#include "calma.h"
 #include "hook_controller.hpp"
 #include "injector.hpp"
 
@@ -156,6 +159,7 @@ bool write_text(const char* path, const char* text) {
 struct Running {
     pid_t interface = -1, game = -1;
     char title[14]{};
+    Proc ui, played;                   /* o que o sistema conta de cada um */
 };
 
 Running look() {
@@ -184,11 +188,13 @@ Running look() {
             const char* name = reinterpret_cast<const char*>(list + at + 447);
             if (pid > 0 && !memcmp(name, "SceShellUI", 11)) {
                 r.interface = pid;
+                r.ui = proc_from(list + at, pid);
             } else if (pid > 0 && !memcmp(name, "eboot.bin", 10)) {
                 app_info_t info{};
                 if (sceKernelGetAppInfo(pid, &info) == 0 && info.title_id[0] &&
                     strncmp(info.title_id, "NPXS", 4)) {
                     r.game = pid;
+                    r.played = proc_from(list + at, pid);
                     snprintf(r.title, sizeof r.title, "%.13s", info.title_id);
                 }
             }
@@ -221,7 +227,13 @@ const char* stage() {
     return t;
 }
 
-enum class Entry { Online, TryLater, Failed, InterfaceRestarted, TooLong };
+enum class Entry { Online, TryLater, Failed, InterfaceRestarted, TooLong, Busy };
+
+/* a thread principal da interface só está esperando o próximo quadro, e nenhum jogo abriu? */
+int good_moment(pid_t ui) {
+    const Running r = look();
+    return r.interface == ui && r.game <= 0 && calm(r.ui);
+}
 
 #ifdef PS5
 /* Remove leftover PNGs and stale hook files from /system_tmp created by older builds
@@ -529,7 +541,8 @@ void log_hook_report(const ShellUiHookPatchReport& h) {
         h.read_rc, h.write_rc, h.expected_matched, h.verified, h.restored, h.detached, h.auth_restored);
 }
 
-void handle_draw_ctl(const unsigned char* buf, ssize_t n, pid_t ui, int ctl_fd, Rules* rules, uint32_t now, bool* bye) {
+void handle_draw_ctl(const unsigned char* buf, ssize_t n, pid_t ui, int ctl_fd, Rules* rules, uint32_t now, bool* bye,
+                     Box* box = nullptr) {
     if (n < 4)
         return;
     uint32_t word = 0;
@@ -539,6 +552,13 @@ void handle_draw_ctl(const unsigned char* buf, ssize_t n, pid_t ui, int ctl_fd, 
         memcpy(&st, buf, sizeof st);
         if (rules)
             rules->heard(st, now);
+    } else if (word == OV_HEALTH_MAGIC && n == (ssize_t)sizeof(HealthMsg)) {
+        HealthMsg hm{};
+        memcpy(&hm, buf, sizeof hm);
+        if (rules)
+            rules->beat(hm, now);
+        if (box && hm.pid == ui)
+            box->beat(hm);
     } else if (word == OV_READY_MAGIC && n == (ssize_t)sizeof(ReadyMsg)) {
         ReadyMsg rm{};
         memcpy(&rm, buf, sizeof rm);
@@ -574,7 +594,24 @@ void handle_draw_ctl(const unsigned char* buf, ssize_t n, pid_t ui, int ctl_fd, 
     }
 }
 
+/* espera a hora boa. Uma linha por tentativa encheria o registro: as primeiras, e depois uma em trinta */
+bool quiet(pid_t ui) {
+    static int busy;
+    if (wait_calm(good_moment, ui)) {
+        busy = 0;
+        return true;
+    }
+    const Running r = look();
+    if (busy < 3 || busy % 30 == 0)
+        say("the interface is busy (state %d, waits in '%s', %d signals held%s): trying again in a while (%d)",
+            r.ui.state, r.ui.wait, r.ui.blocked, r.game > 0 ? ", a game just opened" : "", busy + 1);
+    ++busy;
+    return false;
+}
+
 Entry enter(pid_t ui, int ctl_fd) {
+    if (!quiet(ui))                    /* antes de tudo: as figuras não são gravadas à toa */
+        return Entry::Busy;
     clear_shellui_hook_protocol_files();
     unlink(OV_MARKER_FILE);
     unlink(OV_STAGE_FILE);
@@ -586,7 +623,14 @@ Entry enter(pid_t ui, int ctl_fd) {
         say("pictures: host sandbox staging unavailable; drawing part will try /Temp and /download");
     }
 #endif
-    say("entering the interface, pid %d, %zu bytes", (int)ui, k_drawing_elf_size);
+    if (!quiet(ui))
+        return Entry::Busy;
+    set_calm_probe(good_moment);
+    {
+        const Running r = look();
+        say("entering the interface, pid %d, %zu bytes; %d MB in use, main thread waits in '%s'", (int)ui,
+            k_drawing_elf_size, r.ui.megabytes(), r.ui.wait);
+    }
     const uint32_t start = now_ms();
     const StableInjectionResult r = inject_shellui_stable(ui, k_drawing_elf, k_drawing_elf_size);
     say("entry: auth %d/%d attach %d load %d args %d stack %d fp %d call %d trap %d sig %d thread %d detach %d "
@@ -595,6 +639,12 @@ Entry enter(pid_t ui, int ctl_fd) {
         r.fpregs_saved, r.bootstrap_started, r.trap_hit, r.stop_signal, r.pthread_create_rc, r.detached,
         r.trace_continue_seen, r.trace_stop_seen, r.imports_resolved, r.imports_unresolved,
         r.first_unresolved && *r.first_unresolved ? r.first_unresolved : "-", now_ms() - start);
+    if (r.interface_busy) {
+        say("the interface did not stay still for the entry: nothing was left in it, trying again in a while");
+        return Entry::Busy;
+    }
+    if (r.call_timed_out)
+        say("the call inside the interface did not come back in time: its thread was given back");
     if (!r.pthread_create_ok || !r.auth_restored)
         return r.elf_loaded ? Entry::Failed : Entry::TryLater;
 
@@ -603,6 +653,10 @@ Entry enter(pid_t ui, int ctl_fd) {
         unsigned char pkt[320];
         for (ssize_t n; (n = recv(ctl_fd, pkt, sizeof pkt, 0)) > 0;)
             handle_draw_ctl(pkt, n, ui, ctl_fd, nullptr, now_ms(), nullptr);
+        if (!strcmp(stage(), "parked")) {
+            say("the drawing part gave up by itself");
+            return Entry::Failed;
+        }
         if (marker_pid() == ui) {
             say("the drawing is in place, %u ms", now_ms() - start);
             return Entry::Online;
@@ -653,12 +707,15 @@ int main() {
     cleanup_stale_system_tmp();
 #endif
     Rules rules;
+    Box box;
+    Rules::Halt was = Rules::kMoving;
+    uint32_t halted_at = 0;
     rules.start(now_ms());
     char text[256];
     struct stat seen{};                /* before reading: what is saved meanwhile is read again */
     stat(OV_CFG_FILE, &seen);
     const bool have_file = read_text(OV_CFG_FILE, text, sizeof text);
-    rules.settings(have_file ? text : nullptr);
+    rules.settings(have_file ? text : nullptr, now_ms());
     say("version " OV_VERSION ", pid %d: %s, position %d, size %d, opacity %d%%", (int)getpid(),
         rules.cfg.on ? "on" : "off", rules.cfg.pos, rules.cfg.size, rules.cfg.opacity);
     if (access(OV_TRY_FILE, F_OK) == 0) {
@@ -667,14 +724,14 @@ int main() {
         rules.crashed_last_time();
     }
     char told[96] = "";
-    Every look_at(500), send_cfg(500), read_cfg(200), fetch_log(5000);
+    Every look_at(500), send_cfg(500), read_cfg(200), fetch_log(5000), tell_memory(15000);
     bool trying = false, bye = false;
     for (;;) {
         uint32_t now = now_ms();
 
         unsigned char pkt[320];
         for (ssize_t n; (n = recv(fd, pkt, sizeof pkt, 0)) > 0;)
-            handle_draw_ctl(pkt, n, rules.interface, fd, &rules, now, &bye);
+            handle_draw_ctl(pkt, n, rules.interface, fd, &rules, now, &bye, &box);
         if (bye && !trying) {          /* never while an entry is still being judged */
             CfgMsg c = rules.cfg;
             c.magic = OV_CFG_MAGIC;
@@ -692,7 +749,7 @@ int main() {
                  st.st_size != seen.st_size || st.st_ino != seen.st_ino) &&
                 read_text(OV_CFG_FILE, text, sizeof text)) {
                 seen = st;
-                if (rules.settings(text)) {
+                if (rules.settings(text, now)) {
                     say("settings: %s, position %d, size %d, opacity %d%%", rules.cfg.on ? "on" : "off",
                         rules.cfg.pos, rules.cfg.size, rules.cfg.opacity);
                     send_cfg.soon();
@@ -706,6 +763,37 @@ int main() {
                 say("game %s, pid %d", r.title, (int)r.game);
             if (rules.running(r.interface, r.game, now))
                 say("the interface restarted right after the entry (last step %s): overlay off", stage());
+
+            /* a caixa-preta: memória, processador, e quem parou */
+            const bool stopped = box.stopped();
+            box.look(r.ui, r.played, rules.alive(now), now);
+            for (char line[400]; box.next(line, sizeof line);)
+                say("%s", line);
+            if (box.stopped() != stopped) {
+                rules.hold(box.stopped());
+                send_cfg.soon();
+            }
+            if (tell_memory.due(now) && rules.alive(now))
+                rules.memory(box.interface_mb(), box.grew());
+            const Rules::Halt halt = rules.halted(now);
+            if (halt != was) {
+                static const char* const kStep[OV_STEPS] = {"outside it", "looking for the game's screen",
+                    "reading the controller", "putting the pictures", "moving the pictures"};
+                const uint8_t at = rules.last_beat().step;
+                if (halt == Rules::kMoving)
+                    say("the interface is drawing again, after %u s", (now - halted_at) / 1000);
+                else
+                    say("the interface stopped drawing 3 s ago, %s (%s); its main thread waits in '%s', %d MB in use",
+                        halt == Rules::kInside ? "INSIDE our drawing" : "outside our drawing",
+                        kStep[at < OV_STEPS ? at : 0], r.ui.wait, r.ui.megabytes());
+                if (was == Rules::kMoving)
+                    halted_at = now;
+                was = halt;
+                if (halt == Rules::kInside)
+                    rules.froze();
+            }
+            if (rules.old_drawing(now))
+                say("the drawing in the interface is from an older version: restart the PS5 to use this one");
         }
 
         if (rules.should_enter(now)) {
@@ -717,6 +805,7 @@ int main() {
             bring_drawing_log();
             now = now_ms();
             rules.entered(e == Entry::Online ? Rules::kIn : e == Entry::TryLater ? Rules::kLater
+                : e == Entry::Busy ? Rules::kBusy
                 : e == Entry::InterfaceRestarted ? Rules::kRestarted : e == Entry::TooLong ? Rules::kTooLong
                 : Rules::kNo, now);
             look_at.soon();
@@ -728,9 +817,8 @@ int main() {
         }
 
         if (send_cfg.due(now)) {
-            CfgMsg c = rules.cfg;
-            c.magic = OV_CFG_MAGIC;
-            sendto(fd, &c, sizeof c, 0, reinterpret_cast<sockaddr*>(&drawing), sizeof drawing);
+            const CfgMsg c = rules.to_draw();
+            sendto(fd, &c, sizeof c, 0, reinterpret_cast<const sockaddr*>(&drawing), sizeof drawing);
         }
 
         char st[96];

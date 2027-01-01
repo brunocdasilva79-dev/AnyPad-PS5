@@ -25,10 +25,7 @@ MonoImage* g_pui;
 MonoMethod* g_find_scene;
 uint32_t g_root;
 
-using FloatSetter = void (*)(MonoObject*, float);
-using BoolSetter = void (*)(MonoObject*, bool);
-FloatSetter g_x, g_y, g_w, g_h, g_op;
-BoolSetter g_vis;
+MonoMethod *g_x, *g_y, *g_w, *g_h, *g_op, *g_vis, *g_name;
 
 MonoObject* target(uint32_t handle) {
     return handle ? mono_gchandle_get_target(handle) : nullptr;
@@ -73,10 +70,6 @@ MonoMethod* setter(MonoClass* c, const char* name) {
     return p ? mono_property_get_set_method(p) : nullptr;
 }
 
-void* compiled(MonoMethod* m) {
-    return m ? mono_compile_method(m) : nullptr;
-}
-
 MonoObject* invoke(MonoMethod* m, MonoObject* self, void** args, bool* failed = nullptr) {
     MonoObject* exception = nullptr;
     MonoObject* r = m ? mono_runtime_invoke(m, self, args, &exception) : nullptr;
@@ -85,14 +78,19 @@ MonoObject* invoke(MonoMethod* m, MonoObject* self, void** args, bool* failed = 
     return exception ? nullptr : r;
 }
 
-template <typename T>
-bool put(MonoClass* c, MonoObject* o, const char* name, T value) {
-    void* f = compiled(setter(c, name));
-    if (!f)
-        return false;
-    reinterpret_cast<void (*)(MonoObject*, T)>(f)(o, value);
-    return true;
+/*
+ * Muda uma propriedade passando pelo Mono, com rede embaixo. A v2 chamava direto o código da
+ * interface: se ela já tivesse jogado a figura fora, a exceção não tinha quem segurasse e levava a
+ * interface junto. Aqui ela volta como um "não".
+ */
+bool put(MonoMethod* m, MonoObject* o, void* value) {
+    void* args[1] = {value};
+    bool failed = false;
+    invoke(m, o, args, &failed);
+    return !failed;
 }
+
+bool put(MonoMethod* m, MonoObject* o, float value) { return put(m, o, static_cast<void*>(&value)); }
 
 bool child(const char* method, MonoObject* parent, MonoObject* widget) {
     MonoClass* c = widget_class("Widget");
@@ -157,7 +155,13 @@ MonoObject* game_root(void (*leaving)(MonoObject* old_root)) {
         mono_thread_attach(g_domain);
         active = g_domain;
     }
-    void* args[1] = {mono_string_new(active, "Game")};
+    /* o nome é feito uma vez e fica preso: um texto novo por desenho era lixo para a interface juntar */
+    static uint32_t name;
+    if (!name)
+        hold(name, reinterpret_cast<MonoObject*>(mono_string_new(active, "Game")));
+    void* args[1] = {target(name)};
+    if (!args[0])
+        return nullptr;
     MonoObject* scene = invoke(g_find_scene, nullptr, args);
     MonoObject* root = scene ? invoke(get, scene, nullptr) : nullptr;
     MonoObject* old = target(g_root);
@@ -188,13 +192,14 @@ bool setters() {
     if (g_vis)
         return true;
     MonoClass* c = widget_class("ImageBox");
-    g_x = reinterpret_cast<FloatSetter>(compiled(setter(c, "X")));
-    g_y = reinterpret_cast<FloatSetter>(compiled(setter(c, "Y")));
-    g_w = reinterpret_cast<FloatSetter>(compiled(setter(c, "Width")));
-    g_h = reinterpret_cast<FloatSetter>(compiled(setter(c, "Height")));
-    g_op = reinterpret_cast<FloatSetter>(compiled(setter(c, "Opacity")));
-    BoolSetter vis = reinterpret_cast<BoolSetter>(compiled(setter(c, "Visible")));
-    if (g_x && g_y && g_w && g_h && g_op)
+    g_x = setter(c, "X");
+    g_y = setter(c, "Y");
+    g_w = setter(c, "Width");
+    g_h = setter(c, "Height");
+    g_op = setter(c, "Opacity");
+    g_name = setter(c, "Name");
+    MonoMethod* vis = setter(c, "Visible");
+    if (g_x && g_y && g_w && g_h && g_op && g_name)
         g_vis = vis;
     return g_vis != nullptr;
 }
@@ -206,16 +211,13 @@ uint32_t add_picture(MonoObject* parent, const char* id, const char* uri, float 
     if (!hold(handle, box))
         return 0;
     mono_runtime_object_init(box);
-    bool ok = put(c, box, "Name", mono_string_new(g_domain, id));
-    ok &= put(c, box, "X", x);
-    ok &= put(c, box, "Y", y);
-    ok &= put(c, box, "Width", w);
-    ok &= put(c, box, "Height", h);
+    uint8_t hidden = 0;
+    bool ok = put(g_name, box, static_cast<void*>(mono_string_new(g_domain, id)));
+    ok &= put(g_x, box, x) && put(g_y, box, y) && put(g_w, box, w) && put(g_h, box, h);
+    ok &= put(g_op, box, 0.0f) && put(g_vis, box, static_cast<void*>(&hidden));
     void* args[1] = {mono_string_new(g_domain, uri)};
     bool failed = false;
     invoke(mono_class_get_method_from_name(c, "LoadAsync", 1), box, args, &failed);
-    g_op(box, 0.0f);
-    g_vis(box, false);
     if (!ok || failed || !child("AppendChild", parent, box)) {
         log_line("picture %s failed: properties %d load %d", id, ok, !failed);
         release(handle);
@@ -232,36 +234,34 @@ void remove_picture(MonoObject* parent, uint32_t& handle) {
 
 void remove_named(MonoObject* parent, const char* id) {
     MonoClass* c = widget_class("Widget");
-    void* f = c && parent ? compiled(mono_class_get_method_from_name(c, "FindWidgetByName", 1)) : nullptr;
-    if (!f)
+    MonoMethod* find = c && parent ? mono_class_get_method_from_name(c, "FindWidgetByName", 1) : nullptr;
+    if (!find)
         return;
-    MonoObject* w = reinterpret_cast<MonoObject* (*)(MonoObject*, MonoString*)>(f)(parent, mono_string_new(g_domain, id));
+    void* args[1] = {mono_string_new(g_domain, id)};
+    MonoObject* w = invoke(find, parent, args);
     if (w)
         child("RemoveChild", parent, w);
 }
 
-void place(uint32_t handle, float x, float y) {
-    if (MonoObject* w = target(handle)) {
-        g_x(w, x);
-        g_y(w, y);
-    }
+bool place(uint32_t handle, float x, float y) {
+    MonoObject* w = target(handle);
+    return !w || (put(g_x, w, x) && put(g_y, w, y));
 }
 
-void size(uint32_t handle, float w, float h) {
-    if (MonoObject* o = target(handle)) {
-        g_w(o, w);
-        g_h(o, h);
-    }
+bool size(uint32_t handle, float w, float h) {
+    MonoObject* o = target(handle);
+    return !o || (put(g_w, o, w) && put(g_h, o, h));
 }
 
-void opacity(uint32_t handle, float v) {
-    if (MonoObject* w = target(handle))
-        g_op(w, v);
+bool opacity(uint32_t handle, float v) {
+    MonoObject* w = target(handle);
+    return !w || put(g_op, w, v);
 }
 
-void visible(uint32_t handle, bool on) {
-    if (MonoObject* w = target(handle))
-        g_vis(w, on);
+bool visible(uint32_t handle, bool on) {
+    MonoObject* w = target(handle);
+    uint8_t v = on;
+    return !w || put(g_vis, w, static_cast<void*>(&v));
 }
 
 } // namespace anypad::pui

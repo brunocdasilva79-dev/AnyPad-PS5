@@ -49,10 +49,10 @@ namespace anypad {
 void log_line(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 void record_stage(const char* stage);
 uint32_t now_ms();
+uint64_t now_us();
 
 namespace pui {
 
-constexpr const char* kCoreDll = "/system_ex/common_ex/lib/Sce.PlayStation.Core.dll";
 
 /* Attach this thread to the interface's runtime and find what the drawing uses. */
 bool attach();
@@ -68,11 +68,12 @@ uint32_t add_picture(MonoObject* root, const char* id, const char* uri, float x,
 void remove_picture(MonoObject* root, uint32_t& handle);
 void remove_named(MonoObject* root, const char* id);
 
-bool setters();                          /* the direct calls below are ready */
-void place(uint32_t handle, float x, float y);
-void size(uint32_t handle, float w, float h);
-void opacity(uint32_t handle, float o);
-void visible(uint32_t handle, bool on);
+bool setters();                          /* the calls below are ready */
+/* Falso: a interface soltou uma exceção, e a figura não vale mais. */
+bool place(uint32_t handle, float x, float y);
+bool size(uint32_t handle, float w, float h);
+bool opacity(uint32_t handle, float o);
+bool visible(uint32_t handle, bool on);
 
 } // namespace pui
 } // namespace anypad

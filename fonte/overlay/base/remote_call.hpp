@@ -29,6 +29,7 @@ namespace common_fps::ps5 {
     std::uintptr_t stack_top = 0,
     bool* fpregs_saved = nullptr,
     bool* trap_hit = nullptr,
-    int* stop_signal = nullptr) noexcept;
+    int* stop_signal = nullptr,
+    bool* timed_out = nullptr) noexcept;    /* a chamada não voltou no prazo */
 
 } // namespace common_fps::ps5

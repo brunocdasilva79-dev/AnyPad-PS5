@@ -1,9 +1,0 @@
-#pragma once
-#include <stddef.h>
-#ifdef __cplusplus
-extern "C" {
-#endif
-int sysctlbyname(const char* name, void* oldp, size_t* oldlenp, const void* newp, size_t newlen);
-#ifdef __cplusplus
-}
-#endif

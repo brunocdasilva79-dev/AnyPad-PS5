@@ -13,7 +13,7 @@
 #include <assert.h>
 #include <stdint.h>
 
-#define OV_VERSION "v2"
+#define OV_VERSION "v4"
 #define OV_DRAW_PORT 39140
 #define OV_CTL_PORT 39141
 
@@ -23,6 +23,7 @@
 #define OV_READY_MAGIC 0x31725041u /* "APr1": drawing part ready in SceShellUI */
 #define OV_STAGE_MAGIC 0x31675041u /* "APg1": drawing part stage update */
 #define OV_LOG_MAGIC 0x316c5041u   /* "APl1": drawing part log line */
+#define OV_HEALTH_MAGIC 0x31685041u /* "APh1": como vai o desenho, uma vez por segundo */
 /* AnyPad to the program, these four bytes alone */
 #define OV_BYE_MAGIC 0x31625041u  /* "APb1": AnyPad closes, and the overlay with it */
 #define OV_STAY_MAGIC 0x31735942u /* "BYs1": another AnyPad is here: never mind the goodbye */
@@ -76,19 +77,41 @@ typedef struct CfgMsg {
 } CfgMsg;
 static_assert(sizeof(CfgMsg) == 12, "CfgMsg");
 
-enum { OV_ST_NOGAME, OV_ST_SHOWN, OV_ST_HIDDEN, OV_ST_LOADING };
+/* os dois ultimos: o desenho saiu da tela sozinho, por pesar demais ou porque a interface recusou */
+enum { OV_ST_NOGAME, OV_ST_SHOWN, OV_ST_HIDDEN, OV_ST_LOADING, OV_ST_HEAVY, OV_ST_REFUSED };
+
+/* onde o desenho está neste momento. Zero: fora dele, a interface está cuidando da vida dela */
+enum { OV_STEP_OUT, OV_STEP_SCENE, OV_STEP_PAD, OV_STEP_PICTURES, OV_STEP_MOVE, OV_STEPS };
 
 typedef struct StatMsg {
     uint32_t magic;
     int32_t pid;           /* the system UI's */
     uint8_t state;         /* OV_ST_* */
     uint8_t source;        /* 0 to 3: AnyPad's controller; 4: the PS5's; 255: none yet */
-    uint8_t direct;        /* 1: drawn from the UI's own update; 0: from the spare thread */
+    uint8_t direct;        /* 1: drawn from the UI's own update; a v2 também usava 0, de outra thread */
     uint8_t zero;
     uint32_t frames;
     uint16_t width, height;
 } StatMsg;
 static_assert(sizeof(StatMsg) == 20, "StatMsg");
+
+/*
+ * A caixa-preta. O programa fica fora da interface: se ela travar, é ele quem conta onde. Estes
+ * números dizem se ela parou dentro do nosso desenho e quanto ele custa.
+ */
+typedef struct HealthMsg {
+    uint32_t magic;
+    int32_t pid;           /* a interface */
+    uint32_t frames;       /* desenhos feitos até agora */
+    uint32_t spent_us;     /* tempo gasto neles desde a última mensagem, somado */
+    uint32_t worst_us;     /* e o mais demorado */
+    uint16_t builds;       /* quantas vezes as figuras foram postas na tela */
+    uint16_t refused;      /* quantas vezes a interface recusou algo */
+    uint8_t step;          /* OV_STEP_*: onde está agora */
+    uint8_t worst_step;    /* onde estava no mais demorado */
+    uint8_t zero[2];
+} HealthMsg;
+static_assert(sizeof(HealthMsg) == 28, "HealthMsg");
 
 typedef struct ReadyMsg {
     uint32_t magic;

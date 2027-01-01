@@ -19,5 +19,6 @@ python controle3d.py final 1.5 160 corpo pecas
 ```
 
 Usamos Python 3.13 com `bpy` 5.2 (o Blender como módulo do Python), `numpy`, `scipy` e `Pillow`. Depois,
-compile o overlay (`fonte/overlay/build.sh`), copie o `AnyPad-Overlay.elf` para `fonte/base/` e rode o
-`fonte/reproduzir.sh`.
+compile o overlay (`fonte/overlay/build.sh`).
+
+Os caminhos do comando `exporta.py` acima são do código da v3; no código atual eles precisam ser ajustados.

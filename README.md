@@ -84,11 +84,10 @@ essa ainda não está do jeito que eu queria.
 
 ## Pra quem quiser mexer no código
 
-O código da v4 está em [`v4/`](v4). Ele monta o AnyPad em cima do ELF da 3.0.1, que está em
-`v4/fonte/base/`. Precisa de Linux x86-64, GCC 14, binutils e Python 3:
+O código está em [`fonte/`](fonte). A v4 é montada em cima do ELF da 3.0.1, que está em
+`fonte/base/`. Precisa de Linux x86-64, GCC 14, binutils e Python 3:
 
 ```sh
-cd v4
 python3 fonte/controle31/build.py --cc gcc-14
 python3 fonte/controle31/verificar.py
 sh fonte/overlay/test/testa.sh
@@ -96,28 +95,10 @@ sh fonte/overlay/test/testa.sh
 
 Com Node, Playwright e Chrome, `verificar.py --web` testa a página também.
 
-O que vem abaixo é o código da v3, que continua aqui.
-
-O AnyPad roda dentro do PS5, conversa direto com o chip Bluetooth e cria um controle virtual que o
-console trata como um controle normal. O código novo está em `fonte/work/src/`, e ele é encaixado em
-cima do programa da versão 0.5.5.
-
-Pra compilar precisa de Linux x86-64, GCC 14 (`gcc-14` e `g++`), binutils, Python 3 e Node.js:
-
-```sh
-sh fonte/reproduzir.sh
-```
-
-Isso gera o ELF em `fonte/work/build/` e roda os testes num console simulado. O overlay fica em
-`fonte/overlay/` e já vai compilado; pra refazer, precisa do
-[ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk):
-
-```sh
-PS5_PAYLOAD_SDK=/caminho/do/sdk sh fonte/overlay/build.sh pasta-de-saida
-```
-
 O modelo 3D do controle está em `fonte/arte/`. O arquivo `Teste-local.html` é o painel pra abrir direto
 no navegador do computador (deixa as pastas `idiomas/` e `visual/` junto).
+
+O código das versões anteriores continua no histórico do Git (a v3 está no commit `1755282`).
 
 ## Créditos
 

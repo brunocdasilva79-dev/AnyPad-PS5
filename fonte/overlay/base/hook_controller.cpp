@@ -3,6 +3,7 @@
  * Copyright (C) 2026 porhe911
  * Modifications Copyright (C) 2026 khalifa007 (SimpleFPS)
  * Modifications Copyright (C) 2026 erickdavestech
+ * Modifications Copyright (C) 2026 AnyPad PS5: standing_on_the_bytes()
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -15,6 +16,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <machine/reg.h>
 #include <sys/mman.h>
 
 extern "C" {
@@ -65,6 +67,23 @@ bool write_exact_file_atomic(
         return false;
     }
     return true;
+}
+
+/*
+ * AnyPad: a thread principal da interface parou no meio dos bytes que vão mudar? Trocados ali, ela
+ * acordaria dentro de uma instrução pela metade. No primeiro byte não há problema: ela já entra no
+ * salto novo.
+ */
+bool standing_on_the_bytes(
+    pid_t pid,
+    const ShellUiHookRequest& request) noexcept {
+
+    struct reg now {};
+    if (pt_getregs(pt_get_lwp(pid), &now) != 0)
+        return false;
+    const auto at = static_cast<std::uint64_t>(now.r_rip);
+    return at > request.method_address &&
+        at < request.method_address + request.displaced_size;
 }
 
 void fill_ack(
@@ -365,10 +384,26 @@ ShellUiHookPollResult apply_shellui_hook_request(
     std::array<std::uint8_t, kShellUiHookPatchSize> observed{};
     std::array<std::uint8_t, kShellUiHookPatchSize> verified{};
 
-    if (pt_attach(shellui_pid) != 0) {
-        report.status = ShellUiHookStatus::AttachFailure;
-    } else {
+    bool standing = false;
+    for (int tries = 0; tries < 20; ++tries) {
+        if (pt_attach(shellui_pid) != 0)
+            break;
         attached = true;
+        standing = !report.probe &&
+            standing_on_the_bytes(shellui_pid, request);
+        if (!standing)
+            break;
+        (void)pt_detach(shellui_pid, 0);
+        (void)kill(shellui_pid, SIGCONT);
+        attached = false;
+        usleep(3000);
+    }
+
+    if (!attached) {
+        report.status = standing
+            ? ShellUiHookStatus::WriteFailure
+            : ShellUiHookStatus::AttachFailure;
+    } else {
         report.read_rc = read_target(observed.data(), observed.size(), true);
 
         if (report.probe) {

@@ -36,6 +36,8 @@ struct StableInjectionResult {
     bool trace_continue_seen = false;
     bool trace_stop_seen = false;
     int stop_signal = 0;
+    bool call_timed_out = false;     /* AnyPad: a chamada não voltou no prazo */
+    bool interface_busy = false;     /* AnyPad: a hora calma não veio; nada ficou lá dentro */
     int pthread_create_rc = -1;
     unsigned imports_resolved = 0;
     unsigned imports_unresolved = 0;
@@ -56,5 +58,8 @@ struct StableInjectionResult {
     std::size_t renderer_size,
     StableInjectionMode mode =
         StableInjectionMode::StartRendererThread) noexcept;
+
+/* AnyPad: quem responde se a thread principal da interface está só esperando o próximo quadro. */
+void set_calm_probe(int (*calm)(pid_t)) noexcept;
 
 } // namespace common_fps::ps5

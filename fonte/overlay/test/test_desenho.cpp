@@ -26,6 +26,7 @@ void log_line(const char* fmt, ...) {
 }
 void record_stage(const char*) {}
 uint32_t now_ms() { return g_now; }
+uint64_t now_us() { return g_now * 1000ull; }
 }
 using namespace anypad;
 
@@ -430,7 +431,9 @@ int main(int argc, char** argv) {
     g_pad.buttons = 0;
     g_pad.user = 0x10000002;
     run(200);
-    CHECK(g_pad.closed == 2);
+    /* Ate a v2 isto era "== 2": o teste exigia que o overlay fechasse o controle 9, que e o que a
+       propria interface abriu (scePadGetHandle). Era o defeito. Agora ele so fecha o que abriu. */
+    CHECK(g_pad.closed == 1 && falso::g_closed_theirs == 0);
     g_pad.connected = 0; g_pad.lx = 0;
     run(10);
     NEAR(pic(ARTE_L3).x, 1920 - 364 - 44 + k_arte[ARTE_L3].x * k, .1);

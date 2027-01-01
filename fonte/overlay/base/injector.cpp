@@ -29,6 +29,8 @@ int commonfps_stable_trace_stop_seen(void);
 unsigned commonfps_stable_import_resolved_count(void);
 unsigned commonfps_stable_import_unresolved_count(void);
 const char* commonfps_stable_first_unresolved(void);
+void commonfps_stable_calm(int (*calm)(pid_t));
+int commonfps_stable_busy(void);
 }
 
 namespace common_fps::ps5 {
@@ -104,6 +106,8 @@ std::uintptr_t resolve_remote(pid_t pid, const char* symbol) noexcept {
 
 } // namespace
 
+void set_calm_probe(int (*calm)(pid_t)) noexcept { commonfps_stable_calm(calm); }
+
 StableInjectionResult inject_shellui_stable(
     pid_t shellui_pid,
     const std::uint8_t* renderer_elf,
@@ -149,6 +153,7 @@ StableInjectionResult inject_shellui_stable(
             result.first_unresolved =
                 commonfps_stable_first_unresolved();
 
+            result.interface_busy = commonfps_stable_busy() != 0;
             if (entry <= 0)
                 break;
             result.elf_loaded = true;
@@ -248,7 +253,8 @@ StableInjectionResult inject_shellui_stable(
                     static_cast<std::uintptr_t>(remote_stack) + kScratchStackSize,
                     &result.fpregs_saved,
                     &call_trap_ok,
-                    &result.stop_signal);
+                    &result.stop_signal,
+                    &result.call_timed_out);
                 result.trap_hit = call_trap_ok;
 
                 if (!call_trap_ok)

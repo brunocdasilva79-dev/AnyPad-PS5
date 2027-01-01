@@ -10,6 +10,8 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <machine/reg.h>
 #include <cstring>
 #include <string>
 #include <sys/mman.h>
@@ -74,6 +76,8 @@ struct MockState {
     int mdbg_write_calls = 0;
     int pt_write_calls = 0;
     int last_prot = -1;
+    int attached = 0, attaches = 0;
+    std::function<uint64_t(int)> rip = [](int) { return 0x300005000ULL; }; /* onde a thread principal parou, por parada */
 };
 
 static MockState g_mock;
@@ -110,8 +114,15 @@ int mdbg_copyin(pid_t, const void* buf, intptr_t addr, size_t len) {
     std::memcpy(g_mock.mem + (addr - (intptr_t)g_mock.method_addr), buf, len);
     return 0;
 }
-int pt_attach(pid_t) { return 0; }
-int pt_detach(pid_t, int) { return 0; }
+int pt_attach(pid_t) { ++g_mock.attached; ++g_mock.attaches; return 0; }
+int pt_detach(pid_t, int) { --g_mock.attached; return 0; }
+lwpid_t pt_get_lwp(pid_t pid) { return pid + 1000; }
+int pt_getregs(pid_t tid, struct reg* r) {
+    CHECK(tid == 59 + 1000 && g_mock.attached == 1);
+    memset(r, 0, sizeof *r);
+    r->r_rip = g_mock.rip(g_mock.attaches);
+    return 0;
+}
 int pt_copyout(pid_t, intptr_t addr, void* buf, size_t len) {
     if (!g_mock.pt_read_ok || addr < (intptr_t)g_mock.method_addr)
         return -1;
@@ -376,6 +387,36 @@ int main(int argc, char** argv) {
     CHECK(write_req(make_native_patch(pid, g_mock.method_addr, hook_addr, orig_addr)));
     CHECK(poll_and_apply_shellui_hook(pid, rep) == ShellUiHookPollResult::Applied);
     CHECK(std::strcmp(rep.backend, "ptrace-io-rwx") == 0);
+
+    /* 14. AnyPad: a thread principal parou no meio dos bytes que vao mudar. Trocar ali a faria acordar
+       dentro de uma instrucao pela metade: solta, espera um pouco e tenta de novo */
+    for (int meio : {1, 7, 15}) {
+        reset_mock(0x13600007U);
+        g_mock.rip = [meio](int vez) { return vez < 3 ? g_mock.method_addr + (uint64_t)meio : 0x300005000ULL; };
+        CHECK(write_req(make_native_patch(pid, g_mock.method_addr, hook_addr, orig_addr)));
+        CHECK(poll_and_apply_shellui_hook(pid, rep) == ShellUiHookPollResult::Applied);
+        CHECK(rep.verified && rep.detached && g_mock.attaches == 3 && g_mock.attached == 0);
+        CHECK(g_mock.pt_write_calls + g_mock.mdbg_write_calls == 1);
+    }
+    /* no primeiro byte, ou logo depois do ultimo, nao ha problema: nao se espera por nada */
+    for (int borda : {0, 16}) {
+        reset_mock(0x13600007U);
+        g_mock.rip = [borda](int) { return g_mock.method_addr + (uint64_t)borda; };
+        CHECK(write_req(make_native_patch(pid, g_mock.method_addr, hook_addr, orig_addr)));
+        CHECK(poll_and_apply_shellui_hook(pid, rep) == ShellUiHookPollResult::Applied && g_mock.attaches == 1);
+    }
+    /* se ela nunca sai dali, nao troca nada e solta a interface */
+    reset_mock(0x13600007U);
+    g_mock.rip = [](int) { return g_mock.method_addr + 3; };
+    CHECK(write_req(make_native_patch(pid, g_mock.method_addr, hook_addr, orig_addr)));
+    CHECK(poll_and_apply_shellui_hook(pid, rep) == ShellUiHookPollResult::Failed);
+    CHECK(!rep.verified && g_mock.attached == 0 && g_mock.pt_write_calls + g_mock.mdbg_write_calls == 0);
+    CHECK(g_mock.mem[0] == 0x50 && g_mock.authid == 0x4800000000000001ULL);
+    /* so olhar os bytes nao depende de onde ela esta */
+    reset_mock(0x13600007U);
+    g_mock.rip = [](int) { return g_mock.method_addr + 3; };
+    CHECK(write_req(make_probe(pid, g_mock.method_addr)));
+    CHECK(poll_and_apply_shellui_hook(pid, rep) == ShellUiHookPollResult::Applied && g_mock.attaches == 1);
 
     clear_shellui_hook_protocol_files();
     std::printf("fw: %d ok, %d failed\n", g_ok, g_bad);

@@ -6,7 +6,11 @@
 
 namespace anypad::gancho {
 
-/* direct: called by the interface itself; otherwise the caller draws from its own thread */
-bool install(bool& direct);
+/*
+ * Verdadeiro: a própria interface passa a chamar o desenho, na thread dela. Falso: não deu, e nada
+ * mudou. Até a v2 havia um modo reserva para esse caso, que desligava o vigia da interface e
+ * desenhava de outra thread, com as duas mexendo na tela ao mesmo tempo.
+ */
+bool install();
 
 } // namespace anypad::gancho

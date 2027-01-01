@@ -33,8 +33,13 @@ struct MonoObject {
 
 namespace falso {
 int g_wrong, g_calls, g_loads;
+int g_strings, g_pictures_made, g_closed_theirs, g_thrown;
+void (*g_on_load)() = nullptr;
+void (*g_on_invoke)() = nullptr;
 bool g_has_domain = true, g_has_dlls = true, g_fail_append = false;
 bool g_base_properties = false;
+void* g_update = nullptr;
+void* g_guard = nullptr;
 Pad g_pad;
 static MonoDomain dom;
 static MonoThread thr;
@@ -87,6 +92,13 @@ void resize_game_root(float w, float h) {
     scene->kids[0]->h = h;
 }
 
+/* a interface limpa a tela do jogo sozinha: as nossas figuras deixam de valer, a raiz continua */
+void interface_drops_pictures() {
+    if (!scene) return;
+    for (MonoObject* k : scene->kids[0]->kids) { kill_tree(k); k->parent = nullptr; }
+    scene->kids[0]->kids.clear();
+}
+
 void close_game() {
     if (scene) kill_tree(scene);
     scene = nullptr;
@@ -95,9 +107,17 @@ void close_game() {
 /* like the real thing when a game closes: the pictures may still be taken off for a moment */
 void close_game_softly() { scene = nullptr; }
 
+/* figuras e telas presas; os textos presos contam a parte */
+static std::vector<const void*> texts;
+static bool is_text(const void* p) { for (const void* t : texts) if (t == p) return true; return false; }
 int handles_open() {
     int n = 0;
-    for (auto& h : handles) n += h.first != nullptr;
+    for (auto& h : handles) n += h.first != nullptr && !is_text(h.first);
+    return n;
+}
+int texts_held() {
+    int n = 0;
+    for (auto& h : handles) n += h.first != nullptr && is_text(h.first);
     return n;
 }
 
@@ -170,6 +190,8 @@ MonoClass* mono_class_from_name(MonoImage* i, const char* ns, const char* name) 
         {"/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll", "Sce.PlayStation.PUI.UI2", "ImageBox"},
         {"/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll", "Sce.PlayStation.PUI.UI2", "Widget"},
         {"/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll", "Sce.PlayStation.PUI.UI2", "Scene"},
+        {"/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll", "Sce.PlayStation.PUI", "Application"},
+        {"/system_ex/common_ex/lib/Sce.PlayStation.Core.dll", "Sce.PlayStation.Core.Runtime", "Diagnostics"},
         {"/system_ex/common_ex/lib/Sce.Vsh.ShellUI.AppSystem.dll", "Sce.Vsh.ShellUI.AppSystem", "LayerManager"}};
     for (auto& k : known)
         if (i->path == k[0] && !strcmp(ns, k[1]) && !strcmp(name, k[2])) {
@@ -186,6 +208,9 @@ MonoMethod* mono_class_get_method_from_name(MonoClass* c, const char* name, int 
                    (c->name == "Widget" && (!strcmp(name, "AppendChild") || !strcmp(name, "RemoveChild") ||
                                             !strcmp(name, "FindWidgetByName"))) ||
                    (c->name == "ImageBox" && !strcmp(name, "LoadAsync"))))
+        return new MonoMethod{c->name, name};
+    if (n == 0 && ((c->name == "Application" && !strcmp(name, "Update")) ||
+                   (c->name == "Diagnostics" && !strcmp(name, "CheckRunningOnMainThread"))))
         return new MonoMethod{c->name, name};
     wrong(name);
     return nullptr;
@@ -207,6 +232,7 @@ MonoMethod* mono_property_get_get_method(MonoProperty* p) { return new MonoMetho
 MonoMethod* mono_property_get_set_method(MonoProperty* p) { return new MonoMethod{p->cls, "set_" + p->name}; }
 MonoObject* mono_runtime_invoke(MonoMethod* m, void* self, void** args, MonoObject** exception) {
     MonoObject* o = static_cast<MonoObject*>(self);
+    if (g_on_invoke) g_on_invoke();
     if (m->name == "FindContainerSceneByPath") {
         if (static_cast<MonoString*>(args[0])->text != "Game") wrong("scene path");
         return scene;
@@ -220,9 +246,20 @@ MonoObject* mono_runtime_invoke(MonoMethod* m, void* self, void** args, MonoObje
     if (m->name == "LoadAsync") {
         ok(o, "LoadAsync")->uri = static_cast<MonoString*>(args[0])->text;
         ++g_loads;
+        if (g_on_load) g_on_load();
         return nullptr;
     }
+    /* mexer numa figura que a interface ja jogou fora: ela solta uma excecao, e quem chamou precisa segurar */
+    static MonoObject dead;
+    if (m->name.rfind("set_", 0) == 0 && o && o->dead) { ++g_thrown; *exception = &dead; return nullptr; }
+    if (m->name == "set_Visible") { set_vis(o, *static_cast<uint8_t*>(args[0]) != 0); return nullptr; }
+    if (m->name == "set_Name") { set_name(o, static_cast<MonoString*>(args[0])); return nullptr; }
+    if (m->name == "FindWidgetByName") return find_by_name(o, static_cast<MonoString*>(args[0]));
+    static const std::map<std::string, void (*)(MonoObject*, float)> floats = {
+        {"set_X", set_x}, {"set_Y", set_y}, {"set_Width", set_w}, {"set_Height", set_h}, {"set_Opacity", set_op}};
+    if (auto f = floats.find(m->name); f != floats.end()) { f->second(o, *static_cast<float*>(args[0])); return nullptr; }
     MonoObject* kid = static_cast<MonoObject*>(args[0]);
+    if (m->name == "RemoveChild" && kid->dead) { ++g_thrown; *exception = &dead; return nullptr; }
     if (m->name == "AppendChild") {
         ok(o, "AppendChild to");
         ok(kid, "AppendChild");
@@ -243,11 +280,18 @@ MonoObject* mono_runtime_invoke(MonoMethod* m, void* self, void** args, MonoObje
     wrong(m->name.c_str());
     return nullptr;
 }
-MonoString* mono_string_new(MonoDomain*, const char* s) { return new MonoString{s}; }
-MonoObject* mono_object_new(MonoDomain*, MonoClass* c) { return fresh(c->name.c_str()); }
+MonoString* mono_string_new(MonoDomain*, const char* s) {
+    ++g_strings;
+    MonoString* t = new MonoString{s};
+    if (!strcmp(s, "Game")) falso::texts.push_back(t);      /* o unico que pode ficar preso */
+    return t;
+}
+MonoObject* mono_object_new(MonoDomain*, MonoClass* c) { g_pictures_made += c->name == "ImageBox"; return fresh(c->name.c_str()); }
 void mono_runtime_object_init(MonoObject* o) { ok(o, "init")->up = true; }
 void* mono_object_unbox(MonoObject* o) { return &o->boxed; }
 void* mono_compile_method(MonoMethod* m) {
+    if (m->name == "Update") return g_update;
+    if (m->name == "CheckRunningOnMainThread") return g_guard;
     static const std::map<std::string, void*> f = {
         {"set_X", (void*)set_x}, {"set_Y", (void*)set_y}, {"set_Width", (void*)set_w}, {"set_Height", (void*)set_h},
         {"set_Opacity", (void*)set_op}, {"set_Visible", (void*)set_vis}, {"set_Name", (void*)set_name},
@@ -277,7 +321,12 @@ int scePadOpen(int user, int type, int index, const void*) {
     return g_pad.open ? 7 : g_pad.shared ? -2 : -1;
 }
 int scePadGetHandle(int, int, int) { return g_pad.shared ? 9 : -1; }
-int scePadClose(int h) { if (h != 7 && h != 9) wrong("scePadClose"); ++g_pad.closed; return 0; }
+int scePadClose(int h) {
+    if (h != 7 && h != 9) wrong("scePadClose");
+    g_closed_theirs += h == 9;          /* 9 e o controle que a propria interface abriu */
+    ++g_pad.closed;
+    return 0;
+}
 int scePadReadState(int h, void* d) {
     if (h != 7 && h != 9) wrong("scePadReadState");
     ++g_pad.reads;
